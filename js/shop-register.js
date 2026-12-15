@@ -855,6 +855,9 @@ formData.append(
   document.getElementById("longitude").value
 );
 
+const openingDays = [...document.querySelectorAll("[name=openingDay]:checked")].map(x=>Number(x.value));
+if (!openingDays.length) { alert("Select at least one operating day."); return; }
+formData.append("openingDays", JSON.stringify(openingDays));
 formData.append(
   "openingTime",
   document.getElementById("openingTime").value

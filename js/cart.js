@@ -20,6 +20,7 @@ function saveCart(cart) {
 
 // ---------- ADD TO CART ----------
 function addToCart(shopId, product, btn) {
+  if (product.inStock === false || (product.openingHours?.days && !product.openingHours.days.includes(new Date().getUTCDay()))) return;
   const cart = getCart();
 
   const existing = cart.find(

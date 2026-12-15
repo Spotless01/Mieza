@@ -30,7 +30,7 @@ router.get("/products", async (req, res) => {
       }
     }
 
-    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.set("Cache-Control", "no-store");
     res.json(products);
   } catch (err) {
     console.error("Marketplace products error:", err);

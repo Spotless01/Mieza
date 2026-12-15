@@ -133,6 +133,7 @@ function getProductImages(
 // =====================================
 
 function getShopOpenStatus(hours, now = new Date()) {
+  if (!(hours?.days ?? [0,1,2,3,4,5,6]).includes(now.getUTCDay())) return false;
   const parseTime = value => {
     const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
     if (!match) return null;
@@ -879,7 +880,10 @@ function setupQuantityControls(
       product.price || 0
     );
 
+  const unavailable = product.inStock === false || !isShopCurrentlyOpen(shop.openingHours);
+  if (unavailable) { addBtn.disabled = true; addBtn.textContent = product.inStock === false ? "Out of stock" : "Shop closed"; }
   function updateAddButton() {
+    if (unavailable) return;
 
     addBtn.textContent =
       `Add ${qty} Item${
@@ -923,6 +927,7 @@ function setupQuantityControls(
   };
 
   addBtn.onclick = () => {
+    if (unavailable) return;
 
     for (
       let i = 0;

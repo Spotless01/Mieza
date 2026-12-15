@@ -126,11 +126,11 @@ function renderShop(shop, rating, reviews) {
               <p class="price">₵${product.price}</p>
 
               <button
-                class="add-to-cart-btn"
+                class="add-to-cart-btn" ${product.inStock === false || !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "disabled" : ""}
                 data-shop="${shop._id}"
                 data-product='${JSON.stringify(product)}'
               >
-                Add to Cart
+                ${product.inStock === false ? "Out of stock" : !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "Shop closed today" : "Add to Cart"}
               </button>
             </div>
           </div>

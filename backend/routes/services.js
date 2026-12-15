@@ -4,6 +4,7 @@ const Service = require("../models/Service");
 const adminMiddleware = require("../middleware/adminMiddleware");
 const requireAdminRole = require("../middleware/requireAdminRole");
 
+const upload = require("../middleware/upload");
 const canManageServices = [adminMiddleware, requireAdminRole("owner", "cofounder", "staff")];
 
 router.get("/", async (req, res) => {
@@ -25,6 +26,8 @@ router.get("/admin/all", adminMiddleware, requireAdminRole("owner", "cofounder",
     res.status(500).json({ message: "Unable to load all service listings." });
   }
 });
+
+router.post("/thumbnail", ...canManageServices, upload.single("thumbnail"), (req,res) => { if (!req.file) return res.status(400).json({message:"Select an image"}); res.json({image:req.file.path}); });
 
 router.post("/", ...canManageServices, async (req, res) => {
   try {

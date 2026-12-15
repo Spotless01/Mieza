@@ -100,6 +100,7 @@ content="width=device-width, initial-scale=1.0">
 }
 
 </style>
+<script src="js/app-update.js?v=20261215" defer></script>
 </head>
 
 <body class="admin-body">
@@ -811,6 +812,7 @@ content="width=device-width, initial-scale=1.0">
         </label>
         <label class="admin-service-full">Image URL (optional)
           <input id="serviceImage" type="url" placeholder="https://...">
+        </label><label class="admin-service-full">Or upload an image from your device<input id="serviceImageFile" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:100%"><img id="serviceImagePreview" alt="Thumbnail preview" hidden style="max-width:100%;max-height:160px;object-fit:contain">
         </label>
         <label class="admin-service-full">Description *
           <textarea id="serviceDescription" required maxlength="1200" rows="4" placeholder="Describe the service, what is included and any important details."></textarea>

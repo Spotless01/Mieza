@@ -463,6 +463,8 @@ async function loadProducts() {
             ${product.subcategory ? ` · ${escapeProductHtml(product.subcategory)}` : ""}
           </p>
 
+          <p>${product.inStock === false ? "Out of stock" : "Available"}</p>
+          <button type="button" class="stock-toggle" data-id="${product._id}" data-stock="${product.inStock === false}">${product.inStock === false ? "Mark available" : "Mark out of stock"}</button>
           <div class="product-actions">
 
             <button
@@ -1502,6 +1504,7 @@ async function loadShopProfile() {
 
     }
 
+    document.querySelectorAll("[name=openingDay]").forEach(x => x.checked = (currentShop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(Number(x.value)));
     if (currentShop.openingHours) {
 
       const openInput =
@@ -1562,6 +1565,7 @@ async function updateOpeningHours() {
           },
 
           body: JSON.stringify({
+            openingDays: [...document.querySelectorAll("[name=openingDay]:checked")].map(x=>Number(x.value)),
             openingTime,
             closingTime
           })
@@ -1605,3 +1609,4 @@ setInterval(() => {
   loadEarnings();
 
 }, 10000);
+document.addEventListener("click", async e => { const b=e.target.closest(".stock-toggle"); if(!b)return; b.disabled=true; try { const r=await fetch(`https://mieza.onrender.com/api/shops/products/${b.dataset.id}`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({inStock:b.dataset.stock==="true"})}); if(!r.ok)throw Error("Unable to update stock"); await loadProducts(); } catch(err){alert(err.message);b.disabled=false;} });

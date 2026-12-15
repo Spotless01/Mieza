@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const productSchema =
   new mongoose.Schema(
     {
+      inStock: { type: Boolean, default: true },
       name: {
         type: String,
         required: true,
@@ -155,6 +156,7 @@ autoPayoutEnabled: {
   thumbnail: { type: String, default: "" },
 
   openingHours: {
+    days: { type: [Number], default: [0,1,2,3,4,5,6], validate: v => v.length > 0 && v.every(d => Number.isInteger(d) && d >= 0 && d <= 6) },
     open: { type: String, default: "08:00" },
     close: { type: String, default: "22:00" }
   },

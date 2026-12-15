@@ -24,6 +24,7 @@ password,
 shopLocation,
   latitude,
   longitude,
+  openingDays,
   openingTime,
 closingTime,
 paymentReference,
@@ -41,6 +42,9 @@ accountNumber
 
 } = req.body;
 
+let days;
+try { days = openingDays === undefined ? [0,1,2,3,4,5,6] : JSON.parse(openingDays); } catch { return res.status(400).json({message:"Invalid operating days"}); }
+if (!Array.isArray(days) || !days.length || !days.every(d => Number.isInteger(d) && d >= 0 && d <= 6)) return res.status(400).json({message:"Select valid operating days"});
 const thumbnail =
   req.file
     ? req.file.path
@@ -96,6 +100,7 @@ longitude,
 thumbnail,
 
 openingHours: {
+  days,
   open: openingTime || "08:00",
   close: closingTime || "22:00"
 },
@@ -346,7 +351,7 @@ exports.getApprovedShops = async (req, res) => {
     const shops = await Shop.find({
       isApproved: true,
       isActive: true
-    }).sort({ createdAt: -1 });
+    }).select("shopName thumbnail shopLocation openingHours products latitude longitude").sort({ createdAt: -1 });
 
     res.json(shops);
   } catch (err) {

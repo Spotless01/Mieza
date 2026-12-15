@@ -315,6 +315,12 @@ document.addEventListener("DOMContentLoaded", () => {
           item => item.shopId === shopId
         );
 
+      for (const item of items) {
+        const check = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(item.id || item._id)}?shopId=${encodeURIComponent(shopId)}`, {cache:"no-store"});
+        if (!check.ok) throw new Error("A product is unavailable. Please update your cart.");
+        const current = await check.json();
+        if (current.product.inStock === false || !(current.shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay())) throw new Error("A product or vendor is unavailable today. Please update your cart before paying.");
+      }
       const shopSubtotal =
         calculateCartSubtotal(items);
 
@@ -427,20 +433,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ${escapeHtml(paymentReference)}
           </p>
 
-          <label for="transaction-${shopId}">
-            MoMo transaction ID
-          </label>
-
-          <input
-            type="text"
-            id="transaction-${shopId}"
-            class="vendor-transaction-input"
-            data-shop-id="${shopId}"
-            data-payment-reference="${escapeHtml(paymentReference)}"
-            placeholder="Enter MoMo transaction ID"
-            autocomplete="off"
-            required
-          >
+          <p>After paying, confirm your payment below. The vendor will verify receipt.</p>
         `;
 
       }
@@ -455,6 +448,7 @@ document.addEventListener("DOMContentLoaded", () => {
       err
     );
 
+    window.shopPaymentDetails = {};
     paymentContainer.innerHTML = `
       <div class="payment-load-error">
         <strong>Payment details unavailable</strong>
@@ -516,12 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ".vendor-transaction-input"
       );
 
-    if (!transactionInputs.length) {
-      alert(
-        "Vendor payment details are not ready."
-      );
-      return;
-    }
+    if (!cart.every(item => window.shopPaymentDetails?.[item.shopId])) { alert("Vendor payment details are not ready."); return; }
 
     for (const input of transactionInputs) {
       if (!input.value.trim()) {

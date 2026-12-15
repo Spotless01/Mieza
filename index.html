@@ -10,6 +10,7 @@
     <meta name="theme-color" content="#086b4a">
     <link rel="stylesheet" href="css/mieza-unified-theme.css">
   <link rel="stylesheet" href="css/marketplace.css">
+<script src="js/app-update.js?v=20261215" defer></script>
 </head>
   <body>
 
@@ -29,12 +30,12 @@
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
           <a class="nav-primary-link" href="#shops-section">Shop & Discover</a>
           <a href="#vendor-directory">Browse Vendors</a>
-          <a href="ride-booking.html">Request a Taxi or Okada</a>
+          <a href="#mieza-services">Services</a>
           <a href="track-order.html">Track an Order</a>
           <span class="nav-menu-label">ACCOUNT ACCESS</span>
+          <a href="shop-register.html">Become a Vendor</a>
           <a href="shop-login.html">Vendor Login</a>
           <a href="rider-login.html">Delivery Rider Login</a>
-          <a href="ride-login.html">Ride Driver Login</a>
           <a href="#contact">Contact Mieza</a>
         </nav>
 
@@ -53,7 +54,7 @@
 
       <div class="hero-content">
 
-        <span class="hero-badge">🚀 Ghana's Most Trusted Local Marketplace</span>
+        <span class="hero-badge">🚀 Your Local Marketplace in Ghana</span>
 
         <h2>
           Shop from trusted local businesses <span>with fast delivery and secure checkouts</span>
@@ -64,8 +65,7 @@
         </p>
 
         <div class="hero-actions">
-          <a href="#shops-section" class="hero-btn">Start Shopping</a>
-          <a href="ride-booking.html" class="hero-btn">Request a Taxi or Okada Ride</a>
+          <a href="#marketplaceResultsTitle" class="hero-btn">Start Shopping</a>
           <a href="#mieza-services" class="marketplace-services-link">Request Special Services ↗</a>
         </div>
 
@@ -183,14 +183,14 @@
 
           <div class="partner-icon"></div>
 
-          <h2>Become a delivery Rider or driver</h2>
+          <h2>Become a delivery rider</h2>
 
           <p>
             Receive instant delivery requests, deliver orders and earn flexible income.
           </p>
 
           <a href="rider-register.html">
-            Become a delivery rider or driver →
+            Become a delivery rider →
           </a>
 
         </div>
@@ -292,23 +292,6 @@
 
       </div>
 
-    </section>
-
-    <section id="ride-experience" class="mieza-ride-experience">
-      <div class="mieza-ride-copy">
-        <span class="mieza-ride-eyebrow">MIEZA RIDE · TAXI & OKADA</span>
-        <h2>Your next ride is just a few taps away.</h2>
-        <p>Choose your pickup and destination, request a taxi or Okada, and follow the journey from one simple place.</p>
-        <div class="mieza-ride-actions">
-          <a class="mieza-action-primary" href="ride-booking.html">Request a Taxi or Okada Ride <span aria-hidden="true">→</span></a>
-          <a class="mieza-action-secondary" href="ride-register.html">Drive with Mieza</a>
-        </div>
-        <ul class="mieza-ride-benefits"><li>Clear pickup and destination details</li><li>Route and fare estimates</li><li>Taxi or Okada choice</li></ul>
-      </div>
-      <div class="mieza-ride-visual">
-        <img src="images/mieza-ride-hero.png" alt="Mieza ride-hailing illustration showing a map, taxi and motorcycle rider">
-        <span>Moving Ghana forward, one trip at a time.</span>
-      </div>
     </section>
 
 
@@ -567,7 +550,7 @@
     </section>
 
     <footer class="footer">
-      © 2026 Mieza. All rights reserved.
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="#about">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><p class="mieza-footer-bottom">© 2026 Mieza. All rights reserved.</p>
     </footer>
 
 
@@ -741,7 +724,7 @@
 
     <script>
       if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/service-worker.js");
+        navigator.serviceWorker.register("/service-worker.js", {updateViaCache:"none"});
       }
     </script>
 

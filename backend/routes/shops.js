@@ -401,6 +401,10 @@ if (subcategory !== undefined) {
   product.subcategory = String(subcategory).trim();
 }
 
+      if (req.body.inStock !== undefined) {
+        if (typeof req.body.inStock !== "boolean") return res.status(400).json({message:"Invalid stock status"});
+        product.inStock = req.body.inStock;
+      }
       await shop.save();
 
       res.json(product);
@@ -615,7 +619,10 @@ router.put(
         });
       }
 
+      const days = req.body.openingDays ?? shop.openingHours?.days ?? [0,1,2,3,4,5,6];
+      if (!Array.isArray(days) || !days.length || !days.every(d => Number.isInteger(d) && d >= 0 && d <= 6)) return res.status(400).json({message:"Select valid operating days"});
       shop.openingHours = {
+        days,
         open: openingTime,
         close: closingTime
       };

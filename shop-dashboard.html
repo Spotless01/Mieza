@@ -39,6 +39,7 @@
 .order-card h4{margin-top:0}
 @media(max-width:560px){.order-card{padding:12px}.vendor-order-filters{align-items:stretch;flex-direction:column}.vendor-order-filters select{width:100%}}
 </style>
+<script src="js/app-update.js?v=20261215" defer></script>
 </head>
 
 <body class="vendor-body">
@@ -184,6 +185,7 @@
 
     </div>
 
+<fieldset class="operation-days" style="min-width:0;margin:12px 0;padding:12px;border:1px solid #dce8e1;border-radius:10px"><legend>Days of operation</legend><div style="display:flex;flex-wrap:wrap;gap:12px"><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="0" checked> Sun</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="1" checked> Mon</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="2" checked> Tue</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="3" checked> Wed</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="4" checked> Thu</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="5" checked> Fri</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="6" checked> Sat</label></div></fieldset>
     <button onclick="updateOpeningHours()">
       Update Opening Hours
     </button>

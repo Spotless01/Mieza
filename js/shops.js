@@ -58,6 +58,7 @@ function money(value) {
 }
 
 function getShopOpenStatus(hours, now = new Date()) {
+  if (!(hours?.days ?? [0,1,2,3,4,5,6]).includes(now.getUTCDay())) return false;
   const parseTime = value => {
     const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
     if (!match) return null;
@@ -176,7 +177,7 @@ function renderProducts() {
         </div>
       </a>
       <div class="marketplace-product-actions">
-        <button type="button" class="marketplace-add-btn" data-product-id="${id}" data-shop-id="${shopId}">Add to Cart</button>
+        <button type="button" class="marketplace-add-btn" data-product-id="${id}" data-shop-id="${shopId}" ${product.inStock === false || !shopOpen ? "disabled" : ""}>${product.inStock === false ? "Out of stock" : !shopOpen ? "Shop closed" : "Add to Cart"}</button>
         <a href="shop.html?id=${encodeURIComponent(shopId)}">Visit shop</a>
       </div>
     </article>`;

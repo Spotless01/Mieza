@@ -15,7 +15,11 @@
     $("serviceFormFeedback").textContent = message;
     $("serviceFormFeedback").style.color = isError ? "#b91c1c" : "#166534";
   };
+  const preview = $("serviceImagePreview");
+  $("serviceImageFile").addEventListener("change", () => { const file=$("serviceImageFile").files[0]; if(file){ const reader=new FileReader(); reader.onload=()=>{preview.src=reader.result;preview.hidden=false;}; reader.readAsDataURL(file); } });
+  $("serviceImage").addEventListener("input",()=>{preview.src=$("serviceImage").value;preview.hidden=!$("serviceImage").value;});
   const resetForm = () => {
+    preview.hidden=true;
     form.reset();
     $("serviceEditId").value = "";
     $("serviceFormTitle").textContent = "Publish a new service";
@@ -40,7 +44,6 @@
       $("adminServicesCount").textContent = `${services.length} active listing${services.length === 1 ? "" : "s"}`;
       if (!services.length) {
         list.innerHTML = "<p>No service listings yet. Use the form above to publish the first one.</p>";
-        return;
       }
       list.innerHTML = services.map(service => renderService(service, true)).join("");
       // Fetch inactive entries for administrators through the authenticated endpoint below.
@@ -94,6 +97,7 @@
         $("serviceProvider").value = service.providerName || "";
         $("serviceLocation").value = service.location || "";
         $("serviceImage").value = service.image || "";
+        $("serviceImageFile").value = ""; preview.src=service.image||"";preview.hidden=!service.image;
         $("serviceDescription").value = service.description || "";
         $("serviceFormTitle").textContent = "Edit service listing";
         $("saveServiceButton").textContent = "Save changes";
@@ -131,6 +135,8 @@
     if (!payload.title || !payload.category || !payload.description) return feedback("Complete all required fields.", true);
     $("saveServiceButton").disabled = true;
     try {
+      const file=$("serviceImageFile").files[0];
+      if(file){ if(file.size>5*1024*1024) throw Error("Image must be under 5 MB"); const fd=new FormData();fd.append("thumbnail",file);const r=await fetch(`${API}/thumbnail`,{method:"POST",headers:{Authorization:`Bearer ${token}`},body:fd});const data=await r.json();if(!r.ok||!data.image)throw Error(data.message||"Upload failed");payload.image=data.image; }
       await request(id ? `${API}/${id}` : API, { method: id ? "PUT" : "POST", body: JSON.stringify(payload) });
       resetForm();
       feedback(id ? "Service listing updated." : "Service published successfully.");

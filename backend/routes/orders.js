@@ -31,6 +31,7 @@ function generateDeliveryPin() {
 // 🛒 CREATE ORDER
 // ====================================
 
+const isOperatingDay = require("../utils/availability");
 router.post("/", async (req, res) => {
 
   try {
@@ -57,6 +58,12 @@ if (!shop) {
 
 }
 
+if (!shop.isApproved || !shop.isActive || !isOperatingDay(shop.openingHours)) return res.status(409).json({message:"This shop is unavailable today."});
+if (!Array.isArray(req.body.items) || !req.body.items.length) return res.status(400).json({message:"No products selected."});
+for (const item of req.body.items) {
+  const product = shop.products.id(item.productId);
+  if (!product || product.inStock === false) return res.status(409).json({message:"A product is no longer available. Please update your cart."});
+}
 const distanceKm =
   calculateDistance(
 

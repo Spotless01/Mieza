@@ -221,3 +221,5 @@ html, body { max-width: 100%; overflow-x: clip; }
  .mieza-service-card-copy>a{font-size:.82rem;padding:10px 8px}
 }
 @media(max-width:420px){.mieza-services-grid{grid-template-columns:1fr}.mieza-service-card{display:grid;grid-template-columns:112px minmax(0,1fr)}.mieza-service-card>img,.mieza-service-placeholder{height:100%;min-height:180px}.mieza-service-card-copy{padding:12px}}
+
+#marketplaceResultsTitle{scroll-margin-top:110px}.mieza-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;text-align:left;max-width:1200px;margin:auto;padding:28px 16px}.mieza-footer-grid a{display:block;color:inherit;margin:8px 0;overflow-wrap:anywhere}.mieza-footer-grid h2,.mieza-footer-grid h3{color:inherit;margin:0 0 12px}.mieza-footer-bottom{border-top:1px solid #ffffff40;padding:16px;margin:0}.marketplace-add-btn:disabled{opacity:.55;cursor:not-allowed}
