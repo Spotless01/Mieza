@@ -91,6 +91,7 @@ app.use("/api/shops", shopRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/web-push", require("./routes/webPush"));
 app.use("/api/auth", authRoutes);
 app.use("/api/password-reset", passwordResetRoutes);
 app.use("/api/customers", (req,res)=>res.status(503).json({message:"Ride hailing is temporarily unavailable."}));

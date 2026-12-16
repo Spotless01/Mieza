@@ -245,6 +245,7 @@ router.post(
         images[0] || "";
 
       const product = {
+        customPriceEnabled: req.body.customPriceEnabled === "true",
         name,
         price,
         description,
@@ -401,6 +402,10 @@ if (subcategory !== undefined) {
   product.subcategory = String(subcategory).trim();
 }
 
+      if (req.body.customPriceEnabled !== undefined) {
+        if (typeof req.body.customPriceEnabled !== "boolean") return res.status(400).json({message:"Invalid flexible price setting"});
+        product.customPriceEnabled = req.body.customPriceEnabled;
+      }
       if (req.body.inStock !== undefined) {
         if (typeof req.body.inStock !== "boolean") return res.status(400).json({message:"Invalid stock status"});
         product.inStock = req.body.inStock;

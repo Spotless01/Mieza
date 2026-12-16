@@ -334,6 +334,7 @@ function renderProduct(
       <a class="product-visit-shop" href="shop.html?id=${encodeURIComponent(shop._id)}">Visit shop →</a>
     </div>
 
+    ${product.customPriceEnabled ? `<label style="display:block;margin:12px 0">Amount per portion (GH₵)<input id="portionPrice" type="number" min="${Number(product.price)}" max="1000000" step="0.01" value="${Number(product.price)}" style="display:block;width:100%;max-width:100%;box-sizing:border-box"></label><small>Choose an amount, then select the number of portions.</small>` : ""}
     <div class="quantity-box">
 
       <button
@@ -875,23 +876,25 @@ function setupQuantityControls(
       "addBtn"
     );
 
-  const price =
-    Number(
-      product.price || 0
-    );
+  const basePrice = Number(product.price || 0);
+  const amountInput = document.getElementById("portionPrice");
+  const selectedPrice = () => amountInput ? Number(amountInput.value) : basePrice;
+  const validPrice = () => Number.isFinite(selectedPrice()) && selectedPrice() >= basePrice && selectedPrice() <= 1000000 && Math.abs(selectedPrice()*100-Math.round(selectedPrice()*100)) < 1e-6;
+  amountInput?.addEventListener("input", updateAddButton);
 
   const unavailable = product.inStock === false || !isShopCurrentlyOpen(shop.openingHours);
   if (unavailable) { addBtn.disabled = true; addBtn.textContent = product.inStock === false ? "Out of stock" : "Shop closed"; }
   function updateAddButton() {
     if (unavailable) return;
-
+    addBtn.disabled = !validPrice();
+    if (!validPrice()) { addBtn.textContent = "Enter a valid amount"; return; }
     addBtn.textContent =
       `Add ${qty} Item${
         qty > 1
           ? "s"
           : ""
       } • ₵${(
-        price * qty
+        selectedPrice() * qty
       ).toFixed(2)}`;
 
   }
@@ -917,6 +920,7 @@ function setupQuantityControls(
     "plusQty"
   ).onclick = () => {
 
+    if (qty >= 100) return;
     qty++;
 
     qtyText.textContent =
@@ -927,7 +931,7 @@ function setupQuantityControls(
   };
 
   addBtn.onclick = () => {
-    if (unavailable) return;
+    if (unavailable || !validPrice()) return;
 
     for (
       let i = 0;
@@ -937,7 +941,7 @@ function setupQuantityControls(
 
       addToCart(
         shop._id,
-        product
+        {...product, price:selectedPrice(), customPrice: selectedPrice() !== basePrice}
       );
 
     }

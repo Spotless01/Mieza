@@ -99,6 +99,18 @@ content="width=device-width, initial-scale=1.0">
   .admin-order-toolbar { grid-template-columns:minmax(0,1fr); }
 }
 
+/* Fix misplaced admin dashboard status badges */
+.admin-body .status-badge {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: inline-block;
+  white-space: nowrap;
+  z-index: auto;
+}
+
 </style>
 <script src="js/app-update.js?v=20261215" defer></script>
 </head>
@@ -306,6 +318,7 @@ content="width=device-width, initial-scale=1.0">
     </div></div></div>
 </section>
 
+  <section class="admin-card"><h2>Operating countries</h2><div id="operatingCountries" aria-live="polite">Loading…</div></section>
   <section class="admin-card">
     <h2>Shops</h2>
 
@@ -877,5 +890,6 @@ content="width=device-width, initial-scale=1.0">
 <script src="js/admin-dashboard.js"></script>
 <script src="js/admin-services.js"></script>
 
+<script src="js/admin-push.js" defer></script>
 </body>
 </html>

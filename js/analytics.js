@@ -6,6 +6,21 @@
   const VISITOR_KEY = "mieza_analytics_visitor";
   const SESSION_KEY = "mieza_analytics_session";
   const API_URL = "https://mieza.onrender.com/api/analytics/track";
+  // Never mix local development traffic into production analytics.
+  if (!["miezadelivery.com", "www.miezadelivery.com"].includes(location.hostname)) return;
+  const SESSION_TIMEOUT = 30 * 60 * 1000;
+  function getSession() {
+    const now = Date.now();
+    let session;
+    try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (_) {}
+    if (!session || !session.id || now - session.lastSeen > SESSION_TIMEOUT) {
+      session = { id: makeId(), source: sourceFromUrl(), referrer: document.referrer || "" };
+      try { if (new URL(session.referrer).origin === location.origin) session.referrer = ""; } catch (_) {}
+    }
+    session.lastSeen = now;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return session;
+  }
 
   function makeId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -38,12 +53,13 @@
   function trackPageView() {
     if (localStorage.getItem(CONSENT_KEY) !== "accepted") return;
 
+    const session = getSession();
     const payload = {
       visitorId: getOrCreate(localStorage, VISITOR_KEY),
-      sessionId: getOrCreate(sessionStorage, SESSION_KEY),
+      sessionId: session.id,
       page: window.location.pathname.slice(0, 200) || "/",
-      referrer: document.referrer || "",
-      source: sourceFromUrl()
+      referrer: session.referrer || "",
+      source: session.source || ""
     };
 
     const body = JSON.stringify(payload);

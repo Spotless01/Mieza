@@ -56,7 +56,7 @@ function getSource(source, referrerHost) {
     tiktok: "TikTok", whatsapp: "WhatsApp", youtube: "YouTube"
   };
   if (known[normalized]) return known[normalized];
-  if (!referrerHost) return "Direct";
+  if (!referrerHost || ["miezadelivery.com", "localhost", "127.0.0.1"].includes(referrerHost)) return "Direct";
   const host = referrerHost.toLowerCase();
   if (host.includes("google")) return "Google";
   if (host.includes("facebook") || host.includes("fb.")) return "Facebook";
@@ -117,62 +117,73 @@ router.get("/summary", adminMiddleware, requireAdminRole("owner"), async (req, r
     const activeSince = new Date(now.getTime() - 5 * 60000);
 
     const [
-      pageViews, uniqueRows, newVisitors, returningVisitorRows, activeVisitors,
+      pageViews, visitorRows, activeVisitors,
       topPages, sources, locations, devices, daily
     ] = await Promise.all([
-      AnalyticsEvent.countDocuments({ createdAt: { $gte: start } }),
-      AnalyticsEvent.distinct("visitorHash", { createdAt: { $gte: start } }),
-      AnalyticsVisitor.countDocuments({ firstSeenAt: { $gte: start }, lastSeenAt: { $gte: start } }),
+      AnalyticsEvent.countDocuments({ createdAt: { $gte: start, $lt: now } }),
+
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $lt: now } } },
+        { $match: { createdAt: { $gte: start, $lt: now } } },
         {
           $group: {
             _id: "$visitorHash",
-            firstSeenAt: { $min: "$createdAt" },
-            lastSeenAt: { $max: "$createdAt" }
+            sessions: { $addToSet: "$sessionHash" }
           }
         },
-        { $match: { firstSeenAt: { $lt: start }, lastSeenAt: { $gte: start } } },
-        { $count: "total" }
+        { $lookup: { from: AnalyticsVisitor.collection.name, localField: "_id", foreignField: "visitorHash", as: "visitor" } },
+        { $group: { _id: null, total: { $sum: 1 }, returning: { $sum: { $cond: [
+          { $or: [ { $gt: [{ $size: "$sessions" }, 1] },
+            { $lt: [{ $ifNull: [{ $arrayElemAt: ["$visitor.firstSeenAt", 0] }, start] }, start] } ] }, 1, 0 ] } } } }
       ]),
-      AnalyticsVisitor.countDocuments({ lastSeenAt: { $gte: activeSince } }),
+      AnalyticsVisitor.countDocuments({ lastSeenAt: { $gte: activeSince, $lt: now } }),
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $gte: start } } },
+        { $match: { createdAt: { $gte: start, $lt: now } } },
         { $group: { _id: "$page", views: { $sum: 1 } } },
         { $sort: { views: -1 } }, { $limit: 10 }
       ]),
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $gte: start } } },
+        { $match: { createdAt: { $gte: start, $lt: now } } },
         { $group: { _id: "$source", views: { $sum: 1 } } },
         { $sort: { views: -1 } }, { $limit: 10 }
       ]),
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $gte: start }, country: { $ne: "Unknown" } } },
+        { $match: { createdAt: { $gte: start, $lt: now }, country: { $ne: "Unknown" } } },
         { $group: { _id: { country: "$country", city: "$city" }, visitorSet: { $addToSet: "$visitorHash" }, views: { $sum: 1 } } },
         { $project: { country: "$_id.country", city: "$_id.city", visitors: { $size: "$visitorSet" }, views: 1 } },
         { $sort: { visitors: -1, views: -1 } }, { $limit: 15 }
       ]),
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $gte: start } } },
+        { $match: { createdAt: { $gte: start, $lt: now } } },
         { $group: { _id: "$device", views: { $sum: 1 } } },
         { $sort: { views: -1 } }
       ]),
       AnalyticsEvent.aggregate([
-        { $match: { createdAt: { $gte: start } } },
+        { $match: { createdAt: { $gte: start, $lt: now } } },
         { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, views: { $sum: 1 }, visitorSet: { $addToSet: "$visitorHash" } } },
         { $project: { date: "$_id", views: 1, visitors: { $size: "$visitorSet" } } },
         { $sort: { date: 1 } }
       ])
     ]);
 
+    const uniqueVisitors = visitorRows[0]?.total || 0;
+    const returningVisitors = visitorRows[0]?.returning || 0;
+    const dailyByDate = new Map(daily.map(row => [row.date, row]));
+    const completeDaily = [];
+    const date = new Date(start);
+    date.setUTCHours(0, 0, 0, 0);
+    while (date <= now) {
+      const key = date.toISOString().slice(0, 10);
+      completeDaily.push(dailyByDate.get(key) || { date: key, views: 0, visitors: 0 });
+      date.setUTCDate(date.getUTCDate() + 1);
+    }
     res.json({
-      periodDays: days, generatedAt: now, pageViews, uniqueVisitors: uniqueRows.length,
-      newVisitors, returningVisitors: returningVisitorRows[0]?.total || 0, activeVisitors,
+      periodDays: days, generatedAt: now, pageViews, uniqueVisitors,
+      newVisitors: uniqueVisitors - returningVisitors, returningVisitors, activeVisitors,
       topPages: topPages.map(x => ({ page: x._id, views: x.views })),
       sources: sources.map(x => ({ source: x._id || "Direct", views: x.views })),
       locations: locations.map(x => ({ country: x.country, city: x.city || "City unavailable", visitors: x.visitors, views: x.views })),
       devices: devices.map(x => ({ device: x._id, views: x.views })),
-      daily
+      daily: completeDaily
     });
   } catch (err) {
     console.error("Analytics summary error:", err.message);

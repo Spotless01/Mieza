@@ -116,8 +116,57 @@ function renderCategories() {
   }).join("");
 }
 
+const regionInput = document.getElementById("marketRegion");
+const radiusInput = document.getElementById("marketRadius");
+const locationStatus = document.getElementById("marketLocationStatus");
+let customerPosition = null;
+function distanceFromCustomer(shop) {
+  if (!customerPosition || shop.latitude == null || shop.longitude == null || shop.latitude === "" || shop.longitude === "") return Infinity;
+  const lat = Number(shop.latitude), lon = Number(shop.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) return Infinity;
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat-customerPosition.latitude)*rad/2)**2 + Math.cos(lat*rad)*Math.cos(customerPosition.latitude*rad)*Math.sin((lon-customerPosition.longitude)*rad/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,a))));
+}
+function matchesLocation(shop) {
+  const country = document.getElementById("marketCountry")?.value || "GH";
+  if ((shop.country || "GH") !== country) return false;
+  const region = (regionInput?.value || "").trim().toLowerCase();
+  if (region && !String(shop.shopLocation || "").toLowerCase().includes(region)) return false;
+  const radius = radiusInput?.value || "all";
+  return radius === "all" || !customerPosition || distanceFromCustomer(shop) <= Number(radius);
+}
+function refreshLocation() { renderProducts(); renderVendors(); renderSuggestions(); }
+function resetLocation() {
+  customerPosition = null;
+  if (regionInput) regionInput.value = "";
+  if (radiusInput) radiusInput.value = "all";
+  if (locationStatus) locationStatus.textContent = "Currently serving Ghana. More countries coming later.";
+  refreshLocation();
+}
+function requestLocation() {
+  if (!navigator.geolocation) { locationStatus.textContent = "Location unavailable. Search by town or region instead."; radiusInput.value = "all"; refreshLocation(); return; }
+  locationStatus.textContent = "Requesting your location…";
+  navigator.geolocation.getCurrentPosition(position => {
+    customerPosition = position.coords;
+    if (radiusInput.value === "all") radiusInput.value = "10";
+    locationStatus.textContent = "Showing shops within the selected straight-line distance. Delivery routes may be longer.";
+    refreshLocation();
+  }, () => {
+    radiusInput.value = "all"; customerPosition = null;
+    locationStatus.textContent = "Location not available. You can still search by town or region.";
+    refreshLocation();
+  }, {timeout:15000, maximumAge:60000});
+}
+document.getElementById("marketCountry")?.addEventListener("change", refreshLocation);
+regionInput?.addEventListener("input", refreshLocation);
+radiusInput?.addEventListener("change", () => { if (radiusInput.value !== "all" && !customerPosition) requestLocation(); else refreshLocation(); });
+document.getElementById("marketLocate")?.addEventListener("click", requestLocation);
+document.getElementById("marketLocationReset")?.addEventListener("click", resetLocation);
+
 function filteredProducts() {
   let list = allProducts.filter(product => {
+    if (!matchesLocation(product)) return false;
     const category = normalizeCategory(product.category);
     if (activeCategory !== "All categories" && category !== activeCategory) return false;
     if (!searchTerm) return true;
@@ -129,6 +178,7 @@ function filteredProducts() {
   });
 
   const sort = sortSelect?.value || "recommended";
+  if (sort === "recommended" && customerPosition) list.sort((a,b) => distanceFromCustomer(a)-distanceFromCustomer(b));
   if (sort === "price-low") list.sort((a,b) => Number(a.price)-Number(b.price));
   if (sort === "price-high") list.sort((a,b) => Number(b.price)-Number(a.price));
   if (sort === "name") list.sort((a,b) => String(a.name).localeCompare(String(b.name)));
@@ -186,11 +236,12 @@ function renderProducts() {
 
 function renderVendors() {
   if (!vendorGrid) return;
-  if (!allShops.length) {
+  const visibleShops = allShops.filter(matchesLocation);
+  if (!visibleShops.length) {
     vendorGrid.innerHTML = "<p>Vendor storefronts will appear here.</p>";
     return;
   }
-  vendorGrid.innerHTML = allShops.map(shop => {
+  vendorGrid.innerHTML = visibleShops.map(shop => {
     const count = (shop.products || []).length;
     const thumb = safeText(imageUrl(shop.thumbnail, "images/default-shop.png"));
     return `<a class="vendor-directory-card" href="shop.html?id=${encodeURIComponent(shop._id)}">
@@ -205,7 +256,7 @@ function renderSuggestions() {
   if (!suggestions) return;
   const q = searchTerm;
   if (q.length < 2) { suggestions.hidden = true; suggestions.innerHTML = ""; return; }
-  const matches = allProducts.filter(p =>
+  const matches = allProducts.filter(p => matchesLocation(p) &&
     [p.name,p.description,p.category,p.subcategory,p.shopName].join(" ").toLowerCase().includes(q)
   ).slice(0,6);
   suggestions.innerHTML = matches.length ? matches.map(p => `
@@ -277,6 +328,7 @@ document.getElementById("marketplaceActiveFilters")?.addEventListener("click", e
   renderCategories(); renderProducts(); renderSuggestions();
 });
 function clearFilters() {
+  resetLocation();
   activeCategory = "All categories"; searchTerm = "";
   if (searchInput) searchInput.value = "";
   if (sortSelect) sortSelect.value = "recommended";

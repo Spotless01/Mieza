@@ -54,7 +54,7 @@
 
       <div class="hero-content">
 
-        <span class="hero-badge">🚀 Your Local Marketplace in Ghana</span>
+        <span class="hero-badge">🚀 Your Trusted Local Marketplace</span>
 
         <h2>
           Shop from trusted local businesses <span>with fast delivery and secure checkouts</span>
@@ -104,6 +104,15 @@
           <option value="name">Name: A to Z</option>
         </select>
       </div>
+
+      <section class="marketplace-location-filter" aria-label="Shopping location">
+        <label>Country<select id="marketCountry"><option value="GH">Ghana</option></select></label>
+        <label>Region or town<input id="marketRegion" type="search" placeholder="e.g. Obuasi, Ashanti"></label>
+        <label>Distance<select id="marketRadius"><option value="all">Any distance</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option></select></label>
+        <button type="button" id="marketLocate">Use my location</button>
+        <button type="button" id="marketLocationReset">Reset location</button>
+        <p id="marketLocationStatus" role="status" aria-live="polite">Currently serving Ghana. More countries coming later.</p>
+      </section>
 
       <div class="marketplace-layout">
         <aside class="marketplace-sidebar">
@@ -772,5 +781,6 @@
   
 <script src="js/analytics.js" defer></script>
   <script src="js/services.js" defer></script>
+<script src="js/web-push.js" defer></script>
 </body>
 </html>

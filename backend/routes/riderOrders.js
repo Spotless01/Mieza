@@ -246,6 +246,7 @@ router.put(
         });
       }
 
+      if (order.payOnDelivery && order.paymentStatus !== "confirmed") return res.status(409).json({message:"Vendor must confirm product payment before completing delivery."});
       order.deliveryPinVerified = true;
       order.deliveryPinVerifiedAt = new Date();
       order.deliveredAt = new Date();

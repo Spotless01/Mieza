@@ -24,10 +24,11 @@ function addToCart(shopId, product, btn) {
   const cart = getCart();
 
   const existing = cart.find(
-    item => item.id === product._id && item.shopId === shopId
+    item => item.id === product._id && item.shopId === shopId && Number(item.price) === Number(product.price)
   );
 
   if (existing) {
+    if (existing.qty >= 100) return;
     existing.qty += 1;
   } else {
     cart.push({
@@ -35,6 +36,7 @@ function addToCart(shopId, product, btn) {
   id: product._id,
   name: product.name,
   price: product.price,
+  customPrice: product.customPrice === true,
 
   image: (product.image || product.images?.[0] || "").startsWith("http")
     ? (product.image || product.images?.[0] || "")
@@ -144,7 +146,7 @@ function renderCartItems() {
       <div class="cart-item-controls">
 
   <button
-    onclick="changeQty('${item.shopId}','${item.id}', -1)"
+    onclick="changeQty('${item.shopId}','${item.id}', -1, ${Number(item.price)})"
   >
     −
   </button>
@@ -152,14 +154,14 @@ function renderCartItems() {
   <span>${item.qty}</span>
 
   <button
-    onclick="changeQty('${item.shopId}','${item.id}', 1)"
+    onclick="changeQty('${item.shopId}','${item.id}', 1, ${Number(item.price)})"
   >
     +
   </button>
 
   <button
     class="remove-btn"
-    onclick="removeItem('${item.shopId}','${item.id}')"
+    onclick="removeItem('${item.shopId}','${item.id}', ${Number(item.price)})"
   >
     Remove
   </button>
@@ -174,24 +176,24 @@ function renderCartItems() {
 }
 
 // ---------- QTY ----------
-function changeQty(shopId, id, delta) {
+function changeQty(shopId, id, delta, price) {
 
   const cart = getCart();
 
   const item = cart.find(
     i =>
       i.id === id &&
-      i.shopId === shopId
+      i.shopId === shopId && (price === undefined || Number(i.price) === price)
   );
 
   if (!item) return;
 
-  item.qty += delta;
+  item.qty = Math.min(100, item.qty + delta);
 
   // REMOVE IF QTY <= 0
   if (item.qty <= 0) {
 
-    removeItem(shopId, id);
+    removeItem(shopId, id, price);
 
     return;
   }
@@ -201,7 +203,7 @@ function changeQty(shopId, id, delta) {
   renderCartItems();
 }
 
-function removeItem(shopId, id) {
+function removeItem(shopId, id, price) {
 
   let cart = getCart();
 
@@ -209,7 +211,7 @@ function removeItem(shopId, id) {
     item =>
       !(
         item.id === id &&
-        item.shopId === shopId
+        item.shopId === shopId && (price === undefined || Number(item.price) === price)
       )
   );
 

@@ -223,3 +223,11 @@ html, body { max-width: 100%; overflow-x: clip; }
 @media(max-width:420px){.mieza-services-grid{grid-template-columns:1fr}.mieza-service-card{display:grid;grid-template-columns:112px minmax(0,1fr)}.mieza-service-card>img,.mieza-service-placeholder{height:100%;min-height:180px}.mieza-service-card-copy{padding:12px}}
 
 #marketplaceResultsTitle{scroll-margin-top:110px}.mieza-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;text-align:left;max-width:1200px;margin:auto;padding:28px 16px}.mieza-footer-grid a{display:block;color:inherit;margin:8px 0;overflow-wrap:anywhere}.mieza-footer-grid h2,.mieza-footer-grid h3{color:inherit;margin:0 0 12px}.mieza-footer-bottom{border-top:1px solid #ffffff40;padding:16px;margin:0}.marketplace-add-btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Scoped marketplace location controls */
+.marketplace-location-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding:16px;margin:12px 0;border:1px solid var(--mieza-line,#dce8e1);border-radius:12px;background:var(--mieza-card,#fff)}
+.marketplace-location-filter label{display:grid;gap:5px;flex:1 1 150px;min-width:0;font-size:14px;font-weight:600}
+.marketplace-location-filter input,.marketplace-location-filter select,.marketplace-location-filter button{box-sizing:border-box;min-width:0;max-width:100%;padding:10px;border:1px solid #b9cec3;border-radius:8px;font:inherit}
+.marketplace-location-filter button{background:#086b4a;color:white;cursor:pointer}
+.marketplace-location-filter p{flex:1 0 100%;margin:0;font-size:13px;color:#53665f;overflow-wrap:anywhere}
+@media(max-width:480px){.marketplace-location-filter label,.marketplace-location-filter button{flex:1 1 100%}}

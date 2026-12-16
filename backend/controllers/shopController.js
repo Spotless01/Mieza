@@ -15,6 +15,7 @@ require("../models/Settings");
 // REGISTER SHOP (Paystack verified)
 exports.registerShop = async (req, res) => {
   try {
+    if ((req.body.country && req.body.country !== "GH") || (req.body.currency && req.body.currency !== "GHS")) return res.status(400).json({message:"Registration is currently available in Ghana only."});
     const {
 shopName,
 ownerName,
@@ -351,7 +352,7 @@ exports.getApprovedShops = async (req, res) => {
     const shops = await Shop.find({
       isApproved: true,
       isActive: true
-    }).select("shopName thumbnail shopLocation openingHours products latitude longitude").sort({ createdAt: -1 });
+    }).select("shopName thumbnail shopLocation openingHours products latitude longitude country currency").sort({ createdAt: -1 });
 
     res.json(shops);
   } catch (err) {

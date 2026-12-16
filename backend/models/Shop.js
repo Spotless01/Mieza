@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const productSchema =
   new mongoose.Schema(
     {
+      customPriceEnabled: { type: Boolean, default: false },
       inStock: { type: Boolean, default: true },
       name: {
         type: String,
@@ -55,6 +56,9 @@ const productSchema =
   );
 
 const shopSchema = new mongoose.Schema({
+  country: { type: String, default: "GH", enum: ["GH"], immutable: true },
+  currency: { type: String, default: "GHS", enum: ["GHS"], immutable: true },
+
   shopName: { type: String, required: true, index: true },
   ownerName: { type: String, required: true },
 

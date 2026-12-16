@@ -2738,4 +2738,13 @@ router.get(
   }
 );
 
+router.get("/operating-countries", adminMiddleware, async (req,res) => {
+  try {
+    const rows = await Shop.aggregate([
+      {$group:{_id:{$ifNull:["$country","GH"]},registered:{$sum:1},active:{$sum:{$cond:[{$and:[{$eq:["$isApproved",true]},{$eq:["$isActive",true]}]},1,0]}}}},
+      {$sort:{_id:1}}
+    ]);
+    res.json(rows);
+  } catch(err) { res.status(500).json({message:"Unable to load countries"}); }
+});
 module.exports = router;

@@ -319,6 +319,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const check = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(item.id || item._id)}?shopId=${encodeURIComponent(shopId)}`, {cache:"no-store"});
         if (!check.ok) throw new Error("A product is unavailable. Please update your cart.");
         const current = await check.json();
+        const base = Number(current.product.price);
+        const amount = Number(item.price);
+        if (!Number.isFinite(amount) || amount > 1000000 || Math.abs(amount*100-Math.round(amount*100)) > 1e-6 || (item.customPrice ? !current.product.customPriceEnabled || amount < base : amount !== base)) throw new Error("Product pricing changed. Remove the item and add it again before paying.");
         if (current.product.inStock === false || !(current.shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay())) throw new Error("A product or vendor is unavailable today. Please update your cart before paying.");
       }
       const shopSubtotal =
@@ -494,8 +497,10 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const pod = document.getElementById("paymentTiming")?.value === "delivery";
+    if (pod && cart.some(item => window.shopPaymentDetails?.[item.shopId]?.paymentMethod !== "vendor_direct_momo")) {alert("Pay on delivery requires MoMo for every vendor.");return;}
     if (
-      !document.getElementById(
+      !pod && !document.getElementById(
         "confirmVendorPayment"
       )?.checked
     ) {
@@ -513,6 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!cart.every(item => window.shopPaymentDetails?.[item.shopId])) { alert("Vendor payment details are not ready."); return; }
 
     for (const input of transactionInputs) {
+      if (pod) continue;
       if (!input.value.trim()) {
         alert(
           "Please enter the transaction ID for every vendor payment."
@@ -619,6 +625,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 totalAmount:
                   shopSubtotal + shopDeliveryFee,
 
+                payOnDelivery: pod,
                 paymentMethod,
 
                 paymentReference:
@@ -651,6 +658,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     price:
                       Number(item.price),
+                    customPrice: item.customPrice === true,
 
                     image:
                       item.image,
@@ -701,9 +709,9 @@ document.addEventListener("DOMContentLoaded", () => {
         "Order Submitted 🎉";
 
       success.querySelector("p").innerHTML = `
-        Your payment details have been sent to the vendor for confirmation.
+        ${pod ? "Pay the vendor by MoMo when the rider arrives." : "Your payment details have been sent to the vendor for confirmation."}
         <br><br>
-        The vendor will begin processing your order after confirming receipt.
+        ${pod ? "The vendor can prepare your order before payment." : "The vendor will begin processing your order after confirming receipt."}
         <br><br>
         <strong>Delivery fee:</strong>
         Pay the rider when your order arrives.
@@ -717,7 +725,7 @@ ${createdOrderIds[
   createdOrderIds.length - 1
 ]}
 
-The vendor must confirm your product payment before preparing the order.`
+${pod ? "Pay the vendor when the rider arrives." : "The vendor must confirm your product payment before preparing the order."}`
       );
 
       updateAllCartCounts();

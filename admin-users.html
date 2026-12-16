@@ -39,9 +39,32 @@
 
   <link rel="stylesheet" href="css/mieza-unified-theme.css">
 <script src="js/app-update.js?v=20261215" defer></script>
+<style>
+.admin-users-page .admin-header { flex-wrap:wrap; gap:14px; }
+.admin-users-page .admin-header > div { min-width:0; max-width:100%; }
+.admin-users-page .admin-actions { flex-wrap:wrap; justify-content:flex-start; }
+.admin-users-page .admin-main { width:min(100%,1250px); min-width:0; padding:0 16px 32px; }
+.admin-users-page .admin-card { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#adminUserForm { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; width:100%; max-width:700px; padding:0; margin:20px 0 0; box-shadow:none; }
+#adminUserForm input,#adminUserForm select,#adminUserForm button { width:100%; min-width:0; max-width:100%; padding:12px; font-size:16px; min-height:44px; }
+.admin-users-table-wrap { max-width:100%; overflow-x:auto; }
+@media(max-width:700px) {
+ .admin-users-page .admin-header { padding:20px 16px; }
+ .admin-users-page .admin-main { margin:16px auto; padding:0 10px 24px; }
+ .admin-users-page .admin-card { padding:15px; }
+ .admin-users-page .admin-card table { min-width:0; display:block; }
+ .admin-users-page .admin-card thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ #adminUsersTable { display:grid; gap:12px; }
+ #adminUsersTable tr { display:block; border:1px solid #dce8e1; border-radius:12px; padding:8px 12px; }
+ #adminUsersTable td { display:grid; grid-template-columns:minmax(70px, .7fr) minmax(0,1.3fr); gap:8px; padding:9px 0; overflow-wrap:anywhere; }
+ #adminUsersTable td::before { content:attr(data-label); font-weight:650; color:#53665f; }
+ #adminUsersTable td:last-child { border:0; }
+ #adminUsersTable button { min-height:44px; }
+}
+</style>
 </head>
 
-<body class="admin-body">
+<body class="admin-body admin-users-page">
 
 <header class="admin-header">
 
@@ -99,8 +122,8 @@
 
       <label for="adminRole">Account type</label>
       <select id="adminRole" required>
-        <option value="cofounder">Co-founder — operational access, no settings/commission/admin users/provider deletion</option>
-        <option value="staff">Staff — operational access only, no financial statistics or sensitive controls</option>
+        <option value="cofounder">Co-founder</option>
+        <option value="staff">Staff</option>
       </select>
 
       <input
@@ -123,7 +146,7 @@
 
     <h2>Admin Accounts</h2>
 
-    <div class="table-wrap">
+    <div class="table-wrap admin-users-table-wrap" tabindex="0" aria-label="Admin accounts table">
 
       <table>
 

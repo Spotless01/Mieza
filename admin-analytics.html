@@ -110,11 +110,11 @@
 
     <div class="analytics-section-label">Visitor overview</div>
     <section class="analytics-grid">
-      <article class="analytics-card"><small>Unique visitors</small><strong id="uniqueVisitors">—</strong><span>People who visited in this period</span></article>
+      <article class="analytics-card"><small>Unique visitors</small><strong id="uniqueVisitors">—</strong><span>Distinct consenting browsers in this period</span></article>
       <article class="analytics-card"><small>Page views</small><strong id="pageViews">—</strong><span>Total pages viewed</span></article>
-      <article class="analytics-card"><small>New visitors</small><strong id="newVisitors">—</strong><span>First recorded visit in this period</span></article>
-      <article class="analytics-card"><small>Returning visitors</small><strong id="returningVisitors">—</strong><span>Visited before this period</span></article>
-      <article class="analytics-card"><small>Active now</small><strong id="activeVisitors">—</strong><span>Seen within the last 5 minutes</span></article>
+      <article class="analytics-card"><small>New visitors</small><strong id="newVisitors">—</strong><span>First seen in this period, one recorded session</span></article>
+      <article class="analytics-card"><small>Returning visitors</small><strong id="returningVisitors">—</strong><span>Seen before this period or in multiple sessions</span></article>
+      <article class="analytics-card"><small>Recently seen</small><strong id="activeVisitors">—</strong><span>Recorded a page view in the last 5 minutes</span></article>
     </section>
 
     <section class="analytics-panels">
@@ -124,7 +124,7 @@
         <p class="analytics-chart-hint">Swipe horizontally to explore all days in this period.</p>
       </article>
       <article class="analytics-panel">
-        <div class="analytics-panel-header"><div><h2>Traffic sources</h2><p class="analytics-panel-subtitle">Where visitors found Mieza</p></div></div>
+        <div class="analytics-panel-header"><div><h2>Traffic sources</h2><p class="analytics-panel-subtitle">Recorded page views by source (not unique visitors)</p></div></div>
         <div id="sourceList" class="analytics-bars"><div class="analytics-empty">Loading sources…</div></div>
       </article>
     </section>
@@ -135,7 +135,7 @@
         <div id="pageList"><div class="analytics-empty">Loading pages…</div></div>
       </article>
       <article class="analytics-panel">
-        <div class="analytics-panel-header"><div><h2>Devices</h2><p class="analytics-panel-subtitle">Devices used to browse Mieza</p></div></div>
+        <div class="analytics-panel-header"><div><h2>Devices</h2><p class="analytics-panel-subtitle">Recorded page views by device</p></div></div>
         <div id="deviceList" class="analytics-bars"><div class="analytics-empty">Loading devices…</div></div>
       </article>
     </section>
@@ -149,7 +149,7 @@
       <article class="analytics-panel">
         <div class="analytics-panel-header"><div><h2>About these numbers</h2><p class="analytics-panel-subtitle">How to interpret this report</p></div></div>
         <p class="analytics-info-copy">Analytics are anonymous and opt-in. A visitor can choose not to be counted. New and returning visitor figures are based on the anonymous browser identifier, so clearing browser storage or using another browser/device can make the same person appear as new.</p>
-        <p class="analytics-info-copy">Events are retained for up to 400 days. Traffic collection starts after this update is deployed; earlier visits cannot be reconstructed.</p>
+        <p class="analytics-info-copy">Events are retained for up to 400 days. Historical figures reflect retained recorded events only. Daily bars use UTC dates, including days with zero recorded views. Session detection uses a 30-minute inactivity window for new traffic; older sessions used tab-based identifiers.</p>
       </article>
     </section>
   </main>

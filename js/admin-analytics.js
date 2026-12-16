@@ -1,5 +1,6 @@
 const analyticsToken = localStorage.getItem("adminToken");
 let analyticsAdmin = null;
+let analyticsRequest = 0;
 
 async function initializeAnalyticsPage() {
   if (typeof verifyAdminAccess !== "function") {
@@ -22,6 +23,7 @@ function analyticsNumber(value) {
 }
 
 async function loadTrafficAnalytics() {
+  const request = ++analyticsRequest;
   const range = document.getElementById("analyticsRange");
   const days = range?.value || "30";
   const refresh = document.getElementById("refreshAnalytics");
@@ -36,6 +38,7 @@ async function loadTrafficAnalytics() {
       { headers: { Authorization: `Bearer ${analyticsToken}` }, cache: "no-store" }
     );
     const data = await response.json();
+    if (request !== analyticsRequest) return;
     if (!response.ok) {
       throw new Error(data.message || "Unable to load analytics");
     }
@@ -52,6 +55,7 @@ async function loadTrafficAnalytics() {
     renderTopPages(data.topPages || []);
     renderLocations(data.locations || []);
   } catch (error) {
+    if (request !== analyticsRequest) return;
     console.error("Traffic analytics error:", error);
     ["uniqueVisitors", "pageViews", "newVisitors", "returningVisitors", "activeVisitors"]
       .forEach(id => setAnalyticsText(id, "—"));
@@ -61,7 +65,7 @@ async function loadTrafficAnalytics() {
         if (element) element.innerHTML = `<div class="analytics-empty">${analyticsEscape(error.message)}</div>`;
       });
   } finally {
-    if (refresh) {
+    if (refresh && request === analyticsRequest) {
       refresh.disabled = false;
       refresh.textContent = "Refresh";
     }
@@ -82,10 +86,10 @@ function renderDailyTraffic(rows) {
   }
   const max = Math.max(1, ...rows.map(row => Number(row.views || 0)));
   const bars = rows.map(row => {
-    const height = Math.max(2, (Number(row.views || 0) / max) * 100);
+    const height = Number(row.views || 0) / max * 100;
     const label = new Date(`${row.date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     return `<div class="analytics-day" title="${analyticsEscape(label)}: ${analyticsNumber(row.views)} page views">
-      <div class="analytics-day-bar" style="height:${height}%"></div>
+      <div class="analytics-day-bar" style="height:${height}%;min-height:${height ? 3 : 0}px"></div>
       <span class="analytics-day-label">${analyticsEscape(label)}</span>
     </div>`;
   }).join("");

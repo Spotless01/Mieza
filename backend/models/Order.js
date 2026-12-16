@@ -7,6 +7,7 @@ const orderItemSchema = new mongoose.Schema({
   name: String,
 
   price: Number,
+  customPrice: { type: Boolean, default: false },
 
   image: String,
 
@@ -18,6 +19,9 @@ const orderItemSchema = new mongoose.Schema({
 });
 
 const orderSchema = new mongoose.Schema({
+  country: { type: String, default: "GH", enum: ["GH"], immutable: true },
+  currency: { type: String, default: "GHS", enum: ["GHS"], immutable: true },
+
 
   customerName: {
     type: String,
@@ -214,6 +218,7 @@ riderCommissionPaidAt: {
   default: null
 },
 
+payOnDelivery: {type:Boolean, default:false},
 paymentMethod: {
   type: String,
   enum: [

@@ -21,6 +21,13 @@ async function initializeAdminDashboard() {
     ]);
 
   if (!adminUser) return;
+  const countryPanel = document.getElementById("operatingCountries");
+  if (countryPanel) {
+    fetch("https://mieza.onrender.com/api/admin/operating-countries", {headers:{Authorization:`Bearer ${token}`}})
+      .then(r=>{if(!r.ok) throw Error(); return r.json();})
+      .then(rows=>{countryPanel.replaceChildren(); if(!rows.length) countryPanel.textContent="No registered shops"; for(const row of rows){const p=document.createElement("p"); p.textContent=`${row._id === "GH" ? "Ghana" : row._id}: ${row.registered} registered shops · ${row.active} active approved shops`; countryPanel.append(p);}})
+      .catch(()=>{countryPanel.textContent="Country statistics unavailable.";});
+  }
 
   isOwner =
     adminUser.role === "owner";

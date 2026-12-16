@@ -36,8 +36,7 @@ router.post("/", async (req, res) => {
 
   try {
 
-    const subtotal =
-Number(req.body.subtotal || 0);
+    let subtotal = 0;
 
 const settings =
   await Settings.findOne();
@@ -58,12 +57,21 @@ if (!shop) {
 
 }
 
+if ((shop.country || "GH") !== "GH" || (shop.currency || "GHS") !== "GHS" || (req.body.country && req.body.country !== "GH") || (req.body.currency && req.body.currency !== "GHS")) return res.status(409).json({message:"Checkout is currently available in Ghana only."});
 if (!shop.isApproved || !shop.isActive || !isOperatingDay(shop.openingHours)) return res.status(409).json({message:"This shop is unavailable today."});
 if (!Array.isArray(req.body.items) || !req.body.items.length) return res.status(400).json({message:"No products selected."});
 for (const item of req.body.items) {
   const product = shop.products.id(item.productId);
   if (!product || product.inStock === false) return res.status(409).json({message:"A product is no longer available. Please update your cart."});
+  const amount = Number(item.price), qty = Number(item.quantity), base = Number(product.price);
+  const flexible = item.customPrice === true;
+  if (!Number.isInteger(qty) || qty < 1 || qty > 100 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || Math.abs(amount*100-Math.round(amount*100)) > 1e-6 || (flexible ? !product.customPriceEnabled || amount < base : amount !== base)) return res.status(400).json({message:"Invalid product amount or quantity. Refresh your cart."});
+  item.name = product.name; item.price = amount; item.quantity = qty; item.customPrice = flexible; item.image = product.images?.[0] || product.image || "";
+  subtotal += Math.round(amount * 100) * qty;
+
 }
+subtotal /= 100;
+if (Math.abs(Number(req.body.subtotal) - subtotal) > 0.005 || !Number.isFinite(Number(req.body.subtotal))) return res.status(409).json({message:"Order subtotal changed. Refresh your cart."});
 const distanceKm =
   calculateDistance(
 
@@ -126,10 +134,17 @@ const totalAmount =
 const deliveryPin =
   generateDeliveryPin();
 
+const pod = req.body.payOnDelivery === true;
+if (pod && (process.env.ENABLE_PAY_ON_DELIVERY !== "true" || req.body.paymentMethod !== "vendor_direct_momo")) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
 const order = new Order({
 
-  ...req.body,
-
+  customerName: req.body.customerName, customerPhone: req.body.customerPhone, customerEmail: req.body.customerEmail, customerAddress: req.body.customerAddress,
+  customerLatitude: req.body.customerLatitude, customerLongitude: req.body.customerLongitude, shopId: shop._id, items: req.body.items,
+  paymentMethod: req.body.paymentMethod, paymentReference: pod ? "" : req.body.paymentReference, paymentInstructionReference: req.body.paymentInstructionReference,
+  payOnDelivery: pod, paymentStatus: pod ? "awaiting_customer_payment" : "awaiting_vendor_confirmation", status: "awaiting_vendor_confirmation",
+  country: "GH",
+  currency: "GHS",
+  subtotal,
   totalAmount,
 
   commissionRevenue,
@@ -795,6 +810,7 @@ router.put(
         });
       }
 
+      if (order.payOnDelivery && (action !== "confirm" || order.status !== "out_for_delivery")) return res.status(409).json({message:"Confirm pay-on-delivery payment only when the rider is delivering the order."});
       if (action === "confirm") {
 
         order.paymentStatus = "confirmed";
@@ -802,7 +818,7 @@ router.put(
         order.vendorPaymentConfirmedAt =
           new Date();
 
-        order.status = "processing";
+        if (!order.payOnDelivery) order.status = "processing";
 
         order.customerNotifications.push({
           message:
@@ -1000,7 +1016,7 @@ router.put(
       }
 
       if (
-  order.paymentStatus !== "confirmed" &&
+  !order.payOnDelivery && order.paymentStatus !== "confirmed" &&
   (
     req.body.status === "processing" ||
     req.body.status === "ready_for_pickup"

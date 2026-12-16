@@ -14,6 +14,8 @@ const riderSchema =
       // PERSONAL
       // ======================================
 
+  country: { type: String, default: "GH", enum: ["GH"], immutable: true },
+  currency: { type: String, default: "GHS", enum: ["GHS"], immutable: true },
       fullName: {
 
         type: String,

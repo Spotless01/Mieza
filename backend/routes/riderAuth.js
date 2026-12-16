@@ -38,6 +38,7 @@ router.post(
   async (req, res) => {
 
     try {
+      if ((req.body.country && req.body.country !== "GH") || (req.body.currency && req.body.currency !== "GHS")) return res.status(400).json({message:"Registration is currently available in Ghana only."});
 
       const {
 

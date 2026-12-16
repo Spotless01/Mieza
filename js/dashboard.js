@@ -275,6 +275,7 @@ async function addProduct() {
     description
   );
 
+  formData.append("customPriceEnabled", String(document.getElementById("customPriceEnabled").checked));
   formData.append("category", category);
   formData.append("subcategory", subcategory);
 
@@ -324,6 +325,7 @@ async function addProduct() {
 
     nameInput.value = "";
     priceInput.value = "";
+    document.getElementById("customPriceEnabled").checked = false;
     descriptionInput.value = "";
     if (categoryInput) categoryInput.value = "";
     if (subcategoryInput) subcategoryInput.value = "";
@@ -463,6 +465,8 @@ async function loadProducts() {
             ${product.subcategory ? ` · ${escapeProductHtml(product.subcategory)}` : ""}
           </p>
 
+          <p>${product.customPriceEnabled ? "Flexible price enabled" : "Fixed price"}</p>
+          <button type="button" class="flex-price-toggle" data-id="${product._id}" data-enable="${!product.customPriceEnabled}">${product.customPriceEnabled ? "Disable flexible price" : "Enable flexible price"}</button>
           <p>${product.inStock === false ? "Out of stock" : "Available"}</p>
           <button type="button" class="stock-toggle" data-id="${product._id}" data-stock="${product.inStock === false}">${product.inStock === false ? "Mark available" : "Mark out of stock"}</button>
           <div class="product-actions">
@@ -931,7 +935,7 @@ function renderShopOrders() {
 <p>
   <strong>Payment Status:</strong>
   <span class="status">
-    ${order.paymentStatus || "awaiting_vendor_confirmation"}
+    ${order.payOnDelivery ? "PAY ON DELIVERY — " : ""}${order.paymentStatus || "awaiting_vendor_confirmation"}
   </span>
 </p>
 
@@ -983,7 +987,7 @@ function renderShopOrders() {
                 <div>
                   <p>${item.name}</p>
                   <small>
-                    Qty: ${item.quantity}
+                    Qty: ${item.quantity} × GH₵${Number(item.price || 0).toFixed(1)} ${item.customPrice ? "(custom amount per portion)" : ""}
                   </small>
                 </div>
 
@@ -994,8 +998,8 @@ function renderShopOrders() {
           </div>
 
           ${
-  order.paymentStatus ===
-  "awaiting_vendor_confirmation"
+  (order.paymentStatus ===
+  "awaiting_vendor_confirmation" && !order.payOnDelivery) || (order.payOnDelivery && order.paymentStatus === "awaiting_customer_payment" && order.status === "out_for_delivery")
     ? `
       <div class="vendor-payment-actions">
 
@@ -1049,7 +1053,7 @@ ${
 }
 
           ${
-  order.paymentStatus === "confirmed" &&
+  (order.paymentStatus === "confirmed" || order.payOnDelivery) &&
   order.status !== "delivered" &&
   order.status !== "cancelled"
     ? `
@@ -1610,3 +1614,5 @@ setInterval(() => {
 
 }, 10000);
 document.addEventListener("click", async e => { const b=e.target.closest(".stock-toggle"); if(!b)return; b.disabled=true; try { const r=await fetch(`https://mieza.onrender.com/api/shops/products/${b.dataset.id}`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({inStock:b.dataset.stock==="true"})}); if(!r.ok)throw Error("Unable to update stock"); await loadProducts(); } catch(err){alert(err.message);b.disabled=false;} });
+
+document.addEventListener("click", async e => { const b=e.target.closest(".flex-price-toggle"); if(!b)return; b.disabled=true; try { const r=await fetch(`https://mieza.onrender.com/api/shops/products/${b.dataset.id}`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({customPriceEnabled:b.dataset.enable==="true"})}); if(!r.ok)throw Error("Unable to update pricing"); await loadProducts(); } catch(err){alert(err.message);b.disabled=false;} });

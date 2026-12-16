@@ -12,7 +12,7 @@ const PUBLIC_SHOP_FILTER = {
 router.get("/products", async (req, res) => {
   try {
     const shops = await Shop.find(PUBLIC_SHOP_FILTER)
-      .select("shopName thumbnail shopLocation openingHours products")
+      .select("shopName thumbnail shopLocation openingHours products latitude longitude country currency")
       .lean();
 
     const products = [];
@@ -25,6 +25,7 @@ router.get("/products", async (req, res) => {
           shopName: shop.shopName,
           shopThumbnail: shop.thumbnail || "",
           shopLocation: shop.shopLocation || "",
+          latitude: shop.latitude, longitude: shop.longitude, country: shop.country || "GH", currency: shop.currency || "GHS",
           openingHours: shop.openingHours || null
         });
       }
@@ -48,7 +49,7 @@ router.get("/products/:productId", async (req, res) => {
       return res.status(400).json({ message: "Invalid product ID" });
     }
 
-    const projection = "shopName thumbnail shopLocation openingHours products";
+    const projection = "shopName thumbnail shopLocation openingHours products latitude longitude country currency";
     let shop = null;
     if (shopId && mongoose.Types.ObjectId.isValid(shopId)) {
       shop = await Shop.findOne({ _id: shopId, ...PUBLIC_SHOP_FILTER })
@@ -82,7 +83,7 @@ router.get("/products/:productId", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({
       product: { ...product, _id: String(product._id), shopId: String(shop._id), shopName: shop.shopName, shopThumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "" },
-      shop: { _id: String(shop._id), shopName: shop.shopName, thumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "", openingHours: shop.openingHours || null },
+      shop: { country: shop.country || "GH", currency: shop.currency || "GHS", _id: String(shop._id), shopName: shop.shopName, thumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "", openingHours: shop.openingHours || null },
       shopProducts
     });
   } catch (err) {

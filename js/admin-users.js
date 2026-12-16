@@ -180,23 +180,23 @@ function renderAdminUsers(
 
       <tr>
 
-        <td>
+        <td data-label="Name">
           ${escapeHtml(admin.name)}
         </td>
 
-        <td>
+        <td data-label="Email">
           ${escapeHtml(admin.email)}
         </td>
 
-        <td>
+        <td data-label="Phone">
   ${escapeHtml(admin.phone || "Not provided")}
 </td>
 
-        <td>
+        <td data-label="Role">
           ${escapeHtml(admin.role)}
         </td>
 
-        <td>
+        <td data-label="Status">
           ${
             admin.isActive
               ? "Active"
@@ -204,7 +204,7 @@ function renderAdminUsers(
           }
         </td>
 
-        <td>
+        <td data-label="Last login">
           ${
             admin.lastLoginAt
               ? new Date(
@@ -214,7 +214,7 @@ function renderAdminUsers(
           }
         </td>
 
-        <td>
+        <td data-label="Action">
 
           ${
             admin.role === "owner"
