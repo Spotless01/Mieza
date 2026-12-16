@@ -327,3 +327,32 @@ body.map-picker-active { overflow:hidden; }
         font-size: 16px;
     }
 }
+
+/* Mieza notification invitation */
+#miezaNotificationInvite {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+#miezaNotificationInvite::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+#miezaInviteEnable {
+  background: #086b4a !important;
+  color: #ffffff !important;
+}
+
+#miezaInviteLater {
+  background: transparent !important;
+  color: #53665f !important;
+  box-shadow: none !important;
+}
+
+#miezaInviteLater:hover {
+  background: #f5f8f6 !important;
+}
