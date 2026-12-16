@@ -241,3 +241,89 @@ body.map-picker-active { overflow:hidden; }
   .marketplace-heading { gap: 12px; }
   .marketplace-heading h2 { font-size: 1.55rem; }
 }
+
+/* Mieza official branding logo */
+.logo .mieza-brand-logo {
+    display: block;
+    width: auto;
+    height: 48px;
+    max-width: 160px;
+    object-fit: contain;
+}
+
+@media (max-width: 768px) {
+    .logo .mieza-brand-logo {
+        height: 38px;
+        max-width: 125px;
+    }
+}
+
+
+/* Mieza header notification controls */
+.mieza-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.mieza-notification-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid #dce8e1;
+    border-radius: 50%;
+    background: #f5f8f6;
+    color: #53665f;
+    font-size: 19px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.mieza-notification-toggle[hidden] {
+    display: none;
+}
+
+.mieza-notification-toggle.notifications-enabled {
+    background: #e8f6ef;
+    border-color: #086b4a;
+}
+
+.mieza-notification-toggle.notifications-enabled::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #086b4a;
+}
+
+.mieza-notification-toggle:hover {
+    background: #dcefe5;
+}
+
+.mieza-notification-toggle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .mieza-header-actions {
+        gap: 6px;
+    }
+
+    .mieza-notification-toggle {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+    }
+}

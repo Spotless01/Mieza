@@ -1,10 +1,10 @@
-﻿{
+{
     "packageId":  "com.mieza.marketplace",
     "host":  "miezadelivery.com",
     "name":  "Mieza Marketplace",
     "launcherName":  "Mieza",
     "display":  "standalone",
-    "themeColor":  "#0B5CFF",
+    "themeColor":  "#086B4A",
     "themeColorDark":  "#000000",
     "navigationColor":  "#000000",
     "navigationColorDark":  "#000000",
@@ -13,8 +13,8 @@
     "backgroundColor":  "#FFFFFF",
     "enableNotifications":  true,
     "startUrl":  "/",
-    "iconUrl":  "https://miezadelivery.com/icons/icon-512.png",
-    "maskableIconUrl":  "https://miezadelivery.com/icons/icon-512.png",
+    "iconUrl":  "https://miezadelivery.com/icons/icon-512.png?v=2",
+    "maskableIconUrl":  "https://miezadelivery.com/icons/icon-maskable-512.png?v=2",
     "splashScreenFadeOutDuration":  300,
     "signingKey":  {
                        "path":  "C:\\Users\\pc\\OneDrive\\Desktop\\All Files \u0026 Folders\\Web Developments\\mieza\\android-release-new.keystore",

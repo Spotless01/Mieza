@@ -17,28 +17,40 @@
 
     button.id = "miezaNotificationBtn";
     button.type = "button";
-    button.textContent = "🔔 Enable Notifications";
+    button.className = "mieza-notification-toggle";
 
-    // Match Mieza's existing theme
-    button.style.cssText = `
-      position: fixed;
-      bottom: 90px;
-      right: 18px;
-      z-index: 9999;
-      background: #086b4a;
-      color: #ffffff;
-      border: none;
-      border-radius: 30px;
-      padding: 12px 18px;
-      font-size: 13px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-      max-width: calc(100vw - 36px);
-    `;
+    function setButtonState(enabled, busy = false) {
+      const label = busy
+        ? "Please wait..."
+        : enabled
+          ? "Disable Notifications"
+          : "Enable Notifications";
 
-    document.body.appendChild(button);
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", String(enabled));
+
+      button.classList.toggle("notifications-enabled", enabled);
+
+      button.innerHTML = busy
+        ? "..."
+        : enabled
+          ? "&#128276;"
+          : "&#128277;";
+    }
+
+    setButtonState(false);
+
+    const cart = document.querySelector(".main-header .cart-btn");
+
+    if (!cart) return;
+
+    const actions = document.createElement("div");
+    actions.className = "mieza-header-actions";
+
+    cart.parentNode.insertBefore(actions, cart);
+    actions.appendChild(button);
+    actions.appendChild(cart);
 
     // Check browser compatibility
     if (
@@ -48,7 +60,7 @@
       !("Notification" in window)
     ) {
       button.disabled = true;
-      button.textContent = "Notifications unavailable";
+      button.hidden = true;
       console.warn("Mieza: Web Push is not supported.");
       return;
     }
@@ -82,14 +94,12 @@
       const subscription =
         await registration.pushManager.getSubscription();
 
-      button.textContent = subscription
-        ? "🔕 Disable Notifications"
-        : "🔔 Enable Notifications";
+      setButtonState(Boolean(subscription));
     }
 
     button.onclick = async () => {
       button.disabled = true;
-      button.textContent = "Please wait...";
+      setButtonState(button.classList.contains("notifications-enabled"), true);
 
       try {
         const registration = await getRegistration();
@@ -179,7 +189,7 @@
         try {
           await updateButton();
         } catch (error) {
-          button.textContent = "🔔 Enable Notifications";
+          setButtonState(false);
           console.error(error);
         }
       }
