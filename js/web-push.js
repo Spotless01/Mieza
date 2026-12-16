@@ -73,13 +73,50 @@
     let verified = false;
     let reminderTimer = null;
     let registrationPromise = null;
+    let retryTimer = null;
+    let repairNeeded = false;
+    let lastSyncedEndpoint = null;
+    let lastSync = 0;
+
+    function wantsNotifications() {
+      return read(PREF) === "enabled";
+    }
+
+    function scheduleRepair() {
+      clearTimeout(retryTimer);
+      if (wantsNotifications() &&
+          Notification.permission === "granted" &&
+          document.visibilityState === "visible") {
+        retryTimer = setTimeout(refreshStatus, 60000);
+      }
+    }
+
+    async function ensureSubscription(registration, subscription) {
+      if (!subscription) {
+        const response = await request("/key");
+        const { key } = await response.json();
+        if (!key) throw new Error("Notifications are not configured.");
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: convertKey(key)
+        });
+      }
+      if (subscription.endpoint !== lastSyncedEndpoint || Date.now() - lastSync > 300000 || repairNeeded) {
+        await post("/subscribe", subscription.toJSON());
+        lastSyncedEndpoint = subscription.endpoint;
+        lastSync = Date.now();
+      }
+      return subscription;
+    }
 
     function render() {
       const label = busy
         ? "Please wait..."
         : !verified
           ? "Check notification status"
-          : enabled
+          : wantsNotifications() && (!enabled || repairNeeded)
+            ? "Notifications pending — click to turn off"
+            : enabled
             ? "Disable Notifications"
             : "Enable Notifications";
 
@@ -181,6 +218,7 @@
       if (
         busy ||
         enabled ||
+        wantsNotifications() ||
         !verified ||
         Notification.permission === "denied" ||
         document.visibilityState !== "visible" ||
@@ -188,6 +226,8 @@
       ) return;
 
       if (typeof HTMLDialogElement === "undefined") return;
+
+      if (Number(read(REMINDER)) > Date.now()) { scheduleReminder(); return; }
 
       const dialog = document.createElement("dialog");
 
@@ -276,6 +316,7 @@
         busy ||
         !verified ||
         enabled ||
+        wantsNotifications() ||
         Notification.permission === "denied" ||
         document.visibilityState !== "visible"
       ) return;
@@ -296,34 +337,57 @@
     async function inspectSubscription() {
       const registration = await getRegistration();
 
-      const subscription =
-        await registration.pushManager.getSubscription();
+      let subscription = await registration.pushManager.getSubscription();
+      const preference = read(PREF);
 
-      enabled =
-        Notification.permission === "granted" &&
-        Boolean(subscription);
-
-      verified = true;
-
-      if (enabled) {
-        save(PREF, "enabled");
-        closeInvitation();
+      // Explicit opt-out always wins over a surviving browser subscription.
+      if (preference === "disabled") {
+        enabled = false;
+        verified = true;
+        if (subscription) {
+          const details = subscription.toJSON();
+          await subscription.unsubscribe();
+          await post("/unsubscribe", {
+            endpoint: details.endpoint, auth: details.keys.auth
+          }).catch(() => {});
+        }
+        return { registration, subscription: null };
       }
 
+      if (Notification.permission === "granted" &&
+          (preference === "enabled" || subscription)) {
+        save(PREF, "enabled");
+        closeInvitation();
+        enabled = Boolean(subscription);
+        verified = true;
+        try {
+          subscription = await ensureSubscription(registration, subscription);
+          enabled = true;
+          repairNeeded = false;
+        } catch (error) {
+          repairNeeded = true;
+          console.warn("Mieza notification repair pending:", error.name);
+          scheduleRepair();
+        }
+      } else {
+        enabled = false;
+        verified = true;
+        repairNeeded = false;
+      }
       return { registration, subscription };
     }
 
     async function refreshStatus() {
       if (busy) return;
-
+      clearTimeout(retryTimer);
       busy = true;
       render();
-
       try {
         await inspectSubscription();
       } catch (error) {
         verified = false;
         console.warn("Mieza notification status:", error);
+        scheduleRepair();
       } finally {
         busy = false;
         render();
@@ -359,38 +423,14 @@
 
           const registration = await getRegistration();
 
-          let subscription =
-            await registration.pushManager.getSubscription();
-
-          let newlyCreated = false;
-
-          if (!subscription) {
-            const response = await request("/key");
-            const { key } = await response.json();
-
-            if (!key) {
-              throw new Error("Notifications are not configured.");
-            }
-
-            subscription =
-              await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: convertKey(key)
-              });
-
-            newlyCreated = true;
-          }
-
-          try {
-            await post("/subscribe", subscription.toJSON());
-          } catch (error) {
-            if (newlyCreated) {
-              await subscription.unsubscribe().catch(() => {});
-            }
-            throw error;
-          }
-
+          // Persist consent before network work; a temporary failure must
+          // not erase the user's choice or destroy a valid subscription.
           save(PREF, "enabled");
+          closeInvitation();
+          await ensureSubscription(
+            registration, await registration.pushManager.getSubscription()
+          );
+          repairNeeded = false;
           save(REMINDER, 0);
 
           enabled = true;
@@ -404,6 +444,11 @@
           );
 
         } else {
+          save(PREF, "disabled");
+          postpone(3);
+          clearTimeout(retryTimer);
+          repairNeeded = false;
+          lastSyncedEndpoint = null;
           const registration = await getRegistration();
 
           const subscription =
@@ -476,21 +521,26 @@
     button.onclick = () => {
       if (busy) return;
 
-      if (!verified) {
+      if (!verified && !wantsNotifications()) {
         refreshStatus();
         return;
       }
 
-      changeNotifications(!enabled);
+      changeNotifications(Notification.permission !== "granted" ? true : !(enabled || wantsNotifications()));
     };
 
     window.addEventListener("pageshow", refreshStatus);
+    window.addEventListener("online", refreshStatus);
+    window.addEventListener("storage", event => {
+      if (event.key === PREF) refreshStatus();
+    });
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         refreshStatus();
       } else {
         clearTimeout(reminderTimer);
+        clearTimeout(retryTimer);
       }
     });
 
