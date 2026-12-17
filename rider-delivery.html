@@ -17,7 +17,7 @@
     rel="stylesheet"
   >
 
-  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <script defer src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
 
 
 
@@ -41,36 +41,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-</head>
+<link rel="stylesheet" href="css/rider-refresh.css?v=1"></head>
 
-<body>
-
-<div class="delivery-container">
-
-  <h1>Rider Live Delivery</h1>
-
-  <input
-    id="orderId"
-    placeholder="Order ID"
-  >
-
-  <div class="delivery-actions">
-    <button id="startBtn">Start Delivery</button>
-    <button id="stopBtn">Stop Delivery</button>
-  </div>
-
-  <p id="status">Waiting...</p>
-
-  <div class="map-actions">
-    <button id="navigateVendorBtn">Navigate to Vendor</button>
-    <button id="navigateCustomerBtn">Navigate to Customer</button>
-  </div>
-
-  <div id="riderMap"></div>
-
-</div>
-
-<script src="js/rider-delivery.js"></script>
-
-</body>
-</html>
+<body class="rider-refresh"><header class="ride-top"><strong>Mieza Rider</strong><a href="rider-dashboard.html?tab=active">My deliveries</a></header>
+<main class="ride-journey"><h1>Your delivery</h1><p id="reference"></p><p id="status" role="status">Loading delivery…</p><p id="error" role="alert"></p><button id="retry" hidden>Retry</button>
+<section class="ride-card" id="journey" hidden><h2 id="stage"></h2><p id="person"></p><p id="address"></p><a id="call" class="ride-action ride-secondary" hidden>Call</a><a id="navigate" class="ride-action" target="_blank" rel="noopener" hidden>Open Google Maps navigation</a><p id="payment"></p><button id="pickup" hidden>Confirm pickup — go to customer</button><form id="finish" hidden><label for="pin">Customer delivery PIN</label><input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button id="complete">Complete delivery</button></form></section>
+<section class="ride-card"><p id="gps">Location tracking will start automatically.</p><button id="gpsRetry" hidden>Retry location tracking</button><div id="riderMap" hidden></div><p id="mapNote"></p></section></main><script src="js/rider-delivery.js?v=20261217"></script></body></html>

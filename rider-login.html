@@ -21,9 +21,9 @@ href="css/style.css">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-</head>
+<link rel="stylesheet" href="css/rider-refresh.css?v=1"></head>
 
-<body>
+<body class="rider-refresh"><header class="ride-top"><strong>Mieza</strong><a href="index.html">Marketplace</a></header>
 
 <div class="rider-login-page">
 
@@ -31,10 +31,10 @@ href="css/style.css">
 
     <div class="login-logo">
 
-      <h1>Rider | Driver Login</h1>
+      <h1>Rider Login</h1>
 
       <p>
-        Visit dashboard to accept and complete pending deliveries as well as track your earnings.
+        Manage your deliveries and earnings.
       </p>
 
     </div>
@@ -44,7 +44,7 @@ href="css/style.css">
       <label>Email</label>
 
       <input
-      id="email"
+      id="email" autocomplete="username"
       type="email"
       placeholder="Enter your email"
       >
@@ -56,10 +56,10 @@ href="css/style.css">
       <label>Password</label>
 
       <input
-      id="password"
+      id="password" autocomplete="current-password"
       type="password"
       placeholder="Enter your password"
-      >
+      ><button type="button" id="showPassword" class="ride-secondary" aria-pressed="false">Show password</button>
 
     </div>
 
@@ -87,6 +87,6 @@ href="css/style.css">
 
 <script src="js/rider-login.js"></script>
 
-</body>
+<script>document.getElementById("showPassword").onclick=function(){const p=document.getElementById("password");const show=p.type==="password";p.type=show?"text":"password";this.textContent=show?"Hide password":"Show password";this.setAttribute("aria-pressed",String(show));};document.querySelectorAll("#email,#password").forEach(e=>e.addEventListener("keydown",event=>{if(event.key==="Enter")loginRider()}));</script></body>
 
 </html>

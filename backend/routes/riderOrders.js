@@ -144,6 +144,13 @@ router.put(
 // START DELIVERY
 // ===================================
 
+router.get('/journey/:orderId', riderAuthMiddleware, async (req,res)=>{
+ try { const o=await Order.findById(req.params.orderId).populate('shopId','shopName phone shopLocation latitude longitude');
+ if(!o || String(o.riderId)!==String(req.riderId)) return res.status(404).json({message:'Delivery not found'});
+ res.json({status:o.status, vendor:o.shopId, customerName:o.customerName,customerPhone:o.customerPhone,customerAddress:o.customerAddress,customerLatitude:o.customerLatitude,customerLongitude:o.customerLongitude,deliveryFee:o.deliveryFee,payOnDelivery:o.payOnDelivery,paymentStatus:o.paymentStatus,subtotal:o.subtotal});
+ } catch(e){res.status(500).json({message:'Unable to load delivery'});}
+});
+
 router.put(
 "/start/:orderId",
 riderAuthMiddleware,
@@ -493,14 +500,14 @@ message:
 
 }
 
+if (!["assigned_to_rider","out_for_delivery"].includes(order.status)) return res.status(409).json({message:"Delivery is not active"});
 order.riderLatitude =
 latitude;
 
 order.riderLongitude =
 longitude;
 
-order.deliveryStarted =
-true;
+if(order.status === "out_for_delivery") order.deliveryStarted = true;
 
 await order.save();
 

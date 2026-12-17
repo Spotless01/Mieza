@@ -234,7 +234,9 @@ Accept Delivery
 // ACCEPT ORDER
 // ==============================
 
+let accepting = false;
 async function acceptOrder(orderId) {
+ if(accepting)return; accepting=true;
 
   try {
 
@@ -259,11 +261,7 @@ async function acceptOrder(orderId) {
       return;
     }
 
-    alert(data.message || "Delivery accepted");
-
-    loadOrders();
-    loadMyOrders();
-    loadRiderEarnings();
+    window.location.href = `rider-delivery.html?orderId=${encodeURIComponent(orderId)}`;
 
   } catch (err) {
 
@@ -271,7 +269,7 @@ async function acceptOrder(orderId) {
 
     alert("Server error");
 
-  }
+  } finally { accepting=false; }
 
 }
 
@@ -328,7 +326,7 @@ document
 
       container.innerHTML += `
 
-<div class="order-card">
+<div class="order-card" data-delivery-status="${order.status}">
 
 <h3>
 Order #${order._id.slice(-6)}
@@ -391,7 +389,7 @@ ${
       <button
         onclick="startDelivery('${order._id}')"
       >
-        Start Delivery
+        Open delivery
       </button>
     `
     : ""
@@ -400,29 +398,7 @@ ${
 ${
   order.status === "out_for_delivery"
     ? `
-      <div class="delivery-pin-box">
-
-        <label for="pin-${order._id}">
-          Customer delivery PIN
-        </label>
-
-        <input
-          type="text"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          id="pin-${order._id}"
-          placeholder="Enter 6-digit PIN"
-          maxlength="6"
-          autocomplete="one-time-code"
-        >
-
-        <button
-          onclick="completeDelivery('${order._id}')"
-        >
-          Verify PIN & Complete
-        </button>
-
-      </div>
+      <button onclick="startDelivery('${order._id}')">Continue delivery</button>
     `
     : ""
 }
@@ -443,6 +419,7 @@ ${
 
     });
 
+    applyRiderTab();
     Object.entries(savedPins)
   .forEach(([orderId, pin]) => {
 
@@ -469,25 +446,8 @@ ${
 // START DELIVERY
 // ==============================
 
-async function startDelivery(orderId) {
+function startDelivery(orderId) { window.location.href = `rider-delivery.html?orderId=${encodeURIComponent(orderId)}`; }
 
-  try {
-
-    const startResponse = await fetch(`https://mieza.onrender.com/api/rider-orders/start/${orderId}`, {method:'PUT',headers:{Authorization:'Bearer '+token}});
-    if(!startResponse.ok){alert((await startResponse.json()).message || 'Unable to start delivery');return;}
-
-    window.location.href =
-      `rider-delivery.html?orderId=${orderId}`;
-
-  } catch (err) {
-
-    console.log(err);
-
-  }
-
-}
-
-// ==============================
 // COMPLETE DELIVERY
 // ==============================
 
@@ -578,6 +538,9 @@ function logout() {
 // INIT
 // ==============================
 
+let riderTab = new URLSearchParams(location.search).get("tab") === "active" ? "active" : "available";
+function applyRiderTab(){document.getElementById("availablePanel").hidden=riderTab!=="available";document.getElementById("activePanel").hidden=!["active","history"].includes(riderTab);document.querySelector(".rider-earnings-grid").hidden=riderTab!=="earnings";document.querySelector(".rider-grid").hidden=riderTab==="earnings";document.querySelectorAll("[data-delivery-status]").forEach(el=>el.hidden=riderTab==="history"?el.dataset.deliveryStatus!=="delivered":el.dataset.deliveryStatus==="delivered");document.querySelectorAll("[data-ride-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rideTab===riderTab)));}
+document.querySelectorAll("[data-ride-tab]").forEach(el=>el.onclick=()=>{riderTab=el.dataset.rideTab;applyRiderTab()});applyRiderTab();
 loadRiderEarnings();
 
 loadOrders();
@@ -603,5 +566,5 @@ setInterval(() => {
   }
 
 }, 15000);
-function renderRiderNotices(orders){const box=document.getElementById("riderNoticeList");if(!box||!rider)return;const store=MiezaNotice.store("rider:"+rider._id);const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const visible=orders.filter(o=>!store.has(o._id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("riderNoticeCount").textContent=visible.length;for(const o of visible){const dismiss=()=>{store.dismiss(o._id);renderRiderNotices(orders)};MiezaNotice.row(box,`<strong>Delivery available</strong><span>Pickup: ${e(o.shopId?.shopName||o.vendorName||"Vendor")}</span><span>${e(o.customerName)} · ${e((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</span><span>Delivery fee: GH₵${Number(o.deliveryFee||0).toFixed(2)}</span><small>${e(new Date(o.readyForPickupAt||o.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))}</small>`,()=>{const target=document.getElementById("rider-order-"+o._id);if(!target)return;box.hidden=true;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded","false");target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notice-target");setTimeout(()=>target.classList.remove("notice-target"),3000);dismiss()},dismiss)}if(!visible.length)box.textContent="No new delivery notifications";box.scrollTop=scroll;}
+function renderRiderNotices(orders){const box=document.getElementById("riderNoticeList");if(!box||!rider)return;const store=MiezaNotice.store("rider:"+rider._id);const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const visible=orders.filter(o=>!store.has(o._id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("riderNoticeCount").textContent=visible.length;for(const o of visible){const dismiss=()=>{store.dismiss(o._id);renderRiderNotices(orders)};MiezaNotice.row(box,`<strong>Delivery available</strong><span>Pickup: ${e(o.shopId?.shopName||o.vendorName||"Vendor")}</span><span>${e(o.customerName)} · ${e((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</span><span>Delivery fee: GH₵${Number(o.deliveryFee||0).toFixed(2)}</span><small>${e(new Date(o.readyForPickupAt||o.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))}</small>`,()=>{const target=document.getElementById("rider-order-"+o._id);if(!target)return;riderTab="available";applyRiderTab();box.hidden=true;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded","false");target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notice-target");setTimeout(()=>target.classList.remove("notice-target"),3000);dismiss()},dismiss)}if(!visible.length)box.textContent="No new delivery notifications";box.scrollTop=scroll;}
 document.getElementById("riderNoticeToggle")?.addEventListener("click",()=>{const box=document.getElementById("riderNoticeList");box.hidden=!box.hidden;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded",String(!box.hidden));});
