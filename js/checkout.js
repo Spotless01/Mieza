@@ -36,12 +36,10 @@ document.addEventListener("DOMContentLoaded", () => {
     timing.options[1].disabled = !eligible;
     if (!eligible) timing.value = 'now';
     const pod = timing.value === 'delivery';
-    form.querySelector('.vendor-payment-intro').textContent = pod ? 'Do not pay now. Save these MoMo details and pay the vendor when the rider arrives.' : 'Pay the product total directly to the vendor before preparation.';
     form.querySelector('.payment-confirmation-check').style.display = pod ? 'none' : ''; 
     form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = !pod; input.disabled = pod;});
     form.querySelectorAll('.vendor-payment-amount').forEach(el=>{if(el.firstChild)el.firstChild.textContent = pod ? 'Pay vendor on delivery: ' : 'Pay vendor now: ';});
-    form.querySelectorAll('.vendor-payment-card > p').forEach(el=>{if(el.textContent.includes('After paying, confirm your payment below') || el.textContent.includes('The vendor will verify payment when the rider arrives.')) el.textContent = pod ? 'The vendor will verify payment when the rider arrives.' : 'After paying, confirm your payment below. The vendor will verify receipt.';});
-    btn.textContent = pod ? 'Place Order — Pay on Delivery' : 'Submit Order for Vendor Confirmation';
+    btn.textContent = pod ? 'Place Order — Pay on Delivery' : 'Place order';
   }
   timing.addEventListener('change',syncPaymentTiming);
   syncPaymentTiming();
@@ -133,18 +131,22 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById(
               "locationStatus"
             ).textContent =
-              `Location captured: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+              "";
 
             locationBtn.disabled = false;
             locationBtn.textContent =
               "Delivery Location Captured ✓";
 
-            await calculateDeliveryFees(
-              latitude,
-              longitude
-            );
-
-            await loadVendorPaymentDetails();
+            btn.disabled = true;
+            locationBtn.disabled = true;
+            try {
+              await calculateDeliveryFees(latitude, longitude);
+              await loadVendorPaymentDetails();
+            } catch(err) {
+              window.deliveryQuoteKey = null;
+              updateSummary();
+              document.getElementById('locationStatus').textContent = err.message || 'Unable to calculate delivery fee. Try again.';
+            } finally { btn.disabled = false; locationBtn.disabled = false; }
 
           },
 
@@ -155,7 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
             locationBtn.disabled = false;
 
             locationBtn.textContent =
-              "📍 Use My Exact Delivery Location";
+              "📍 Set delivery location";
 
             alert(
               "Unable to retrieve your delivery location."
@@ -197,7 +199,8 @@ document.addEventListener("DOMContentLoaded", () => {
     window.shopRiderEarnings = {};
 
     let totalDeliveryFee = 0;
-    let totalDistance = 0;
+    window.deliveryQuoteKey = null;
+    updateSummary();
 
     for (const shopId of uniqueShops) {
 
@@ -242,36 +245,14 @@ document.addEventListener("DOMContentLoaded", () => {
       totalDeliveryFee +=
         Number(data.deliveryFee || 0);
 
-      totalDistance +=
-        Number(data.distanceKm || 0);
+
     }
 
     window.calculatedDeliveryFee =
       totalDeliveryFee;
 
-    document.getElementById(
-      "deliveryFee"
-    ).textContent =
-      `₵${formatMoney(totalDeliveryFee)}`;
-
-    document.getElementById(
-      "deliveryDistance"
-    ).textContent =
-      `${totalDistance.toFixed(1)} km`;
-
-    const subtotal =
-      calculateCartSubtotal(cart);
-
-    // Only products are paid now.
-    document.getElementById(
-      "subtotal"
-    ).textContent =
-      `₵${formatMoney(subtotal)}`;
-
-    document.getElementById(
-      "total"
-    ).textContent =
-      `₵${formatMoney(subtotal)}`;
+    window.deliveryQuoteKey = JSON.stringify(cart);
+    updateSummary();
   }
 
   // =====================================
@@ -455,7 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ${escapeHtml(paymentReference)}
           </p>
 
-          <p>After paying, confirm your payment below. The vendor will verify receipt.</p>
+          
         `;
 
       }
@@ -518,6 +499,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    if(window.deliveryQuoteKey !== JSON.stringify(cart) || !cart.every(item => Number.isFinite(window.shopDeliveryFees[item.shopId]))) { alert("Set your delivery location again to calculate the delivery fee."); return; }
     const pod = document.getElementById("paymentTiming")?.value === "delivery";
     if (pod && !podEnabled) {alert("Pay on delivery is unavailable.");return;}
     if (pod && cart.some(item => window.shopPaymentDetails?.[item.shopId]?.paymentMethod !== "vendor_direct_momo")) {alert("Pay on delivery requires MoMo for every vendor.");return;}
@@ -708,6 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       localStorage.removeItem("miezaCart");
+      window.deliveryQuoteKey = null;
       renderCartItems();
       updateAllCartCounts();
       document.querySelector(".checkout-container").hidden = true;

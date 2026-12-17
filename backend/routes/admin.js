@@ -2750,4 +2750,29 @@ router.get("/operating-countries", adminMiddleware, async (req,res) => {
     res.json(rows);
   } catch(err) { res.status(500).json({message:"Unable to load countries"}); }
 });
+// Operational announcements to registered vendors, independent of web push.
+let vendorBroadcastRunning = false;
+router.post('/vendor-broadcast', adminMiddleware, requireAdminRole('owner'), async (req,res) => {
+  const {title,message,channels} = req.body || {};
+  if(typeof title !== 'string' || !title.trim() || title.length > 100 || typeof message !== 'string' || !message.trim() || message.length > 1000 || !Array.isArray(channels) || !channels.length || channels.some(c=>!['sms','email'].includes(c))) return res.status(400).json({message:'Invalid broadcast details.'});
+  if(vendorBroadcastRunning) return res.status(409).json({message:'A vendor broadcast is already running.'});
+  vendorBroadcastRunning=true;
+  try {
+    const shops=await Shop.find({isApproved:true,isActive:true}).select('email phone').lean();
+    const sms=require('../config/sms'), email=require('../config/brevo');
+    const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const results={vendors:shops.length,sms:{accepted:0,failed:0,missing:0},email:{accepted:0,failed:0,missing:0}};
+    const seen={sms:new Set(),email:new Set()};
+    for(const shop of shops){
+      for(const channel of new Set(channels)){
+        const address=String((channel==='sms'?shop.phone:shop.email)||'').trim();
+        if(!address){results[channel].missing++;continue;}
+        const key=address.toLowerCase();if(seen[channel].has(key))continue;seen[channel].add(key);
+        try {if(channel==='sms')await sms(address,`Mieza: ${title.trim()}\n${message.trim()}`);else await email(address,title.trim(),`<p>${escape(message.trim()).replace(/\n/g,'<br>')}</p>`);results[channel].accepted++;}catch(err){results[channel].failed++;}
+      }
+    }
+    res.json(results);
+  }catch(err){res.status(500).json({message:'Broadcast could not be completed. Check provider logs before retrying.'});}finally{vendorBroadcastRunning=false;}
+});
+
 module.exports = router;

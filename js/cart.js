@@ -235,23 +235,9 @@ function updateSummary() {
   0
 );
 
-const deliveryFee =
-  cart.length ? 0 : 0;
-
-const grandTotal =
-  subtotal + deliveryFee;
-
-  const subtotalEl =
-  document.getElementById("subtotal");
-
-const totalEl =
-  document.getElementById("total");
-
-if (subtotalEl) {
-  subtotalEl.textContent = `₵${subtotal}`;
-}
-
-if (totalEl) {
-  totalEl.textContent = `₵${grandTotal}`;
-}
+  const quoted = cart.length > 0 && window.deliveryQuoteKey === JSON.stringify(cart) && Number.isFinite(window.calculatedDeliveryFee);
+  const money = n => `GH₵${Number(n).toFixed(2)}`;
+  const values = {subtotal:money(subtotal),checkoutSubtotal:money(subtotal),deliveryFee:quoted?money(window.calculatedDeliveryFee):cart.length?'Set location':money(0),checkoutDeliveryFee:quoted?money(window.calculatedDeliveryFee):cart.length?'Set location':money(0),total:quoted?money(subtotal+window.calculatedDeliveryFee):cart.length?'Pending delivery fee':money(0),checkoutTotal:quoted?money(subtotal+window.calculatedDeliveryFee):cart.length?'—':money(0)};
+  for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(el)el.textContent=value;}
+  if(!quoted){window.shopPaymentDetails={};const details=document.getElementById('vendorPaymentDetails');if(details)details.replaceChildren();const check=document.getElementById('confirmVendorPayment');if(check)check.checked=false;}
 }
