@@ -117,7 +117,8 @@ function showEmpty(message) {
 }
 
 function formatMoney(value) {
-  return Number(value || 0).toFixed(2);
+  const amount = Number(value);
+  return (Number.isFinite(amount) ? amount : 0).toFixed(2);
 }
 
 function escapeHtml(value) {
