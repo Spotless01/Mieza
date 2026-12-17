@@ -129,29 +129,20 @@ async function loadNotifications() {
 // TOGGLE NOTIFICATIONS
 // ==========================
 
-function toggleNotifications() {
-
-  const dropdown =
-    document.getElementById(
-      "notificationDropdown"
-    );
-
-  if (
-    dropdown.style.display ===
-    "block"
-  ) {
-
-    dropdown.style.display =
-      "none";
-
-  } else {
-
-    dropdown.style.display =
-      "block";
-
-  }
-
+function setVendorNotifications(open) {
+  const dropdown = document.getElementById("notificationDropdown");
+  dropdown.style.display = open ? "block" : "none";
+  document.getElementById("notificationBtn").setAttribute("aria-expanded", String(open));
 }
+function toggleNotifications() {
+  setVendorNotifications(document.getElementById("notificationDropdown").style.display !== "block");
+}
+document.addEventListener("click", event => {
+  if (!event.target.closest(".notification-wrapper")) setVendorNotifications(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") setVendorNotifications(false);
+});
 
 // ==========================
 // ADD PRODUCT
@@ -1012,7 +1003,7 @@ async function openNotification(
     });
     if (!response.ok) throw new Error("Unable to mark notification as read");
     await loadNotifications();
-    document.getElementById("notificationDropdown").style.display = "none";
+    setVendorNotifications(false);
     const orderCard = document.getElementById(`order-${orderId}`);
 
     if (orderCard) {
@@ -1021,7 +1012,8 @@ async function openNotification(
 
         behavior: "smooth",
 
-        block: "center"
+        block: "start",
+        inline: "nearest"
 
       });
 
