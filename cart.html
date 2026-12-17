@@ -13,7 +13,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-</head>
+<style>
+.checkout-container[hidden]{display:none!important} #order-success:not(.hidden){display:block!important;max-width:580px;margin:32px auto;padding:32px 24px;background:white;color:#152b24;border:1px solid #dce8e1;border-radius:20px;text-align:center;box-shadow:0 12px 34px #0c352517} #order-success.hidden{display:none!important} .success-mark{display:grid;place-items:center;margin:0 auto 16px;width:72px;height:72px;border-radius:50%;background:#e8f6ef;color:#086b4a;font-size:40px} #order-success p{line-height:1.65;color:#53665f} #successReferences{overflow-wrap:anywhere;font-size:.85rem} .success-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px} .success-actions a{background:#086b4a;color:white!important;padding:12px 20px;border-radius:10px;text-decoration:none} .success-reference{background:#f5f8f6;padding:14px;border-radius:10px;margin-top:18px}
+</style></head>
 <body>
 
 <header class="cart-header">
@@ -141,9 +143,10 @@
 
 <!-- SUCCESS -->
 <div id="order-success" class="success-screen hidden">
-  <h2>Order Placed 🎉</h2>
+  <div class="success-mark" aria-hidden="true">✓</div>
+  <h2>Order submitted successfully!</h2>
   <p>Your order has been placed successfully. Thank you for shopping with Mieza!</p>
-  <a href="index.html" class="success-btn">Back Home</a>
+  <div class="success-reference"><strong>Order reference(s)</strong><div id="successReferences"></div></div><div class="success-actions"><a href="track-order.html">Track your order</a><a href="index.html">Continue shopping</a></div>
 </div>
 
 <script src="js/cart.js"></script>

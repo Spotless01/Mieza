@@ -131,6 +131,8 @@ async function loadOrders() {
 
     const orders =
       await res.json();
+    if(!res.ok || !Array.isArray(orders)) throw Error("Unable to load deliveries");
+    renderRiderNotices(orders);
 
     const container =
       document.getElementById(
@@ -152,7 +154,7 @@ async function loadOrders() {
 
       container.innerHTML += `
 
-<div class="order-card">
+<div class="order-card" id="rider-order-${order._id}">
 
 <h3>
 Order #${order._id.slice(-6)}
@@ -601,3 +603,5 @@ setInterval(() => {
   }
 
 }, 15000);
+function renderRiderNotices(orders){const box=document.getElementById("riderNoticeList");if(!box||!rider)return;const store=MiezaNotice.store("rider:"+rider._id);const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const visible=orders.filter(o=>!store.has(o._id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("riderNoticeCount").textContent=visible.length;for(const o of visible){const dismiss=()=>{store.dismiss(o._id);renderRiderNotices(orders)};MiezaNotice.row(box,`<strong>Delivery available</strong><span>Pickup: ${e(o.shopId?.shopName||o.vendorName||"Vendor")}</span><span>${e(o.customerName)} · ${e((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</span><span>Delivery fee: GH₵${Number(o.deliveryFee||0).toFixed(2)}</span><small>${e(new Date(o.readyForPickupAt||o.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))}</small>`,()=>{const target=document.getElementById("rider-order-"+o._id);if(!target)return;box.hidden=true;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded","false");target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notice-target");setTimeout(()=>target.classList.remove("notice-target"),3000);dismiss()},dismiss)}if(!visible.length)box.textContent="No new delivery notifications";box.scrollTop=scroll;}
+document.getElementById("riderNoticeToggle")?.addEventListener("click",()=>{const box=document.getElementById("riderNoticeList");box.hidden=!box.hidden;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded",String(!box.hidden));});

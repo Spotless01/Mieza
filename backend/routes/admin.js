@@ -2187,7 +2187,7 @@ router.get(
       ]);
 
       const orderAlerts = await require("../models/Notification").find({shopId:null,orderId:{$ne:null}}).sort({createdAt:-1}).limit(100).lean();
-      const alertOrders = await Order.find({_id:{$in:orderAlerts.map(n=>n.orderId)}}).select("customerName items.name items.quantity status createdAt").lean();
+      const alertOrders = await Order.find({_id:{$in:orderAlerts.map(n=>n.orderId)}}).select("shopId customerName items.name items.quantity status createdAt").lean();
       const alertMap = new Map(alertOrders.map(o=>[String(o._id),o]));
       res.json({
         orderAlerts:orderAlerts.map(n=>({...n,order:alertMap.get(String(n.orderId))})),

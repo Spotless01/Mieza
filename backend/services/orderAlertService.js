@@ -33,7 +33,7 @@ async function tick(){if(running)return;running=true;try{
  const waiting={status:{$in:['pending','awaiting_vendor_confirmation',...(o.payOnDelivery?['processing']:[])]}};
  if(waiting.status.$in.includes(o.status)){
  const age=now-new Date(o.createdAt).getTime();
- if(age>=5*minute && await claim(o,'vendorReminderAt',waiting)){await Notification.create({shopId:o.shopId,orderId:o._id,title:'Order reminder',message:summary});if(shop?.phone)await sms(shop.phone,`Mieza reminder: ${summary}. Please attend to your dashboard.`).catch(console.error);}
+ if(age>=5*minute && await claim(o,'vendorReminderAt',waiting,true)){const message=`Mieza reminder: ${summary}. Please attend to your dashboard.`; const jobs=[]; if(shop?.phone)jobs.push(Promise.resolve().then(()=>sms(shop.phone,message))); if(shop?.email)jobs.push(Promise.resolve().then(()=>email(shop.email,'Mieza: Order awaiting your attention',`<p>${esc(message)}</p><p><a href="https://miezadelivery.com/shop-dashboard.html">Open vendor dashboard</a></p>`))); for(const result of await Promise.allSettled(jobs))if(result.status==='rejected')console.error('Vendor reminder failed:',result.reason?.message);}
  if(age>=10*minute && await claim(o,'vendorEscalatedAt',waiting))await notifyAdmins(o,'Vendor follow-up required',`${vendor} has not advanced ${summary}. Please follow up.`,true);
  }
  if(o.status==='ready_for_pickup'&&!o.acceptedByRider){const q={status:'ready_for_pickup',acceptedByRider:false};

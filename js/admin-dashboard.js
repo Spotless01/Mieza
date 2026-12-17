@@ -629,7 +629,7 @@ function renderOrders(orders) {
 
     container.innerHTML += `
 
-<div class="admin-order-card">
+<div class="admin-order-card" id="admin-order-${order._id}">
 
 <div class="admin-order-card-head">
   <h4>Order #${order._id.slice(-6)}</h4>
@@ -2699,78 +2699,20 @@ async function deleteRider(id) {
 
 
 async function loadAdminNotifications() {
-
-  const res =
-    await fetch(
-      "https://mieza.onrender.com/api/admin/notifications",
-      {
-        headers: {
-          Authorization:
-            `Bearer ${token}`
-        }
-      }
-    );
-
-  const data =
-    await res.json();
-
-  document.getElementById(
-    "adminNotificationCount"
-  ).textContent =
-    data.totalPending || 0;
-
-  const box =
-    document.getElementById(
-      "adminNotificationBox"
-    );
-
-  box.innerHTML = "";
-
-  if (!data.totalPending) {
-
-    box.innerHTML =
-      "<p>No new pending registrations.</p>";
-
-    return;
-
-  }
-
-  (data.orderAlerts || []).forEach(n => {
-    const o=n.order || {};
-    box.innerHTML += `<div class="admin-notification-item"><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.message)}</p><p>${escapeHtml(o.customerName || "")} · ${escapeHtml((o.items || []).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</p><small>${escapeHtml(new Date(n.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))} · ${escapeHtml(o.status || "")}</small></div>`;
-  });
-  data.pendingShops.forEach(shop => {
-
-    box.innerHTML += `
-
-<div class="admin-notification-item">
-  <strong>New Shop Pending Approval</strong>
-  <p>${shop.name}</p>
-  <small>${shop.phone} • ${shop.email}</small>
-</div>
-
-`;
-
-  });
-
-  data.pendingRiders.forEach(rider => {
-    box.innerHTML += `
-<div class="admin-notification-item">
-  <strong>New Delivery Rider Pending Approval</strong>
-  <p>${escapeHtml(rider.name)} - ${escapeHtml(rider.vehicleType)}</p>
-  <small>${escapeHtml(rider.phone)} • ${escapeHtml(rider.email)}</small>
-</div>`;
-  });
-
-  (data.pendingRides || []).forEach(ride => {
-    box.innerHTML += `
-<div class="admin-notification-item ride-request-notification">
-  <strong>New ${escapeHtml(String(ride.vehicleType || "Ride").toUpperCase())} Request</strong>
-  <p>${escapeHtml(ride.pickupLocation || "Pickup unavailable")} → ${escapeHtml(ride.destinationLocation || "Destination unavailable")}</p>
-  <small>Fare: ₵${Number(ride.rideFare || 0).toFixed(1)} · ${new Date(ride.createdAt).toLocaleString()}</small>
-</div>`;
-  });
-
+ try {
+ const res=await fetch("https://mieza.onrender.com/api/admin/notifications",{headers:{Authorization:`Bearer ${token}`}});if(!res.ok)throw Error("Unable to load alerts");const data=await res.json();
+ const box=document.getElementById("adminNotificationBox");box.classList.add("notice-list");
+ const store=MiezaNotice.store("admin:"+(adminUser?._id||adminUser?.id||adminUser?.email||token));
+ const rows=[];const e=escapeHtml;const date=v=>e(v?new Date(v).toLocaleString("en-GB",{timeZone:"Africa/Accra"}):"");
+ const jump=el=>{if(!el)throw Error("Details unavailable");el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("notice-target");setTimeout(()=>el.classList.remove("notice-target"),3000)};
+ for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);jump(document.getElementById("shopDetailsCard"));}else{await loadOrders();jump(document.getElementById("admin-order-"+n.orderId));}}});}
+ for(const n of data.pendingShops||[])rows.push({id:"shop:"+n.id,html:`<strong>New shop pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await viewShopDetails(n.id);jump(document.getElementById("shopDetailsCard"))}});
+ for(const n of data.pendingRiders||[])rows.push({id:"rider:"+n.id,html:`<strong>New rider pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await loadRiders();viewRiderDetails(n.id)}});
+ for(const n of data.pendingRides||[])rows.push({id:"ride:"+n._id,html:`<strong>New ride request</strong><span>${e(n.pickupLocation)} → ${e(n.destinationLocation)}</span><small>${date(n.createdAt)}</small>`,open:()=>jump(document.getElementById("rideActivitySection"))});
+ const visible=rows.filter(n=>!store.has(n.id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("adminNotificationCount").textContent=visible.length;
+ for(const n of visible){const dismiss=()=>{store.dismiss(n.id);loadAdminNotifications()};MiezaNotice.row(box,n.html,async()=>{try{await n.open();box.style.display="none";dismiss()}catch(err){alert(err.message)}},dismiss)}
+ if(!visible.length)box.textContent="No new notifications";box.scrollTop=scroll;
+ }catch(err){console.warn(err)}
 }
 
 function toggleAdminNotifications() {

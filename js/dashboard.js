@@ -112,7 +112,9 @@ async function loadNotifications() {
         <small>${formatMiezaOrderDate(order?.createdAt || n.createdAt)} · ${formatMiezaOrderTime(order?.createdAt || n.createdAt)}</small>
         ${n.orderId ? '<span class="vendor-notification-link">View order →</span>' : ''}`;
       button.addEventListener("click", () => openNotification(n._id, n.orderId || ""));
-      dropdown.appendChild(button);
+      const row = document.createElement("div"); row.className="notice-row";
+      const dismiss = async()=>{try{const r=await fetch(`https://mieza.onrender.com/api/notifications/${n._id}/read`,{method:"PUT",headers:{Authorization:`Bearer ${token}`}});if(!r.ok)throw Error("Unable to dismiss");await loadNotifications();}catch(e){alert(e.message)}};
+      const close=document.createElement("button");close.type="button";close.className="notice-dismiss";close.textContent="×";close.setAttribute("aria-label","Dismiss notification");close.onclick=dismiss;row.append(button,close);MiezaNotice.swipe(row,dismiss);dropdown.append(row);
     });
 
   } catch (err) {

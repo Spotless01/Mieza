@@ -708,6 +708,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       localStorage.removeItem("miezaCart");
+      renderCartItems();
+      updateAllCartCounts();
+      document.querySelector(".checkout-container").hidden = true;
 
       localStorage.setItem(
         "lastOrderId",
@@ -739,16 +742,8 @@ document.addEventListener("DOMContentLoaded", () => {
         Pay the rider when your order arrives.
       `;
 
-      alert(
-        `Order submitted successfully.
-
-Order ID:
-${createdOrderIds[
-  createdOrderIds.length - 1
-]}
-
-${pod ? "Pay the vendor when the rider arrives." : "The vendor must confirm your product payment before preparing the order."}`
-      );
+      document.getElementById("successReferences").textContent = createdOrderIds.join(", ");
+      success.scrollIntoView({behavior:"smooth",block:"start"});
 
       updateAllCartCounts();
 
