@@ -135,13 +135,13 @@ const deliveryPin =
   generateDeliveryPin();
 
 const pod = req.body.payOnDelivery === true;
-if (pod && (process.env.ENABLE_PAY_ON_DELIVERY !== "true" || req.body.paymentMethod !== "vendor_direct_momo")) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
+if (pod && (process.env.ENABLE_PAY_ON_DELIVERY === "false" || req.body.paymentMethod !== "vendor_direct_momo" || shop.payoutMethod !== "momo" || !shop.momoNumber || !shop.momoName || !shop.momoNetwork)) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
 const order = new Order({
 
   customerName: req.body.customerName, customerPhone: req.body.customerPhone, customerEmail: req.body.customerEmail, customerAddress: req.body.customerAddress,
   customerLatitude: req.body.customerLatitude, customerLongitude: req.body.customerLongitude, shopId: shop._id, items: req.body.items,
   paymentMethod: req.body.paymentMethod, paymentReference: pod ? "" : req.body.paymentReference, paymentInstructionReference: req.body.paymentInstructionReference,
-  payOnDelivery: pod, paymentStatus: pod ? "awaiting_customer_payment" : "awaiting_vendor_confirmation", status: "awaiting_vendor_confirmation",
+  payOnDelivery: pod, paymentStatus: pod ? "awaiting_customer_payment" : "awaiting_vendor_confirmation", status: pod ? "processing" : "awaiting_vendor_confirmation",
   country: "GH",
   currency: "GHS",
   subtotal,
@@ -170,7 +170,7 @@ deliveryPinVerified: false,
   customerNotifications: [
     {
       message:
-        "Order placed successfully."
+        pod ? "Order placed. Pay the vendor by MoMo when the rider arrives." : "Order placed successfully."
     }
   ]
 
@@ -382,7 +382,7 @@ GH₵${subtotal.toFixed(2)}
 Customer transaction ID:
 ${order.paymentReference || "Not provided"}
 
-Please log in, confirm the payment in your MoMo or bank account, and process the order.`
+${pod ? "PAY ON DELIVERY: Prepare the order now. Confirm MoMo payment when the rider arrives at the customer." : "Please log in, confirm the payment in your MoMo or bank account, and process the order."}`
   );
 
   console.log(
@@ -412,7 +412,7 @@ try {
       <h2>New Order Received</h2>
 
       <p>
-        A customer has submitted an order and payment details for confirmation.
+        ${pod ? "A customer placed a pay-on-delivery order. Prepare it before payment." : "A customer has submitted an order and payment details for confirmation."}
       </p>
 
       <p>
@@ -442,7 +442,7 @@ try {
       <pre>${productsList}</pre>
 
       <p>
-        <strong>Product amount paid to you:</strong>
+        <strong>${pod ? "Product amount due on delivery:" : "Product amount paid to you:"}</strong>
         GH₵${subtotal.toFixed(2)}
       </p>
 
@@ -457,7 +457,7 @@ try {
       </p>
 
       <p>
-        Log in to your dashboard, verify the payment in your MoMo or bank account, and confirm or reject it.
+        ${pod ? "Prepare the order and mark it ready for pickup. Confirm MoMo payment only when received during delivery." : "Log in to your dashboard, verify the payment in your MoMo or bank account, and confirm or reject it."}
       </p>
 
       <p>
@@ -822,7 +822,7 @@ router.put(
 
         order.customerNotifications.push({
           message:
-            "The vendor confirmed your payment and is preparing your order."
+            order.payOnDelivery ? "The vendor confirmed your payment. You may now complete delivery with your PIN." : "The vendor confirmed your payment and is preparing your order."
         });
 
         await order.save();
@@ -835,7 +835,7 @@ router.put(
 
 Payment Confirmed ✅
 
-The vendor has confirmed your payment and is preparing your order.
+${order.payOnDelivery ? "The vendor confirmed your payment. Complete delivery with your PIN." : "The vendor has confirmed your payment and is preparing your order."}
 
 Order:
 #${order._id.toString().slice(-6)}
@@ -1054,6 +1054,7 @@ if (
 
 }
 
+if (order.payOnDelivery && !({processing:['ready_for_pickup','cancelled'],awaiting_vendor_confirmation:['processing','cancelled'],ready_for_pickup:['cancelled']}[order.status] || []).includes(newStatus)) return res.status(409).json({message:'Invalid pay-on-delivery status transition.'});
 const previousStatus = order.status;
 
 order.status = newStatus;

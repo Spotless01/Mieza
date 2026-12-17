@@ -28,6 +28,24 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("getCustomerLocation");
 
   if (!form) return;
+  const timing = document.getElementById('paymentTiming');
+  let podEnabled = false;
+  function syncPaymentTiming() {
+    const cart = getCheckoutCart();
+    const eligible = podEnabled && cart.length && cart.every(item => window.shopPaymentDetails[item.shopId]?.paymentMethod === 'vendor_direct_momo');
+    timing.options[1].disabled = !eligible;
+    if (!eligible) timing.value = 'now';
+    const pod = timing.value === 'delivery';
+    form.querySelector('.vendor-payment-intro').textContent = pod ? 'Do not pay now. Save these MoMo details and pay the vendor when the rider arrives.' : 'Pay the product total directly to the vendor before preparation.';
+    form.querySelector('.payment-confirmation-check').style.display = pod ? 'none' : ''; 
+    form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = !pod; input.disabled = pod;});
+    form.querySelectorAll('.vendor-payment-amount').forEach(el=>{if(el.firstChild)el.firstChild.textContent = pod ? 'Pay vendor on delivery: ' : 'Pay vendor now: ';});
+    form.querySelectorAll('.vendor-payment-card > p').forEach(el=>{if(el.textContent.includes('After paying, confirm your payment below') || el.textContent.includes('The vendor will verify payment when the rider arrives.')) el.textContent = pod ? 'The vendor will verify payment when the rider arrives.' : 'After paying, confirm your payment below. The vendor will verify receipt.';});
+    btn.textContent = pod ? 'Place Order — Pay on Delivery' : 'Submit Order for Vendor Confirmation';
+  }
+  timing.addEventListener('change',syncPaymentTiming);
+  syncPaymentTiming();
+  fetch(API_URL+'/config/payment-options').then(r=>r.json()).then(d=>{podEnabled=d.payOnDelivery===true;syncPaymentTiming();}).catch(()=>{});
 
   // =====================================
   // CUSTOMER LOCATION
@@ -281,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "<p>Loading vendor payment details...</p>";
 
   window.shopPaymentDetails = {};
+  syncPaymentTiming();
 
   try {
 
@@ -442,6 +461,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       paymentContainer.appendChild(block);
+      syncPaymentTiming();
     }
 
   } catch (err) {
@@ -452,6 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     window.shopPaymentDetails = {};
+    syncPaymentTiming();
     paymentContainer.innerHTML = `
       <div class="payment-load-error">
         <strong>Payment details unavailable</strong>
@@ -498,6 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const pod = document.getElementById("paymentTiming")?.value === "delivery";
+    if (pod && !podEnabled) {alert("Pay on delivery is unavailable.");return;}
     if (pod && cart.some(item => window.shopPaymentDetails?.[item.shopId]?.paymentMethod !== "vendor_direct_momo")) {alert("Pay on delivery requires MoMo for every vendor.");return;}
     if (
       !pod && !document.getElementById(
@@ -743,8 +765,7 @@ ${pod ? "Pay the vendor when the rider arrives." : "The vendor must confirm your
 
       btn.disabled = false;
 
-      btn.textContent =
-        "Submit Order for Vendor Confirmation";
+      syncPaymentTiming();
     }
 
   });

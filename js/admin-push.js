@@ -95,7 +95,7 @@
         </label>
 
         <label style="display:grid;gap:6px;">
-          <strong>Destination page</strong>
+          <strong>Destination page or full Mieza product link</strong>
 
           <input
             name="path"
@@ -117,6 +117,9 @@
           </small>
         </label>
 
+        <label>Image URL (optional)<input name="image" type="url" placeholder="https://..." style="width:100%;padding:10px;box-sizing:border-box"></label>
+        <label>Or upload an image (JPG, PNG, WebP; max 10 MB)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <img id="pushPreview" alt="Notification image preview" hidden style="max-width:100%;max-height:220px;object-fit:contain">
         <button
           type="submit"
           style="
@@ -153,6 +156,18 @@
     const button = form.querySelector("button");
     const status = form.querySelector('[role="status"]');
 
+    const preview = section.querySelector('#pushPreview');
+    let previewUrl;
+    function updatePreview() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      const file = form.elements.imageFile.files[0];
+      previewUrl = file ? URL.createObjectURL(file) : null;
+      const url = previewUrl || form.elements.image.value.trim();
+      preview.hidden = !url;
+      if (url) preview.src = url; else preview.removeAttribute('src');
+    }
+    form.elements.imageFile.addEventListener('change', updatePreview);
+    form.elements.image.addEventListener('input', updatePreview);
     form.onsubmit = async event => {
       event.preventDefault();
 
@@ -161,6 +176,15 @@
       data.title = data.title.trim();
       data.body = data.body.trim();
       data.path = data.path.trim();
+      const file = form.elements.imageFile.files[0];
+      delete data.imageFile;
+      data.image = data.image.trim();
+      if (file && file.size > 10 * 1024 * 1024) { status.textContent = "Image must be under 10 MB."; return; }
+      try {
+        const u = new URL(data.path, location.origin);
+        if (![location.origin, 'https://miezadelivery.com', 'https://www.miezadelivery.com'].includes(u.origin)) throw Error();
+        data.path = u.pathname + u.search;
+      } catch { status.textContent = 'Use a valid Mieza link.'; return; }
 
       if (!data.title || !data.body) {
         status.style.color = "#b91c1c";
@@ -204,6 +228,13 @@
           throw new Error("Please log in again.");
         }
 
+        if (file) {
+          const upload = new FormData(); upload.append('image', file);
+          const r = await fetch(api + '/image', {method:'POST', headers:{Authorization:'Bearer '+currentToken}, body:upload});
+          const result = await r.json();
+          if (!r.ok) throw Error(result.message || 'Image upload failed.');
+          data.image = result.image;
+        }
         const response = await fetch(api + "/send", {
           method: "POST",
           headers: {

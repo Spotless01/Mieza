@@ -2,6 +2,7 @@ const express = require("express");
 
 const router = express.Router();
 
+router.get("/payment-options", (req,res)=>res.json({payOnDelivery:process.env.ENABLE_PAY_ON_DELIVERY !== "false"}));
 router.get("/mapbox", (req, res) => {
 
   res.json({

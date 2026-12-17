@@ -146,7 +146,7 @@ router.put(
 
 router.put(
 "/start/:orderId",
-
+riderAuthMiddleware,
 async (req, res) => {
 
 try {
@@ -165,6 +165,9 @@ message:
 
 }
 
+if (!order.riderId || String(order.riderId)!==req.riderId) return res.status(403).json({message:'Unauthorized rider'});
+if (order.status==='out_for_delivery') return res.json({message:'Delivery already started'});
+if(order.status!=='assigned_to_rider') return res.status(409).json({message:'Order is not assigned for delivery'});
 order.status =
 "out_for_delivery";
 
@@ -246,6 +249,7 @@ router.put(
         });
       }
 
+      if (order.payOnDelivery && order.status !== "out_for_delivery") return res.status(409).json({message:"Start delivery first."});
       if (order.payOnDelivery && order.paymentStatus !== "confirmed") return res.status(409).json({message:"Vendor must confirm product payment before completing delivery."});
       order.deliveryPinVerified = true;
       order.deliveryPinVerifiedAt = new Date();

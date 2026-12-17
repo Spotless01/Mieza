@@ -1017,7 +1017,7 @@ function renderShopOrders() {
           Confirm Customer Payment
         </button>
 
-        <button
+        ${order.payOnDelivery ? "" : `<button
           class="reject-payment-btn"
           onclick="confirmCustomerPayment(
             '${order._id}',
@@ -1025,7 +1025,7 @@ function renderShopOrders() {
           )"
         >
           Payment Not Received
-        </button>
+        </button>`}
 
       </div>
     `
@@ -1054,6 +1054,7 @@ ${
 
           ${
   (order.paymentStatus === "confirmed" || order.payOnDelivery) &&
+  (!order.payOnDelivery || ["processing","awaiting_vendor_confirmation","ready_for_pickup"].includes(order.status)) &&
   order.status !== "delivered" &&
   order.status !== "cancelled"
     ? `

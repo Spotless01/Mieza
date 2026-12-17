@@ -200,6 +200,7 @@ function renderTrackingResult(
         ${escapeHtml(readableStatus)}
       </h2>
 
+      ${data.payOnDelivery ? `<p><strong>Pay on delivery:</strong> ${data.paymentStatus === 'confirmed' ? 'Vendor payment confirmed.' : `Pay GH₵${Number(data.subtotal).toFixed(2)} to the vendor when the rider arrives. ${escapeHtml(data.vendorPayment?.network || '')} ${escapeHtml(data.vendorPayment?.number || '')} (${escapeHtml(data.vendorPayment?.name || '')}). Wait for vendor confirmation.`}</p>` : ''}
       <h3>
         Notifications
       </h3>

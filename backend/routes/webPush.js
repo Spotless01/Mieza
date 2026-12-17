@@ -96,5 +96,11 @@ router.post("/unsubscribe", async (req, res) => {
   }
 });
 
-router.post("/send",admin,role("owner","cofounder"),async(req,res)=>{if(!enabled())return res.status(503).json({message:"Configure VAPID first."});const {title,body,path}=req.body;if(typeof title!=="string"||!title.trim()||title.length>100||typeof body!=="string"||body.length>300||typeof path!=="string"||!/^\/(?:index\.html|product\.html(?:\?[^#]*)?)?$/.test(path))return res.sendStatus(400);const push=require("web-push");push.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);let sent=0,failed=0;for await(const sub of Subscription.find().cursor()){try{await push.sendNotification({endpoint:sub.endpoint,keys:sub.keys},JSON.stringify({title,body,path}),{TTL:86400,timeout:10000});sent++}catch(e){failed++;if([404,410].includes(e.statusCode))await Subscription.deleteOne({_id:sub._id})}}res.json({sent,failed})});
+router.post('/image',admin,role('owner','cofounder'),(req,res)=>{
+  require('../middleware/upload').single('image')(req,res,err=>{
+    if(err || !req.file) return res.status(400).json({message:'Image upload failed. Use JPG, PNG or WebP under 10 MB.'});
+    res.json({image:req.file.path});
+  });
+});
+router.post("/send",admin,role("owner","cofounder"),async(req,res)=>{if(!enabled())return res.status(503).json({message:"Configure VAPID first."});const {title,body,path,image=""}=req.body; if(typeof image!=="string" || image.length>1800) return res.status(400).json({message:"Invalid image URL"}); if(image){try{const u=new URL(image);if(u.protocol!=="https:"||u.username||u.password)throw Error();}catch{return res.status(400).json({message:"Use a public HTTPS image URL"});}} if(Buffer.byteLength(JSON.stringify({title,body,path,image}))>3500)return res.status(400).json({message:"Notification is too large"});if(typeof title!=="string"||!title.trim()||title.length>100||typeof body!=="string"||body.length>300||typeof path!=="string"||!/^\/(?:index\.html|product\.html(?:\?[^#]*)?)?$/.test(path))return res.sendStatus(400);const push=require("web-push");push.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);let sent=0,failed=0;for await(const sub of Subscription.find().cursor()){try{await push.sendNotification({endpoint:sub.endpoint,keys:sub.keys},JSON.stringify({title,body,path,image}),{TTL:86400,timeout:10000});sent++}catch(e){failed++;if([404,410].includes(e.statusCode))await Subscription.deleteOne({_id:sub._id})}}res.json({sent,failed})});
 module.exports=router;

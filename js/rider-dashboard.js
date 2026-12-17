@@ -340,6 +340,7 @@ ${order.customerName}
 <strong>Status:</strong>
 ${order.status}
 </p>
+${order.payOnDelivery ? `<p><strong>Pay on delivery:</strong> Customer pays GH₵${formatRiderMoney(order.subtotal)} directly to vendor by MoMo. ${order.paymentStatus === "confirmed" ? "Payment confirmed." : "Wait for vendor confirmation before completing delivery."}</p>` : ""}
 
 <p>
 <strong>Distance:</strong>
@@ -468,12 +469,8 @@ async function startDelivery(orderId) {
 
   try {
 
-    await fetch(
-      `https://mieza.onrender.com/api/rider-orders/start/${orderId}`,
-      {
-        method: "PUT"
-      }
-    );
+    const startResponse = await fetch(`https://mieza.onrender.com/api/rider-orders/start/${orderId}`, {method:'PUT',headers:{Authorization:'Bearer '+token}});
+    if(!startResponse.ok){alert((await startResponse.json()).message || 'Unable to start delivery');return;}
 
     window.location.href =
       `rider-delivery.html?orderId=${orderId}`;

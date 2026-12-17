@@ -155,12 +155,8 @@ async function startTracking() {
 
   await loadMapboxToken();
 
-  await fetch(
-    `${API_URL}/api/rider-orders/start/${orderId}`,
-    {
-      method: "PUT"
-    }
-  );
+    const startResponse = await fetch(`${API_URL}/api/rider-orders/start/${orderId}`, {method:'PUT',headers:{Authorization:'Bearer '+token}});
+    if(!startResponse.ok){alert((await startResponse.json()).message || 'Unable to start delivery');return;}
 
   await loadOrderLocations(orderId);
 

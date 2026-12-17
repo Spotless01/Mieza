@@ -2,6 +2,7 @@ const express = require("express");
 
 const router = express.Router();
 
+const Shop = require("../models/Shop");
 const Order =
   require("../models/Order");
 
@@ -25,7 +26,10 @@ router.get(
 
       }
 
+      const shop = order.payOnDelivery ? await Shop.findById(order.shopId).select('momoNumber momoName momoNetwork') : null;
       res.json({
+        payOnDelivery:order.payOnDelivery, paymentStatus:order.paymentStatus, subtotal:order.subtotal,
+        vendorPayment:shop ? {number:shop.momoNumber,name:shop.momoName,network:shop.momoNetwork} : null,
 
         status:
           order.status,
