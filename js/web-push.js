@@ -127,15 +127,15 @@
 
       button.setAttribute(
         "aria-pressed",
-        verified ? String(enabled) : "false"
+        String(wantsNotifications() && Notification.permission === "granted")
       );
 
       button.classList.toggle(
         "notifications-enabled",
-        verified && enabled
+        wantsNotifications() && Notification.permission === "granted"
       );
 
-      button.innerHTML = busy
+      button.innerHTML = wantsNotifications() && Notification.permission === "granted" ? "&#128276;" : busy
         ? "..."
         : !verified
           ? "?"
@@ -421,6 +421,7 @@
             throw new Error("Notification permission was not granted.");
           }
 
+          save(PREF, "enabled");
           const registration = await getRegistration();
 
           // Persist consent before network work; a temporary failure must
@@ -515,6 +516,7 @@
         busy = false;
         render();
         scheduleReminder();
+        if (wantsNotifications() && (!enabled || repairNeeded || !verified)) scheduleRepair();
       }
     }
 
@@ -529,6 +531,7 @@
       changeNotifications(Notification.permission !== "granted" ? true : !(enabled || wantsNotifications()));
     };
 
+    setInterval(() => { if(document.visibilityState === "visible" && wantsNotifications()) refreshStatus(); }, 60000);
     window.addEventListener("pageshow", refreshStatus);
     window.addEventListener("online", refreshStatus);
     window.addEventListener("storage", event => {

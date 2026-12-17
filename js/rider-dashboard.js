@@ -157,6 +157,7 @@ async function loadOrders() {
 <h3>
 Order #${order._id.slice(-6)}
 </h3>
+<div style="background:#e8f6ef;color:#152b24;padding:10px;border-radius:8px;margin:8px 0"><strong>Order placed:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"}) : "Unavailable"}${order.readyForPickupAt ? `<br><strong>Ready for pickup:</strong> ${new Date(order.readyForPickupAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"})}` : ""}</div>
 
 <p>
 <strong>Customer:</strong>
@@ -330,6 +331,7 @@ document
 <h3>
 Order #${order._id.slice(-6)}
 </h3>
+<div style="background:#e8f6ef;color:#152b24;padding:10px;border-radius:8px;margin:8px 0"><strong>Order placed:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"}) : "Unavailable"}${order.readyForPickupAt ? `<br><strong>Ready for pickup:</strong> ${new Date(order.readyForPickupAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"})}` : ""}</div>
 
 <p>
 <strong>Customer:</strong>

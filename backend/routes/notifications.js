@@ -82,6 +82,7 @@ router.put(
 
 router.get(
   "/admin",
+  require("../middleware/adminMiddleware"),
   async (req, res) => {
 
     try {

@@ -2735,6 +2735,10 @@ async function loadAdminNotifications() {
 
   }
 
+  (data.orderAlerts || []).forEach(n => {
+    const o=n.order || {};
+    box.innerHTML += `<div class="admin-notification-item"><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.message)}</p><p>${escapeHtml(o.customerName || "")} · ${escapeHtml((o.items || []).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</p><small>${escapeHtml(new Date(n.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))} · ${escapeHtml(o.status || "")}</small></div>`;
+  });
   data.pendingShops.forEach(shop => {
 
     box.innerHTML += `
@@ -2789,7 +2793,8 @@ function toggleAdminNotifications() {
 // LOGOUT
 // =====================
 
-function logoutAdmin() {
+async function logoutAdmin() {
+  try { await window.disableMiezaAdminAlerts?.(); } catch(e) { console.warn(e); }
   localStorage.removeItem("adminToken");
   localStorage.removeItem("adminUser");
 

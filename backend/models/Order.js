@@ -97,6 +97,13 @@ riderAcceptanceStatus: {
 },
 
 riderDispatchStartedAt: Date,
+readyForPickupAt: Date,
+vendorReminderAt: Date,
+vendorEscalatedAt: Date,
+riderReminderAt: Date,
+riderEscalatedAt: Date,
+adminNewAlertAt: Date,
+adminReadyAlertAt: Date,
 
 acceptedByRider: {
   type: Boolean,

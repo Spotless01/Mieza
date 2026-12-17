@@ -111,7 +111,7 @@ content="width=device-width, initial-scale=1.0">
   z-index: auto;
 }
 
-</style>
+#adminNotificationBox .admin-notification-item,#adminNotificationBox .admin-notification-item *{color:#152b24!important} #adminNotificationBox .admin-notification-item{background:white;padding:12px;border-bottom:1px solid #dce8e1} </style>
 <script src="js/app-update.js?v=20261215" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
@@ -129,6 +129,8 @@ content="width=device-width, initial-scale=1.0">
   </div>
 
   <div class="admin-actions">
+<button id="adminBroadcastToggle" class="owner-only" type="button">Customer Broadcast</button>
+<button id="adminAlertToggle" type="button">Enable admin alerts</button>
     <button onclick="toggleAdminNotifications()">
       🔔 Notifications
       <span id="adminNotificationCount">0</span>
@@ -895,5 +897,6 @@ content="width=device-width, initial-scale=1.0">
 <script src="js/admin-services.js"></script>
 
 <script src="js/admin-push.js" defer></script>
+<script src="js/admin-alerts.js" defer></script>
 </body>
 </html>

@@ -194,6 +194,8 @@ app.get("/", (req, res) => {
 const startServer = async () => {
 
   await connectDB();
+  const orderAlerts = require("./services/orderAlertService");
+  setInterval(()=>orderAlerts.tick().catch(console.error),60000);
 
   const PORT = process.env.PORT || 5000;
 

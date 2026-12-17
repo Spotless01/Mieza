@@ -150,7 +150,10 @@
       || document.querySelector("main")
       || document.body;
 
-    main.appendChild(section);
+    main.prepend(section);
+    section.hidden = true;
+    const toggle = document.getElementById("adminBroadcastToggle");
+    toggle?.addEventListener("click",()=>{section.hidden=!section.hidden; if(!section.hidden) section.scrollIntoView({behavior:"smooth"});});
 
     const form = section.querySelector("form");
     const button = form.querySelector("button");

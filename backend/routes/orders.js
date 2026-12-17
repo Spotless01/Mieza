@@ -337,7 +337,7 @@ try {
 await Notification.create({
 
   shopId: null,
-
+  orderId: order._id,
   title: "New Marketplace Order",
 
   message:
@@ -1058,6 +1058,7 @@ if (order.payOnDelivery && !({processing:['ready_for_pickup','cancelled'],awaiti
 const previousStatus = order.status;
 
 order.status = newStatus;
+if(newStatus === "ready_for_pickup" && previousStatus !== newStatus) { order.readyForPickupAt = new Date(); order.riderReminderAt = null; order.riderEscalatedAt = null; order.adminReadyAlertAt = null; await order.save(); }
 
 if (
   newStatus === "ready_for_pickup" &&
