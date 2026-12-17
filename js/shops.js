@@ -112,7 +112,7 @@ function renderCategories() {
       : allProducts.filter(p => (p.category || "Other") === category).length;
     if (category === "All") return "";
     return `<button type="button" class="marketplace-category ${activeCategory === category ? "active" : ""}"
-      data-category="${safeText(category)}"><span>${safeText(category)}</span><small>${count}</small></button>`;
+      aria-pressed="${activeCategory === category}" data-category="${safeText(category)}"><span>${safeText(category)}</span><small>${count}</small></button>`;
   }).join("");
 }
 
@@ -302,6 +302,7 @@ categoryContainer?.addEventListener("click", event => {
   activeCategory = button.dataset.category;
   renderCategories();
   renderProducts();
+  document.getElementById("marketplaceResultsTitle")?.scrollIntoView({block:"start",behavior:"smooth"});
 });
 searchInput?.addEventListener("input", () => {
   searchTerm = searchInput.value.trim().toLowerCase();

@@ -1,0 +1,59 @@
+/* Customer-facing theme only. Loaded after legacy and page-specific CSS. */
+.mieza-storefront { --store-green:#086b4a; --store-deep:#064e3b; --store-mint:#e8f6ef; }
+.mieza-storefront :is(.hero-btn,.cart-btn,.marketplace-cart-link,.marketplace-add-btn,.add-to-cart-btn,.add-cart-large,.marketplace-services-link,.mieza-service-request,.mieza-list-service>a,.mieza-services-empty>a,.mieza-service-card-copy>a,.whatsapp-btn,#checkoutBtn,#placeOrderBtn,#getCustomerLocation,#notifyBtn,.floating-cart,.btn-secondary){background:var(--store-green)!important;color:#fff!important;border-color:var(--store-green)!important;text-decoration:none;}
+.mieza-storefront :is(.hero-btn,.cart-btn,.marketplace-cart-link,.marketplace-add-btn,.add-to-cart-btn,.add-cart-large,.marketplace-services-link,.mieza-service-request,.mieza-list-service>a,.mieza-service-card-copy>a,.whatsapp-btn,#checkoutBtn,#placeOrderBtn,.floating-cart,.btn-secondary):is(:hover,:active),.mieza-storefront button.added{background:var(--store-deep)!important;color:#fff!important;border-color:var(--store-deep)!important;}
+.mieza-storefront button:disabled{opacity:.55;cursor:not-allowed;}
+.mieza-storefront .floating-cart{box-sizing:border-box;width:min(92%,430px);box-shadow:0 12px 28px #064e3b40!important;}
+.mieza-storefront .floating-cart :is(strong,small,.cart-arrow){color:white!important;}
+.mieza-storefront .floating-cart::after{animation:none;pointer-events:none;}
+.mieza-storefront #shops-section{width:min(1360px,100%);box-sizing:border-box;padding:18px clamp(12px,3vw,36px) 32px;}
+.mieza-storefront .marketplace-search-row{display:block;margin:0 0 10px;}
+.mieza-storefront .marketplace-search-wrap{border:2px solid #b7d9c7;min-height:54px;box-shadow:0 4px 14px #064e3b0b;}
+.mieza-storefront .marketplace-search-wrap svg{flex:none;color:var(--store-green);}
+.mieza-storefront .marketplace-search-wrap input{font-size:16px;min-width:0;}
+.mieza-storefront .shopping-location{background:var(--store-mint);border:1px solid #cbe5d6;border-radius:12px;margin-bottom:14px;}
+.mieza-storefront .shopping-location summary{cursor:pointer;padding:12px 14px;color:var(--store-deep);font-weight:700;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.mieza-storefront .shopping-location summary::-webkit-details-marker{display:none;}
+.mieza-storefront .shopping-location summary span{margin-left:auto;font-size:.78rem;font-weight:500;}
+.mieza-storefront .shopping-location summary::after{content:'⌄';font-size:1.2rem;}
+.mieza-storefront .shopping-location[open] summary::after{content:'⌃';}
+.mieza-storefront .marketplace-location-filter{margin:0 10px 10px;}
+.mieza-storefront .hero{width:100%;margin:14px 0 20px;box-sizing:border-box;}
+.mieza-storefront .hero-content{padding:clamp(18px,3vw,36px);}
+.mieza-storefront .hero h2{font-size:clamp(1.5rem,3vw,2.4rem);}
+.mieza-storefront .marketplace-layout{display:block;}
+.mieza-storefront .marketplace-sidebar{position:static;margin:0 0 20px;padding:14px;background:#fff;border:1px solid #dce8e1;}
+.mieza-storefront .marketplace-sidebar h3{font-size:1.2rem;margin:0;}
+.mieza-storefront .category-hint{font-size:.85rem;margin:4px 0 12px;}
+.mieza-storefront .marketplace-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;overflow:visible;}
+.mieza-storefront .marketplace-category{background:#f5f8f6!important;color:#152b24!important;border:1px solid #dce8e1!important;min-height:48px;white-space:normal;font-size:.85rem;line-height:1.3;}
+.mieza-storefront .marketplace-category small{color:#53665f;}
+.mieza-storefront .marketplace-category:is(.active,:hover){background:var(--store-green)!important;color:white!important;}
+.mieza-storefront .marketplace-category:is(.active,:hover) small{color:white;}
+.mieza-storefront .results-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.mieza-storefront .results-controls select{min-height:40px;max-width:100%;border:1px solid #dce8e1;border-radius:8px;background:white;color:#152b24;padding:7px;}
+.mieza-storefront .clear-marketplace-filters,.mieza-storefront .marketplace-active-filters button{background:var(--store-mint)!important;color:var(--store-deep)!important;border:0!important;padding:7px;border-radius:8px;}
+.mieza-storefront .mieza-services-section{background:#f5f8f6;padding-top:32px;padding-bottom:32px;}
+.mieza-storefront .mieza-service-placeholder{background:var(--store-mint);color:var(--store-green);}
+.mieza-storefront .mieza-service-category{color:var(--store-green);}
+.mieza-storefront .mieza-service-card,.mieza-storefront .mieza-service-intro,.mieza-storefront .mieza-list-service{border-color:#dce8e1;}
+.mieza-storefront .contact-section{background:var(--store-mint)!important;padding:32px 16px;color:#152b24!important;}
+.mieza-storefront .contact-section :is(h2,h3,p){color:#152b24!important;}
+.mieza-storefront .contact-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0;}
+.mieza-storefront .contact-actions a{display:inline-flex;align-items:center;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none;}
+.mieza-storefront #supportEmailLink{background:white;color:var(--store-deep);border:1px solid #b7d9c7;}
+.mieza-storefront .contact-card{background:white!important;border:1px solid #dce8e1!important;box-shadow:none!important;overflow-wrap:anywhere;}
+.mieza-storefront .contact-card p:empty{display:none;}
+.mieza-storefront .footer{background:var(--store-deep)!important;color:#fff!important;padding:20px 12px 0;}
+.mieza-storefront .footer :is(h2,h3){color:white!important;}
+.mieza-storefront .footer :is(a,p){color:#e4f3eb!important;}
+.mieza-storefront .footer a:hover{text-decoration:underline;color:white!important;}
+.mieza-storefront .footer-social{max-width:1200px;margin:auto;padding:16px;border-top:1px solid #ffffff40;}
+.mieza-storefront #footerSocialLinks{display:flex;gap:10px;flex-wrap:wrap;}
+.mieza-storefront #footerSocialLinks a{display:flex;gap:8px;align-items:center;padding:10px 14px;border:1px solid #ffffff60;border-radius:10px;text-decoration:none;}
+.mieza-storefront #footerSocialLinks span{font-weight:800;font-size:1.25rem;}
+.mieza-storefront .product-thumbnail-btn{background:white!important;border-color:#dce8e1!important;}
+.mieza-storefront .product-thumbnail-btn.active{border-color:var(--store-green)!important;}
+.mieza-storefront .remove-btn{background:#fff!important;color:#991b1b!important;border-color:#fecaca!important;}
+@media(max-width:760px){.mieza-storefront .marketplace-categories{grid-template-columns:repeat(2,minmax(0,1fr));}.mieza-storefront .hero-image{display:none;}.mieza-storefront .hero-content{width:100%;box-sizing:border-box;}.mieza-storefront .marketplace-results-head{flex-wrap:wrap;}.mieza-storefront .mieza-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}.mieza-storefront .contact-grid{grid-template-columns:1fr;}.mieza-storefront .marketplace-product-image{height:auto;aspect-ratio:4/3;}.mieza-storefront .marketplace-product-actions{flex-wrap:wrap;}.mieza-storefront .marketplace-add-btn{min-height:42px;}}
+@media(prefers-reduced-motion:reduce){.mieza-storefront .floating-cart{animation:none;transition:none;}}
