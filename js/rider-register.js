@@ -1438,6 +1438,8 @@ async function registerRider(
 // ============================================================
 
 function payAndRegisterRider() {
+  const paymentButton = document.getElementById("payAndRegisterBtn");
+  if (paymentButton.disabled) return;
 
   if (!paymentRequired) {
 
@@ -1561,12 +1563,14 @@ function payAndRegisterRider() {
           alert(
             "Payment cancelled."
           );
+          paymentButton.disabled = false;
 
         }
 
     });
 
 
-  handler.openIframe();
+  paymentButton.disabled = true;
+  try { handler.openIframe(); } catch (err) { paymentButton.disabled = false; alert("Payment could not open. Please try again."); }
 
 }

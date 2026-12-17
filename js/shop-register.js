@@ -72,6 +72,7 @@ Registration is currently <strong>free</strong>.`;
 
   } catch (err) {
 
+    document.querySelector(".intro").textContent = "Registration fee: ₵200 (one-time). Settings could not be refreshed.";
     console.log(
       "Failed to load registration settings:",
       err
@@ -731,6 +732,7 @@ loadRegistrationSettings();
 // ===================================
 
 function payWithPaystack(data) {
+  if (typeof PaystackPop === "undefined") { alert("Payment service could not load. Please try again."); resetButton(); return; }
 
   const handler =
     PaystackPop.setup({

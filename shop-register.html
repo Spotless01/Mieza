@@ -1,301 +1,130 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Register Your Shop — Mieza</title>
-
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/shop-register.css" />
-
-  <!-- Paystack -->
-  <script src="https://js.paystack.co/v1/inline.js"></script>
-
-  <link rel="stylesheet" href="css/mieza-unified-theme.css">
-<script src="js/app-update.js?v=20261215" defer></script>
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
-    <link rel="shortcut icon" href="/favicon.ico?v=2">
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-</head>
-<body>
-
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Register Your Shop — Mieza</title>
+<link href="css/style.css" rel="stylesheet"/>
+<link href="css/shop-register.css" rel="stylesheet"/>
+<!-- Paystack -->
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<link href="css/mieza-unified-theme.css" rel="stylesheet"/>
+<script defer="" src="js/app-update.js?v=20261215"></script>
+<link href="/favicon.png?v=2" rel="icon" sizes="32x32" type="image/png"/>
+<link href="/favicon-16.png?v=2" rel="icon" sizes="16x16" type="image/png"/>
+<link href="/favicon.ico?v=2" rel="shortcut icon"/>
+<link href="/icons/apple-touch-icon.png?v=2" rel="apple-touch-icon" sizes="180x180"/>
+<link href="css/partner-registration.css" rel="stylesheet"/></head>
+<body class="partner-registration shop-registration">
 <header class="auth-header">
-  <h1 class="logo">Mieza</h1>
-
-  <a href="index.html" class="back-link">
+<h1 class="logo">Mieza</h1>
+<a class="back-link" href="index.html">
     ← Back to Marketplace
   </a>
 </header>
-
 <section class="register-section">
-  <div class="register-card">
-    <h2>
+<div class="register-card">
+<h2>
       Register Your Shop on Mieza
     </h2>
+<p class="intro">Loading registration details…</p>
+<form id="shop-register-form">
+<div class="registration-progress" hidden=""><p aria-live="polite" id="registrationStepStatus"></p><progress id="registrationProgress" max="4" value="1"></progress></div><section class="registration-step" data-step="0"><h2 tabindex="-1">Business information</h2><p class="step-description">Tell us about your business and create your account.</p><label for="shopName">Shop Name</label><input id="shopName" name="shopName" placeholder="Shop Name" required="" type="text"/><label for="ownerName">Shop Owner Full Name</label><input id="ownerName" name="ownerName" placeholder="Shop Owner Full Name" required="" type="text"/><label for="email">Email Address</label><input id="email" name="email" placeholder="Email Address" required="" type="email"/><label for="phone">Phone Number</label><input id="phone" name="phone" placeholder="Phone Number" required="" type="tel"/><label for="password">Password</label><input autocomplete="new-password" id="password" name="password" placeholder="Create a strong Password" required="" type="password"/><button aria-controls="password" aria-pressed="false" class="password-toggle" type="button">Show password</button></section>
 
-    <p class="intro">
-      Join Mieza's growing marketplace.  
-      Registration fee: <strong>₵200 (one-time)</strong>
-    </p>
 
-    <form id="shop-register-form">
 
-      <input
-        type="text"
-        id="shopName"
-        name="shopName"
-        placeholder="Shop Name"
-        required
-      />
 
-      <input
-        type="text"
-        id="ownerName"
-        name="ownerName"
-        placeholder="Shop Owner Full Name"
-        required
-      />
-
-      <input
-        type="email"
-        id="email"
-        name="email"
-        placeholder="Email Address"
-        required
-      />
-
-      <input
-        type="tel"
-        id="phone"
-        name="phone"
-        placeholder="Phone Number"
-        required
-      />
-
-      <input
-        type="password"
-        id="password"
-        name="password"
-        placeholder="Create a strong Password"
-        required
-      />
-
-      <input
-        type="text"
-        id="shopLocation"
-        name="shopLocation"
-        placeholder="Click the button below to capture your exact shop location"
-        required
-        readonly
-      >
-
-      <button
-        type="button"
-        id="getShopLocation">
+<section class="registration-step" data-step="1"><h2 tabindex="-1">Shop location and photo</h2><p class="step-description">Capture your location while at your shop. Add a photo if you wish.</p><label for="shopLocation">Shop location</label><input id="shopLocation" name="shopLocation" placeholder="Click the button below to capture your exact shop location" readonly="" required="" type="text"/><button id="getShopLocation" type="button">
         📍 Use Exact Shop Location
-      </button>
-
-      <p
-        id="locationStatus"
-        style="font-size:14px;">
-      </p>
-
-      <input
-        type="hidden"
-        id="latitude"
-        name="latitude"
-      >
-
-      <input
-        type="hidden"
-        id="longitude"
-        name="longitude"
-      >
-
-      <h3>
+      </button><p aria-live="polite" id="locationStatus" style="font-size:14px;">
+</p><input id="latitude" name="latitude" type="hidden"/><input id="longitude" name="longitude" type="hidden"/><h3>
         Shop Thumbnail
-      </h3>
-
-      <div class="input-group">
-        <label>Upload thumbnail from device</label>
-        <input
-          type="file"
-          id="shopThumbnailFile"
-          accept="image/*"
-        >
-      </div>
-
-      <div class="input-group">
-        <label>Or paste thumbnail image link</label>
-        <input
-          type="text"
-          id="shopThumbnailUrl"
-          placeholder="https://example.com/shop-image.jpg"
-        >
-      </div>
-
-      <p style="font-size:13px;color:#6b7280;">
+      </h3><div class="input-group">
+<label for="shopThumbnailFile">Upload thumbnail from device</label>
+<input accept="image/*" id="shopThumbnailFile" type="file"/>
+</div><div class="input-group">
+<label for="shopThumbnailUrl">Or paste thumbnail image link</label>
+<input id="shopThumbnailUrl" placeholder="https://example.com/shop-image.jpg" type="text"/>
+</div><p style="font-size:13px;color:#6b7280;">
         Optional: You can upload an image or paste an image link.
-      </p>
+      </p></section>
 
-      <h3>
-        Opening Hours
-      </h3>
 
-      <div class="input-group">
-        <label>Opening Time</label>
-        <input
-          type="time"
-          id="openingTime"
-          value="08:00"
-          required
-        >
-      </div>
 
-      <div class="input-group">
-        <label>Closing Time</label>
-        <input
-          type="time"
-          id="closingTime"
-          value="22:00"
-          required
-        >
-      </div>
 
-<fieldset class="operation-days" style="min-width:0;margin:12px 0;padding:12px;border:1px solid #dce8e1;border-radius:10px"><legend>Days of operation</legend><div style="display:flex;flex-wrap:wrap;gap:12px"><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="0" checked> Sun</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="1" checked> Mon</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="2" checked> Tue</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="3" checked> Wed</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="4" checked> Thu</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="5" checked> Fri</label><label style="display:inline-flex;align-items:center;gap:5px"><input style="width:auto;margin:0" type="checkbox" name="openingDay" value="6" checked> Sat</label></div></fieldset>
-      <h3>Payout Information</h3>
 
-      <label>Payment Method</label> <select id="payoutMethod" required>
 
-        <option value="momo">Mobile Money</option>
-        <option value="bank">Bank Account</option>
-      </select>
 
-      <div id="momoFields">
 
-        <input
-        type="text"
-        id="momoNumber"
-        placeholder="MoMo Number"
-        />
+<section class="registration-step" data-step="2"><h2 tabindex="-1">Opening hours</h2><p class="step-description">Choose the days and times your shop is open.</p><div class="input-group">
+<label for="openingTime">Opening Time</label>
+<input id="openingTime" required="" type="time" value="08:00"/>
+</div><div class="input-group">
+<label for="closingTime">Closing Time</label>
+<input id="closingTime" required="" type="time" value="22:00"/>
+</div><fieldset class="operation-days" style="min-width:0;margin:12px 0;padding:12px;border:1px solid #dce8e1;border-radius:10px"><legend>Days of operation</legend><div style="display:flex;flex-wrap:wrap;gap:12px"><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="0"/> Sun</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="1"/> Mon</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="2"/> Tue</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="3"/> Wed</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="4"/> Thu</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="5"/> Fri</label><label style="display:inline-flex;align-items:center;gap:5px"><input checked="" name="openingDay" style="width:auto;margin:0" type="checkbox" value="6"/> Sat</label></div></fieldset></section>
 
-        <input
-        type="text"
-        id="momoName"
-        placeholder="MoMo Account Name"
-        />
 
-        <select id="momoNetwork">
-          <option value="">Select Network</option>
-          <option value="MTN" data-code="MTN">MTN</option>
-          <option value="Telecel" data-code="VOD">Telecel</option>
-          <option value="AirtelTigo" data-code="ATL">AirtelTigo</option>
-        </select>
 
-        <input
-          type="hidden"
-          id="momoBankCode"
-        >
-
-      </div>
-
-      <div id="bankFields" style="display:none;">
-
-        <input
-        type="text"
-        id="bankName"
-        placeholder="Bank Name"
-        />
-
-        <input
-          type="hidden"
-          id="bankCode"
-        />
-
-        <input
-        type="text"
-        id="accountName"
-        placeholder="Account Name"
-        />
-
-        <input
-        type="text"
-        id="accountNumber"
-        placeholder="Account Number"
-        />
-
-      </div>
-
-      <!-- Terms & Conditions -->
-
-      <div class="terms-box">
-
-        <label class="terms-label">
-
-          <input
-          type="checkbox"
-          id="agreeTerms"
-          >
-
-          <span>
+<section class="registration-step" data-step="3"><h2 tabindex="-1">Payout and confirmation</h2><p class="step-description">Choose how to receive your earnings and accept the terms.</p><label for="payoutMethod">Payment Method</label><select id="payoutMethod" required="">
+<option value="momo">Mobile Money</option>
+<option value="bank">Bank Account</option>
+</select><div id="momoFields">
+<label for="momoNumber">MoMo Number</label><input id="momoNumber" placeholder="MoMo Number" type="text">
+<label for="momoName">MoMo Account Name</label><input id="momoName" placeholder="MoMo Account Name" type="text">
+<label for="momoNetwork">Mobile network</label><select id="momoNetwork">
+<option value="">Select Network</option>
+<option data-code="MTN" value="MTN">MTN</option>
+<option data-code="VOD" value="Telecel">Telecel</option>
+<option data-code="ATL" value="AirtelTigo">AirtelTigo</option>
+</select>
+<input id="momoBankCode" type="hidden"/>
+</input></input></div><div id="bankFields" style="display:none;">
+<label for="bankName">Bank Name</label><input id="bankName" placeholder="Bank Name" type="text">
+<input id="bankCode" type="hidden">
+<label for="accountName">Account Name</label><input id="accountName" placeholder="Account Name" type="text">
+<label for="accountNumber">Account Number</label><input id="accountNumber" placeholder="Account Number" type="text">
+</input></input></input></input></div><div class="terms-box">
+<label class="terms-label">
+<input id="agreeTerms" type="checkbox"/>
+<span>
           I have read and agree to the
-            <a
-              href="#"
-              id="viewTerms"
-              >
-              Terms & Conditions
+            <a href="#" id="viewTerms">
+              Terms &amp; Conditions
             </a>
-          </span>
+</span>
+</label>
+</div><button id="payAndRegisterBtn" type="button">
+        Pay ₵200 &amp; Register
+      </button></section><div class="registration-nav" hidden=""><button id="registrationPrevious" type="button">Previous</button><button id="registrationNext" type="button">Continue</button></div><p hidden="" id="registrationError" role="alert"></p>
+ 
 
-        </label>
 
-      </div>
+<!-- Terms & Conditions -->
 
-      <button type="button" id="payAndRegisterBtn">
-        Pay ₵200 & Register
-      </button>
 
-    </form>
-  </div>
+</form>
+<p class="login-footer">Already registered? <a href="shop-login.html">Vendor login</a></p></div>
 </section>
-
-<div
-  id="termsModal"
-  class="terms-modal"
-  >
-
-  <div class="terms-content">
-
-    <div class="terms-header">
-
-      <h2>
-        Terms & Conditions
+<div aria-label="Terms and Conditions" aria-modal="true" class="terms-modal" id="termsModal" role="dialog">
+<div class="terms-content">
+<div class="terms-header">
+<h2>
+        Terms &amp; Conditions
       </h2>
-
-      <button
-        id="closeTerms"
-        >
+<button id="closeTerms">
         ✕
       </button>
-    </div>
-
-    <div
-      id="termsText"
-      class="terms-body">
+</div>
+<div class="terms-body" id="termsText">
         Loading...
     </div>
-
-    <button
-      id="acceptTermsBtn"
-      class="accept-terms-btn">
+<button class="accept-terms-btn" id="acceptTermsBtn">
         I Understand
     </button>
-
-  </div>
-
 </div>
-
+</div>
 <script src="js/shop-register.js"></script>
-</body>
+<script src="js/partner-registration.js"></script></body>
 </html>

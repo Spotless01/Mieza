@@ -1,645 +1,294 @@
 <!DOCTYPE html>
+
 <html lang="en">
-
 <head>
-
-  <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
-
-  <title>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>
     Rider Registration - Mieza
   </title>
-
-  <link
-    rel="stylesheet"
-    href="css/style.css"
-  >
-
-
-
-  <script
-    src="https://js.paystack.co/v1/inline.js"
-  ></script>
-
-  <link rel="stylesheet" href="css/mieza-unified-theme.css">
-<script src="js/app-update.js?v=20261215" defer></script>
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
-    <link rel="shortcut icon" href="/favicon.ico?v=2">
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-</head>
-
-
-<body>
-
-
+<link href="css/style.css" rel="stylesheet"/>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<link href="css/mieza-unified-theme.css" rel="stylesheet"/>
+<script defer="" src="js/app-update.js?v=20261215"></script>
+<link href="/favicon.png?v=2" rel="icon" sizes="32x32" type="image/png"/>
+<link href="/favicon-16.png?v=2" rel="icon" sizes="16x16" type="image/png"/>
+<link href="/favicon.ico?v=2" rel="shortcut icon"/>
+<link href="/icons/apple-touch-icon.png?v=2" rel="apple-touch-icon" sizes="180x180"/>
+<link href="css/partner-registration.css" rel="stylesheet"/></head>
+<body class="partner-registration rider-registration"><header class="auth-header"><a class="logo" href="index.html">Mieza</a><a class="back-link" href="index.html">← Back to Marketplace</a></header>
 <div class="rider-register-page">
-
-
-  <div class="register-card">
-
-
-    <!-- =====================================
+<div class="register-card">
+<!-- =====================================
          HEADER
     ====================================== -->
-
-    <div class="register-header">
-
-      <h1>
+<div class="register-header">
+<h1>
         Become a Mieza Rider
       </h1>
-
-      <p class="intro">
+<p class="intro">
         Loading registration details...
       </p>
-
-    </div>
-
-
-    <!-- =====================================
+</div>
+<!-- =====================================
          PERSONAL INFORMATION
     ====================================== -->
-
-    <div class="section-title">
-      Personal Information
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="fullName">
+<div class="registration-progress" hidden=""><p aria-live="polite" id="registrationStepStatus"></p><progress id="registrationProgress" max="4" value="1"></progress></div><section class="registration-step" data-step="0"><h2 tabindex="-1">Personal information</h2><p class="step-description">Enter your contact details and create your account.</p><div class="input-group">
+<label for="fullName">
         Full Name
       </label>
-
-      <input
-        id="fullName"
-        type="text"
-        autocomplete="name"
-        required
-      >
-
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="phone">
+<input autocomplete="name" id="fullName" required="" type="text"/>
+</div><div class="input-group">
+<label for="phone">
         Phone Number
       </label>
-
-      <input
-        id="phone"
-        type="tel"
-        autocomplete="tel"
-        required
-      >
-
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="email">
+<input autocomplete="tel" id="phone" required="" type="tel"/>
+</div><div class="input-group">
+<label for="email">
         Email Address
       </label>
-
-      <input
-        id="email"
-        type="email"
-        autocomplete="email"
-        required
-      >
-
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="password">
+<input autocomplete="email" id="email" required="" type="email"/>
+</div><div class="input-group">
+<label for="password">
         Password
       </label>
-
-      <input
-        id="password"
-        type="password"
-        autocomplete="new-password"
-        minlength="8"
-        required
-      >
-
-    </div>
+<input autocomplete="new-password" id="password" minlength="8" required="" type="password"/><button aria-controls="password" aria-pressed="false" class="password-toggle" type="button">Show password</button>
+</div></section>
 
 
-    <!-- =====================================
+
+
+<!-- =====================================
          PROFILE PHOTO
     ====================================== -->
-
-    <div class="input-group">
-
-      <label for="profilePhoto">
+<section class="registration-step" data-step="1"><h2 tabindex="-1">Identity and location</h2><p class="step-description">Add your Ghana Card number and capture your location.</p><div class="input-group">
+<label for="profilePhoto">
         Profile Photo
       </label>
-
-      <input
-        id="profilePhoto"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-      >
-
-      <small>
+<input accept="image/jpeg,image/png,image/webp" id="profilePhoto" type="file"/>
+<small>
         Upload a clear photo of yourself.
         Maximum size: 5MB.
       </small>
-
-    </div>
-
-
-    <!-- =====================================
+</div><div class="input-group">
+<label for="nationalIdNumber">
+        Ghana Card Number
+      </label>
+<input autocomplete="off" id="nationalIdNumber" placeholder="GHA-XXXXXXXXX-X" required="" type="text"/>
+</div><div class="section-title">
+      Current Location
+    </div><div class="input-group">
+<label for="currentLocation">
+        Location
+      </label>
+<input id="currentLocation" readonly="" type="text"/>
+<input id="latitude" type="hidden"/>
+<input id="longitude" type="hidden"/>
+<button class="secondary-btn" id="getRideDriverLocation" type="button">
+        Use My Current Location
+      </button>
+<div aria-live="polite" id="locationStatus"></div>
+</div></section>
+<!-- =====================================
          GHANA CARD
     ====================================== -->
 
-    <div class="input-group">
-
-      <label for="nationalIdNumber">
-        Ghana Card Number
-      </label>
-
-      <input
-        id="nationalIdNumber"
-        type="text"
-        placeholder="GHA-XXXXXXXXX-X"
-        autocomplete="off"
-        required
-      >
-
-    </div>
-
-
-    <!-- =====================================
+<!-- =====================================
          CURRENT LOCATION
     ====================================== -->
 
-    <div class="section-title">
-      Current Location
-    </div>
 
-
-    <div class="input-group">
-
-      <label for="currentLocation">
-        Location
-      </label>
-
-      <input
-        id="currentLocation"
-        type="text"
-        readonly
-      >
-
-
-      <input
-        type="hidden"
-        id="latitude"
-      >
-
-
-      <input
-        type="hidden"
-        id="longitude"
-      >
-
-
-      <button
-        type="button"
-        id="getRideDriverLocation"
-        class="secondary-btn"
-      >
-        Use My Current Location
-      </button>
-
-
-      <div
-        id="locationStatus"
-      ></div>
-
-    </div>
-
-
-    <!-- =====================================
+<!-- =====================================
          VEHICLE DETAILS
     ====================================== -->
-
-    <div class="section-title">
-      Vehicle Details
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="vehicleType">
+<section class="registration-step" data-step="2"><h2 tabindex="-1">Vehicle information</h2><p class="step-description">Tell us how you will deliver orders.</p><div class="input-group">
+<label for="vehicleType">
         Vehicle Type
       </label>
-
-      <select
-        id="vehicleType"
-        required
-      >
-
-        <option value="motorbike">
+<select id="vehicleType" required="">
+<option value="motorbike">
           Motorbike
         </option>
-
-        <option value="car">
+<option value="car">
           Car
         </option>
-
-        <option value="bicycle">
+<option value="bicycle">
           Bicycle
         </option>
-
-      </select>
-
-    </div>
-
-
-    <div id="vehicleFields">
-
-
-      <div class="input-group">
-
-        <label for="vehicleBrand">
+</select>
+</div><div id="vehicleFields">
+<div class="input-group">
+<label for="vehicleBrand">
           Vehicle Brand
         </label>
-
-        <input
-          id="vehicleBrand"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="vehicleModel">
+<input id="vehicleBrand" type="text"/>
+</div>
+<div class="input-group">
+<label for="vehicleModel">
           Vehicle Model
         </label>
-
-        <input
-          id="vehicleModel"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="vehicleColor">
+<input id="vehicleModel" type="text"/>
+</div>
+<div class="input-group">
+<label for="vehicleColor">
           Vehicle Color
         </label>
-
-        <input
-          id="vehicleColor"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="plateNumber">
+<input id="vehicleColor" type="text"/>
+</div>
+<div class="input-group">
+<label for="plateNumber">
           Plate Number
         </label>
-
-        <input
-          id="plateNumber"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="driverLicenseNumber">
+<input id="plateNumber" type="text"/>
+</div>
+<div class="input-group">
+<label for="driverLicenseNumber">
           Driver License Number
         </label>
-
-        <input
-          id="driverLicenseNumber"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="vehiclePhotos">
+<input id="driverLicenseNumber" type="text"/>
+</div>
+<div class="input-group">
+<label for="vehiclePhotos">
           Vehicle Photos
         </label>
-
-        <input
-          id="vehiclePhotos"
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-        >
-
-        <small>
+<input accept="image/jpeg,image/png,image/webp" id="vehiclePhotos" multiple="" type="file"/>
+<small>
           Upload up to 5 clear vehicle photos.
           Maximum 5MB each.
         </small>
-
-      </div>
-
-
-    </div>
+</div>
+</div></section>
 
 
-    <!-- =====================================
+<!-- =====================================
          PAYOUT
     ====================================== -->
-
-    <div class="section-title">
-      Payout Method
-    </div>
-
-
-    <div class="input-group">
-
-      <label for="payoutMethod">
+<section class="registration-step" data-step="3"><h2 tabindex="-1">Payout and confirmation</h2><p class="step-description">Choose how to receive your earnings and accept the terms.</p><div class="input-group">
+<label for="payoutMethod">
         Payout Method
       </label>
-
-      <select
-        id="payoutMethod"
-      >
-
-        <option value="momo">
+<select id="payoutMethod">
+<option value="momo">
           Mobile Money
         </option>
-
-        <option value="bank">
+<option value="bank">
           Bank Account
         </option>
-
-      </select>
-
-    </div>
-
-
-    <!-- =====================================
-         MOMO
-    ====================================== -->
-
-    <div id="momoFields">
-
-
-      <div class="input-group">
-
-        <label for="momoNumber">
+</select>
+</div><div id="momoFields">
+<div class="input-group">
+<label for="momoNumber">
           MoMo Number
         </label>
-
-        <input
-          id="momoNumber"
-          type="tel"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="momoName">
+<input id="momoNumber" type="tel"/>
+</div>
+<div class="input-group">
+<label for="momoName">
           Name on MoMo
         </label>
-
-        <input
-          id="momoName"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="momoNetwork">
+<input id="momoName" type="text"/>
+</div>
+<div class="input-group">
+<label for="momoNetwork">
           Network
         </label>
-
-        <select
-          id="momoNetwork"
-        >
-
-          <option value="">
+<select id="momoNetwork">
+<option value="">
             Select Network
           </option>
-
-          <option value="MTN">
+<option value="MTN">
             MTN
           </option>
-
-          <option value="Telecel">
+<option value="Telecel">
             Telecel
           </option>
-
-          <option value="AirtelTigo">
+<option value="AirtelTigo">
             AirtelTigo
           </option>
-
-        </select>
-
-      </div>
-
-
-      <input
-        type="hidden"
-        id="momoBankCode"
-      >
-
-
-    </div>
-
-
-    <!-- =====================================
-         BANK
-    ====================================== -->
-
-    <div
-      id="bankFields"
-      style="display:none;"
-    >
-
-
-      <div class="input-group">
-
-        <label for="bankName">
+</select>
+</div>
+<input id="momoBankCode" type="hidden"/>
+</div><div id="bankFields" style="display:none;">
+<div class="input-group">
+<label for="bankName">
           Bank Name
         </label>
-
-        <input
-          id="bankName"
-          type="text"
-        >
-
-      </div>
-
-
-      <input
-        type="hidden"
-        id="bankCode"
-      >
-
-
-      <div class="input-group">
-
-        <label for="accountName">
+<input id="bankName" type="text"/>
+</div>
+<input id="bankCode" type="hidden"/>
+<div class="input-group">
+<label for="accountName">
           Account Name
         </label>
-
-        <input
-          id="accountName"
-          type="text"
-        >
-
-      </div>
-
-
-      <div class="input-group">
-
-        <label for="accountNumber">
+<input id="accountName" type="text"/>
+</div>
+<div class="input-group">
+<label for="accountNumber">
           Account Number
         </label>
-
-        <input
-          id="accountNumber"
-          type="text"
-      >
-
-      </div>
-
-
-    </div>
-
-
-    <!-- =====================================
-         TERMS
-    ====================================== -->
-
-    <div class="terms-box">
-
-      <label>
-
-        <input
-          type="checkbox"
-          id="agreeTerms"
-        >
+<input id="accountNumber" type="text"/>
+</div>
+</div><div class="terms-box">
+<label>
+<input id="agreeTerms" type="checkbox"/>
 
         I agree to the
 
-        <a
-          href="#"
-          id="viewTerms"
-        >
-          Terms & Conditions
+        <a href="#" id="viewTerms">
+          Terms &amp; Conditions
         </a>
+</label>
+</div><button class="login-btn" id="payAndRegisterBtn" type="button">
+      Loading...
+    </button></section><div class="registration-nav" hidden=""><button id="registrationPrevious" type="button">Previous</button><button id="registrationNext" type="button">Continue</button></div><p hidden="" id="registrationError" role="alert"></p>
 
-      </label>
+<!-- =====================================
+         MOMO
+    ====================================== -->
 
-    </div>
+<!-- =====================================
+         BANK
+    ====================================== -->
 
+<!-- =====================================
+         TERMS
+    ====================================== -->
 
-    <!-- =====================================
+<!-- =====================================
          REGISTER
     ====================================== -->
 
-    <button
-      id="payAndRegisterBtn"
-      class="login-btn"
-      type="button"
-    >
-      Loading...
-    </button>
-
-
-    <p class="login-footer">
+<p class="login-footer">
 
       Already registered?
 
       <a href="rider-login.html">
         Login
       </a>
-
-    </p>
-
-
-  </div>
-
+</p>
 </div>
-
-
+</div>
 <!-- =========================================
      TERMS MODAL
 ========================================= -->
-
-<div
-  id="termsModal"
-  class="terms-modal"
->
-
-  <div class="terms-content">
-
-
-    <div class="terms-header">
-
-      <h2>
-        Terms & Conditions
+<div aria-label="Terms and Conditions" aria-modal="true" class="terms-modal" id="termsModal" role="dialog">
+<div class="terms-content">
+<div class="terms-header">
+<h2>
+        Terms &amp; Conditions
       </h2>
-
-      <button
-        id="closeTerms"
-        type="button"
-      >
+<button id="closeTerms" type="button">
         ✕
       </button>
-
-    </div>
-
-
-    <div
-      id="termsText"
-      class="terms-body"
-    >
+</div>
+<div class="terms-body" id="termsText">
       Loading...
     </div>
-
-
-    <button
-      id="acceptTermsBtn"
-      type="button"
-    >
+<button id="acceptTermsBtn" type="button">
       I Understand
     </button>
-
-
-  </div>
-
 </div>
-
-
-<script
-  src="js/rider-register.js"
-></script>
-
-
-</body>
+</div>
+<script src="js/rider-register.js"></script>
+<script src="js/partner-registration.js"></script></body>
 </html>
