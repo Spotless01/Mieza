@@ -4,6 +4,8 @@ const router = express.Router();
 const Notification =
   require("../models/Notification");
 
+const Order = require("../models/Order");
+
 const authMiddleware =
   require("../middleware/authMiddleware");
 
@@ -27,7 +29,11 @@ router.get(
         })
         .sort({ createdAt: -1 });
 
-      res.json(notifications);
+      const ids = notifications.map(n => n.orderId).filter(Boolean);
+      const orders = await Order.find({ _id: { $in: ids }, shopId: req.shopId })
+        .select("customerName items.name items.quantity subtotal payOnDelivery createdAt").lean();
+      const byId = new Map(orders.map(order => [String(order._id), order]));
+      res.json(notifications.map(n => ({ ...n.toObject(), orderSummary: byId.get(String(n.orderId)) || null })));
 
     } catch (err) {
 
@@ -52,9 +58,7 @@ router.put(
 
     try {
 
-      await Notification.findByIdAndDelete(
-        req.params.notificationId
-      );
+      await Notification.findOneAndDelete({ _id: req.params.notificationId, shopId: req.shopId });
 
       res.json({
         success: true

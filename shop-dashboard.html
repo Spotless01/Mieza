@@ -38,6 +38,17 @@
 .order-card{border:1px solid #dbe3ee;border-radius:14px;padding:16px;margin:14px 0;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.05)}
 .order-card h4{margin-top:0}
 @media(max-width:560px){.order-card{padding:12px}.vendor-order-filters{align-items:stretch;flex-direction:column}.vendor-order-filters select{width:100%}}
+
+.vendor-order-heading,.vendor-order-finances>div{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.vendor-order-heading h4{margin:0}.vendor-order-status{background:#e8f6ef;color:#086b4a;padding:5px 10px;border-radius:20px;font-size:.85rem;font-weight:700}
+.vendor-order-customer,.vendor-order-payment{display:grid;gap:4px;padding:12px;background:#f5f8f6;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.vendor-order-customer small,.vendor-order-finances small{color:#53665f}.vendor-order-section-title{margin:14px 0 8px;font-size:1rem}
+.vendor-order-finances{display:grid;gap:8px;border-top:1px solid #dce8e1;padding:12px 0;margin-top:12px}.vendor-net{color:#086b4a;border-top:1px solid #dce8e1;padding-top:8px}
+.vendor-order-references{font-size:.85rem;overflow-wrap:anywhere;margin:10px 0}.vendor-order-references summary{cursor:pointer;color:#53665f}.vendor-order-references p{margin:6px 0}
+#notificationDropdown{max-height:65vh;overflow-y:auto;max-width:calc(100vw - 32px)}
+#notificationDropdown .vendor-notification{display:grid;gap:5px;width:100%;text-align:left;background:#fff;color:#152b24;border:0;border-bottom:1px solid #dce8e1;border-radius:0;padding:12px;font:inherit;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
+#notificationDropdown .vendor-notification:hover,#notificationDropdown .vendor-notification:focus-visible{background:#e8f6ef} .vendor-notification span,.vendor-notification small{font-size:.85rem;color:#53665f} #notificationDropdown .vendor-notification-link{color:#086b4a;font-weight:700}
+
 </style>
 <script src="js/app-update.js?v=20261215" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
@@ -301,7 +312,7 @@
 
 </main>
 
-<script src="js/dashboard.js"></script>
+<script src="js/dashboard.js?v=20261217-vendor"></script>
 
 </body>
 </html>

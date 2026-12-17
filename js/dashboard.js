@@ -1,5 +1,11 @@
 function formatVendorMoney(value) { return Number(value || 0).toFixed(1); }
 
+function vendorEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function vendorLabel(value) { return vendorEscape(String(value || "pending").replace(/_/g, " ").replace(/^./, c => c.toUpperCase())); }
+function vendorMoney(value) { return "GH₵" + Number(value || 0).toFixed(2); }
+
 const token =
   localStorage.getItem("shopToken");
 
@@ -80,6 +86,7 @@ async function loadNotifications() {
         "notificationCount"
       );
 
+    if (!res.ok || !Array.isArray(notifications)) throw new Error("Unable to load notifications");
     dropdown.innerHTML = "";
 
     badge.textContent =
@@ -94,34 +101,18 @@ async function loadNotifications() {
     }
 
     notifications.forEach(n => {
-
-      dropdown.innerHTML += `
-
-<div
-  class="notification-item"
-  onclick="openNotification(
-  '${n._id}',
-  '${n.orderId || ""}'
-)"
->
-
-  <strong>
-    ${n.title}
-  </strong>
-
-  <p>
-    ${n.message}
-  </p>
-
-  <small>
-    ${new Date(
-      n.createdAt
-    ).toLocaleString()}
-  </small>
-
-</div>
-
-`;
+      const order = n.orderSummary;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "notification-item vendor-notification";
+      button.innerHTML = `<strong>${vendorEscape(n.title || "New notification")}</strong>
+        ${order ? `<span>Customer: ${vendorEscape(order.customerName)}</span>
+          <span>${(order.items || []).slice(0, 3).map(item => `${vendorEscape(item.quantity)} × ${vendorEscape(item.name)}`).join("<br>")}${order.items?.length > 3 ? `<br>+ ${order.items.length - 3} more products` : ""}</span>
+          <strong>${vendorMoney(order.subtotal)}</strong><span>${order.payOnDelivery ? "Pay on Delivery" : "Pay Now"}</span>` : `<span>${vendorEscape(n.message)}</span>`}
+        <small>${formatMiezaOrderDate(order?.createdAt || n.createdAt)} · ${formatMiezaOrderTime(order?.createdAt || n.createdAt)}</small>
+        ${n.orderId ? '<span class="vendor-notification-link">View order →</span>' : ''}`;
+      button.addEventListener("click", () => openNotification(n._id, n.orderId || ""));
+      dropdown.appendChild(button);
     });
 
   } catch (err) {
@@ -876,118 +867,25 @@ function renderShopOrders() {
           id="order-${order._id}"
         >
 
-          <h4>
-            Order #${order._id.slice(-6)}
-          </h4>
-
-          <div class="order-created-at">
-            <span>📅 ${formatMiezaOrderDate(order.createdAt)}</span>
-            <span>🕒 ${formatMiezaOrderTime(order.createdAt)}</span>
-          </div>
-
-          <p>
-            <strong>Customer:</strong>
-            ${order.customerName}
-          </p>
-
-          <p>
-            <strong>Phone:</strong>
-            ${order.customerPhone}
-          </p>
-
-          <p>
-            <strong>Email:</strong>
-            ${order.customerEmail}
-          </p>
-
-          <p>
-            <strong>Address:</strong>
-            ${order.customerAddress}
-          </p>
-
-          <p>
-            <strong>Status:</strong>
-            <span class="status">
-              ${order.status}
-            </span>
-          </p>
-
-          <p>
-  <strong>Product Amount Paid to You:</strong>
-  ₵${Number(order.subtotal || 0).toFixed(1)}
-</p>
-
-<p>
-  <strong>Delivery Fee Payable to Rider:</strong>
-  ₵${Number(order.deliveryFee || 0).toFixed(1)}
-</p>
-
-<p>
-  <strong>Customer Transaction ID:</strong>
-  ${order.paymentReference || "Not provided"}
-</p>
-
-<p>
-  <strong>Mieza Payment Reference:</strong>
-  ${order.paymentInstructionReference || "Not available"}
-</p>
-
-<p>
-  <strong>Payment Status:</strong>
-  <span class="status">
-    ${order.payOnDelivery ? "PAY ON DELIVERY — " : ""}${order.paymentStatus || "awaiting_vendor_confirmation"}
-  </span>
-</p>
-
-          <p>
-  <strong>Distance:</strong>
-  ${order.distanceKm || 0} km
-</p>
-
-<p>
-  <strong>Delivery Fee:</strong>
-  ₵${Number(order.deliveryFee || 0).toFixed(1)}
-</p>
-
-<p>
-  <strong>Estimated Delivery:</strong>
-  ${order.estimatedDeliveryMinutes || 0} mins
-</p>
-
-<p>
-  <strong>Your Net Revenue:</strong>
-  ₵${Number(
-    order.vendorRevenue || 0
-  ).toFixed(1)}
-</p>
-
-<p>
-  <strong>Mieza Commission:</strong>
-  ₵${Number(
-    order.commissionRevenue || 0
-  ).toFixed(1)}
-</p>
-
-<p>
-  <strong>Commission Status:</strong>
-  ${order.vendorCommissionStatus || "pending"}
-</p>
-
+          <div class="vendor-order-heading"><h4>Order #${vendorEscape(order._id.slice(-6))}</h4><span class="vendor-order-status">${vendorLabel(order.status)}</span></div>
+          <div class="order-created-at"><span>📅 ${formatMiezaOrderDate(order.createdAt)}</span><span>🕒 ${formatMiezaOrderTime(order.createdAt)}</span></div>
+          <div class="vendor-order-customer"><small>Customer</small><strong>${vendorEscape(order.customerName)}</strong><span>Phone: ${vendorEscape(order.customerPhone)}</span></div>
+          <h5 class="vendor-order-section-title">Ordered products</h5>
           <div class="order-products">
 
-            ${order.items.map(item => `
+            ${(order.items || []).map(item => `
 
               <div class="order-product">
 
                 <img
-                  src="${item.image}"
-                  width="60"
+                  src="${vendorEscape(item.image)}"
+                  alt="" loading="lazy" width="60"
                 >
 
                 <div>
-                  <p>${item.name}</p>
+                  <p>${vendorEscape(item.name)}</p>
                   <small>
-                    Qty: ${item.quantity} × GH₵${Number(item.price || 0).toFixed(1)} ${item.customPrice ? "(custom amount per portion)" : ""}
+                    Qty: ${vendorEscape(item.quantity)} × ${vendorMoney(item.price)} ${item.customPrice ? "(custom amount per portion)" : ""}
                   </small>
                 </div>
 
@@ -997,6 +895,14 @@ function renderShopOrders() {
 
           </div>
 
+          <div class="vendor-order-finances">
+            <div><span>Product total</span><strong>${vendorMoney(order.subtotal)}</strong></div>
+            <div><span>Mieza commission</span><span>${vendorMoney(order.commissionRevenue)}</span></div>
+            <div class="vendor-net"><strong>Your net revenue</strong><strong>${vendorMoney(order.vendorRevenue)}</strong></div>
+            <small>Commission: ${vendorLabel(order.vendorCommissionStatus)}</small>
+          </div>
+          <div class="vendor-order-payment"><strong>${order.payOnDelivery ? "Pay on Delivery" : "Pay Now"}</strong><span>Payment: ${vendorLabel(order.paymentStatus || "awaiting_vendor_confirmation")}</span></div>
+          <details class="vendor-order-references"><summary>Payment references</summary><p>Customer transaction ID: ${vendorEscape(order.paymentReference || "Not provided")}</p><p>Mieza reference: ${vendorEscape(order.paymentInstructionReference || "Not available")}</p></details>
           ${
   (order.paymentStatus ===
   "awaiting_vendor_confirmation" && !order.payOnDelivery) || (order.payOnDelivery && order.paymentStatus === "awaiting_customer_payment" && order.status === "out_for_delivery")
@@ -1226,26 +1132,25 @@ async function openNotification(
 
   try {
 
-    await fetch(
-  `https://mieza.onrender.com/api/notifications/${notificationId}/read`,
-  {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`
+    if (orderId) {
+      await loadOrders();
+      const filter = document.getElementById("vendorOrderDateFilter");
+      if (!document.getElementById(`order-${orderId}`) && filter) {
+        filter.value = "all";
+        renderShopOrders();
+      }
+      if (!document.getElementById(`order-${orderId}`)) {
+        alert("Unable to find this order. Please refresh and try again.");
+        return;
+      }
     }
-  }
-);
-
-await loadNotifications();
-
-document.getElementById(
-  "notificationDropdown"
-).style.display = "none";
-
-    const orderCard =
-      document.getElementById(
-        `order-${orderId}`
-      );
+    const response = await fetch(`https://mieza.onrender.com/api/notifications/${notificationId}/read`, {
+      method: "PUT", headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error("Unable to mark notification as read");
+    await loadNotifications();
+    document.getElementById("notificationDropdown").style.display = "none";
+    const orderCard = document.getElementById(`order-${orderId}`);
 
     if (orderCard) {
 
