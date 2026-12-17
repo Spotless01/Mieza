@@ -323,6 +323,7 @@ router.post(
 router.put(
   "/products/:productId",
   authMiddleware,
+  (req,res,next)=>{ if (!req.is("multipart/form-data")) return next(); upload.array("images",8)(req,res,err=>err?res.status(400).json({message:err.message||"Image upload failed"}):next()); },
   async (req, res) => {
 
     try {
@@ -356,8 +357,8 @@ router.put(
 if (
   name !== undefined
 ) {
-  product.name =
-    String(name).trim();
+  if (!String(name).trim()) return res.status(400).json({message:"Product name is required"});
+  product.name = String(name).trim();
 }
 
 if (
@@ -402,6 +403,19 @@ if (subcategory !== undefined) {
   product.subcategory = String(subcategory).trim();
 }
 
+      if (req.is("multipart/form-data")) {
+        for (const key of ["customPriceEnabled","inStock"]) {
+          if (req.body[key] === "true" || req.body[key] === "false") req.body[key] = req.body[key] === "true";
+        }
+      }
+      if (req.files?.length) {
+        product.images = req.files.map(file=>file.path);
+        product.image = product.images[0];
+      } else if (req.body.imageUrl !== undefined) {
+        let url; try { url = new URL(req.body.imageUrl); } catch { return res.status(400).json({message:"Invalid image link"}); }
+        if (url.protocol !== "https:" || url.username || url.password) return res.status(400).json({message:"Use a valid HTTPS image link"});
+        product.images = [url.href]; product.image = url.href;
+      }
       if (req.body.customPriceEnabled !== undefined) {
         if (typeof req.body.customPriceEnabled !== "boolean") return res.status(400).json({message:"Invalid flexible price setting"});
         product.customPriceEnabled = req.body.customPriceEnabled;

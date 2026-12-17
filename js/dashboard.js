@@ -326,7 +326,7 @@ async function addProduct() {
 
     await loadProducts();
 
-    nameInput.focus();
+    if (vendorTab === "products") toggleVendorAdd(false);
 
   } catch (err) {
 
@@ -490,6 +490,7 @@ async function loadProducts() {
 
       }
     );
+    filterVendorProducts();
 
   } catch (err) {
 
@@ -582,179 +583,38 @@ async function deleteProduct(productId) {
 }
 
 
-async function editProduct(
-  productId
-) {
-
-  const product =
-    currentShopProducts.find(
-      item =>
-        String(item._id) ===
-        String(productId)
-    );
-
-  if (!product) {
-
-    alert(
-      "Product information could not be found."
-    );
-
-    return;
-
-  }
-
-  const name =
-    prompt(
-      "Product name:",
-      product.name || ""
-    );
-
-  if (name === null) return;
-
-  const cleanedName =
-    name.trim();
-
-  if (!cleanedName) {
-
-    alert(
-      "Product name cannot be empty."
-    );
-
-    return;
-
-  }
-
-  const price =
-    prompt(
-      "Product price:",
-      product.price ?? ""
-    );
-
-  if (price === null) return;
-
-  const numericPrice =
-    Number(price);
-
-  if (
-    !Number.isFinite(
-      numericPrice
-    ) ||
-    numericPrice <= 0
-  ) {
-
-    alert(
-      "Please enter a valid product price."
-    );
-
-    return;
-
-  }
-
-  const description =
-    prompt(
-      "Product description:",
-      product.description || ""
-    );
-
-  if (description === null) {
-    return;
-  }
-
-  const categoryOptions = [
-    "Food & Beverages", "Groceries", "Health & Beauty",
-    "Pharmacy & Wellness", "Fashion & Clothing", "Electronics",
-    "Phones & Accessories", "Home & Living", "Baby & Kids",
-    "Automotive", "Building Materials", "Sports & Outdoors",
-    "Services", "Other"
-  ];
-  const category = prompt(
-    `Product category (choose one):\\n${categoryOptions.join("\\n")}`,
-    product.category || "Other"
-  );
-  if (category === null) return;
-  if (!categoryOptions.includes(category.trim())) {
-    alert("Please enter one of the listed product categories exactly.");
-    return;
-  }
-
-  const subcategory = prompt(
-    "Subcategory (optional):",
-    product.subcategory || ""
-  );
-  if (subcategory === null) return;
-
-  try {
-
-    const res =
-      await fetch(
-        `https://mieza.onrender.com/api/shops/products/${productId}`,
-        {
-          method: "PUT",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-
-            Authorization:
-              `Bearer ${token}`
-          },
-
-          body: JSON.stringify({
-
-            name:
-              cleanedName,
-
-            price:
-              numericPrice,
-
-            description:
-              description.trim(),
-
-            category:
-              category.trim(),
-
-            subcategory:
-              subcategory.trim()
-
-          })
-        }
-      );
-
-    const data =
-      await res.json();
-
-    if (!res.ok) {
-
-      alert(
-        data.message ||
-        "Product update failed"
-      );
-
-      return;
-
-    }
-
-    alert(
-      "Product updated successfully."
-    );
-
-    await loadProducts();
-
-  } catch (err) {
-
-    console.log(
-      "Product update error:",
-      err
-    );
-
-    alert(
-      "Unable to update product."
-    );
-
-  }
-
+let vendorTab = "orders", vendorEditingId = null, vendorPreviewUrls = [];
+function selectVendorTab(tab) {
+  vendorTab = tab;
+  document.querySelectorAll('[data-vendor-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vendorTab===tab)));
+  document.querySelectorAll('[data-vendor-panel]').forEach(p=>p.hidden=p.dataset.vendorPanel!==tab || p.id==='vendorAddProduct');
+  window.scrollTo({top:0,behavior:'auto'});
 }
-
+function toggleVendorAdd(open) {
+  document.getElementById('vendorAddProduct').hidden=!open;
+  document.querySelector('.products-list').hidden=open;
+  if(open) document.getElementById('productName').focus();
+}
+document.querySelectorAll('[data-vendor-tab]').forEach(b=>b.addEventListener('click',()=>selectVendorTab(b.dataset.vendorTab)));
+function filterVendorProducts(){const q=document.getElementById('vendorProductSearch').value.trim().toLowerCase();document.querySelectorAll('#products .product-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(q));}
+document.getElementById('vendorProductSearch').addEventListener('input',filterVendorProducts);
+const editor = document.getElementById('vendorEditor');
+const editField = key=>document.getElementById('vendorEdit'+key);
+function previewVendorImages(urls){const box=editField('Images');box.replaceChildren();urls.forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='Product image preview';box.append(img);});}
+function releaseVendorPreviews(){vendorPreviewUrls.forEach(u=>URL.revokeObjectURL(u));vendorPreviewUrls=[];}
+function editProduct(productId){
+ const product=currentShopProducts.find(p=>String(p._id)===String(productId));if(!product)return alert('Product not found.');
+ vendorEditingId=productId;editField('Form').reset();editField('Message').textContent='';
+ editField('Category').replaceChildren(...Array.from(document.getElementById('productCategory').options,o=>o.cloneNode(true)));
+ for(const [key,value] of Object.entries({Name:product.name,Price:product.price,Category:product.category||'Other',Subcategory:product.subcategory,Description:product.description}))editField(key).value=value??'';
+ if(!editField('Category').value)editField('Category').value='Other';
+ editField('Stock').checked=product.inStock!==false;editField('Flexible').checked=!!product.customPriceEnabled;
+ previewVendorImages(product.images?.length?product.images:product.image?[product.image]:[]);editor.showModal();
+}
+editField('Close').onclick=()=>editor.close();editor.addEventListener('cancel',e=>{if(editField('Save').disabled)e.preventDefault();});editor.addEventListener('close',releaseVendorPreviews);
+function refreshVendorPreview(){releaseVendorPreviews();const files=Array.from(editField('Files').files);const url=editField('Url').value.trim();const product=currentShopProducts.find(p=>String(p._id)===String(vendorEditingId));if(files.length){vendorPreviewUrls=files.slice(0,8).map(f=>URL.createObjectURL(f));previewVendorImages(vendorPreviewUrls);}else if(/^https:\/\//i.test(url)){previewVendorImages([url]);}else{previewVendorImages(product?.images?.length?product.images:product?.image?[product.image]:[]);}}
+editField('Files').addEventListener('change',()=>{if(editField('Files').files.length)editField('Url').value='';refreshVendorPreview();});editField('Url').addEventListener('input',()=>{if(editField('Url').value)editField('Files').value='';refreshVendorPreview();});
+editField('Form').addEventListener('submit',async e=>{e.preventDefault();const save=editField('Save'),msg=editField('Message');if(save.disabled)return;const files=Array.from(editField('Files').files),url=editField('Url').value.trim();if(files.length>8||files.some(f=>f.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))){msg.textContent='Choose up to 8 JPG, PNG or WEBP images, each under 10 MB.';return;}if(url&&!/^https:\/\//i.test(url)){msg.textContent='Use an HTTPS image link.';return;}const body={name:editField('Name').value.trim(),price:Number(editField('Price').value),category:editField('Category').value,subcategory:editField('Subcategory').value.trim(),description:editField('Description').value.trim(),inStock:editField('Stock').checked,customPriceEnabled:editField('Flexible').checked};if(!body.name){msg.textContent='Enter a product name.';return;}let headers={Authorization:`Bearer ${token}`},payload;if(files.length){payload=new FormData();Object.entries(body).forEach(([k,v])=>payload.append(k,String(v)));files.forEach(f=>payload.append('images',f));}else{if(url)body.imageUrl=url;headers['Content-Type']='application/json';payload=JSON.stringify(body);}save.disabled=true;editField('Close').disabled=true;save.textContent='Saving…';msg.textContent='';try{const r=await fetch(`https://mieza.onrender.com/api/shops/products/${encodeURIComponent(vendorEditingId)}`,{method:'PUT',headers,body:payload});const data=await r.json();if(!r.ok)throw Error(data.message||'Unable to save product');editor.close();await loadProducts();}catch(err){msg.textContent=err.message||'Unable to save. Try again.';}finally{save.disabled=false;editField('Close').disabled=false;save.textContent='Save changes';}});
 
 // ==========================
 // LOAD SHOP ORDERS
@@ -1135,6 +995,7 @@ async function openNotification(
   try {
 
     if (orderId) {
+      selectVendorTab("orders");
       await loadOrders();
       const filter = document.getElementById("vendorOrderDateFilter");
       if (!document.getElementById(`order-${orderId}`) && filter) {
