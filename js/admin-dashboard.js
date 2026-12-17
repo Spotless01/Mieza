@@ -1,4 +1,4 @@
-function formatAdminMoney(value) { return Number(value || 0).toFixed(1); }
+function formatAdminMoney(value) { return Number(value || 0).toFixed(2); }
 
 const token =
   localStorage.getItem(
@@ -324,7 +324,7 @@ function renderShops(shops) {
 
 <td>
   <a href="#"
-     onclick="viewShopDetails('${shop._id}')">
+     onclick="event.preventDefault(); viewShopDetails('${shop._id}')">
      ${shop.shopName}
   </a>
 </td>
@@ -608,108 +608,20 @@ function isAdminOrderOnDay(date, offsetDays = 0) {
 }
 
 function renderOrders(orders) {
-
   const count = document.getElementById("adminOrdersCount");
   if (count) count.textContent = `Showing ${orders.length} orders`;
-
-  const container =
-    document.getElementById(
-      "ordersTable"
-    );
-
-  container.innerHTML = "";
-
-  orders.forEach(order => {
-
-    const pickupMap =
-`https://www.google.com/maps?q=${order.vendorLatitude},${order.vendorLongitude}`;
-
-    const deliveryMap =
-`https://www.google.com/maps?q=${order.customerLatitude},${order.customerLongitude}`;
-
-    container.innerHTML += `
-
-<div class="admin-order-card" id="admin-order-${order._id}">
-
-<div class="admin-order-card-head">
-  <h4>Order #${order._id.slice(-6)}</h4>
-  <span class="admin-order-status">${String(order.status || "pending").replaceAll("_", " ")}</span>
-</div>
-
-<div class="admin-order-date">
-  <span>📅 ${formatAdminOrderDate(order.createdAt)}</span>
-  <span>🕒 ${formatAdminOrderTime(order.createdAt)}</span>
-</div>
-
-<p>
-<strong>Shop:</strong>
-${order.vendorName || "Unknown Shop"}
-</p>
-
-<p>
-<strong>Shop Owner:</strong>
-${order.vendorOwner || "N/A"}
-</p>
-
-<p>
-<strong>Shop Phone:</strong>
-<a href="tel:${order.vendorPhone || ""}">
-${order.vendorPhone || "N/A"}
-</a>
-</p>
-
-<p>
-<strong>Customer:</strong>
-${order.customerName}
-</p>
-
-<p>
-<strong>Customer Phone:</strong>
-<a href="tel:${order.customerPhone}">
-${order.customerPhone}
-</a>
-</p>
-
-<p>
-<strong>Customer Address:</strong>
-${order.customerAddress}
-</p>
-
-<p>
-<strong>Vendor Address:</strong>
-${order.vendorLocation || "N/A"}
-</p>
-
-<p>
-<strong>Distance:</strong>
-${order.distanceKm || 0} km
-</p>
-
-<p>
-<strong>Total:</strong>
-₵${formatAdminMoney(order.totalAmount)}
-</p>
-
-<p>
-<a href="${pickupMap}" target="_blank">
-📍 Pickup Location
-</a>
-</p>
-
-<p>
-<a href="${deliveryMap}" target="_blank">
-🚚 Delivery Location
-</a>
-</p>
-
-</div>
-
-`;
-
-  });
-
+  const e = escapeHtml;
+  const field = (label,value) => `<div class="admin-detail-field"><small>${label}</small><strong>${e(value || "N/A")}</strong></div>`;
+  const map = (lat,lng,label) => lat != null && lng != null && lat !== "" && lng !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? `<a class="admin-map-link" href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}" target="_blank" rel="noopener noreferrer">${label}</a>` : "";
+  const phone = value => `<a href="tel:${e(String(value || "").replace(/[^+0-9]/g,""))}">${e(value || "N/A")}</a>`;
+  const container = document.getElementById("ordersTable");
+  const expanded = new Set([...container.querySelectorAll("details[open]")].map(x=>x.closest(".admin-order-card").id));
+  container.innerHTML = orders.map(order => {
+    const id = `admin-order-${order._id}`;
+    const status = String(order.status || "pending");
+    return `<article class="admin-order-card" id="${e(id)}"><div class="admin-order-card-head"><h4>Order #${e(String(order._id).slice(-6))}</h4><span class="admin-order-status" data-status="${e(status)}">${e(status.replaceAll("_"," "))}</span></div><div class="admin-order-date">${e(formatAdminOrderDate(order.createdAt))} · ${e(formatAdminOrderTime(order.createdAt))}</div><div class="admin-detail-grid">${field("Vendor",order.vendorName)}${field("Customer",order.customerName)}</div><div class="admin-order-total"><small>Order total</small><strong>GH₵${formatAdminMoney(order.totalAmount)}</strong></div><details class="admin-history" ${expanded.has(id)?"open":""}><summary>View full order details</summary><div class="admin-detail-grid">${field("Shop owner",order.vendorOwner)}<div class="admin-detail-field"><small>Shop phone</small>${phone(order.vendorPhone)}</div><div class="admin-detail-field"><small>Customer phone</small>${phone(order.customerPhone)}</div>${field("Customer address",order.customerAddress)}${field("Vendor address",order.vendorLocation)}${field("Distance",`${Number(order.distanceKm || 0).toFixed(2)} km`)}</div>${map(order.vendorLatitude,order.vendorLongitude,"Pickup location")} ${map(order.customerLatitude,order.customerLongitude,"Delivery location")}</details></article>`;
+  }).join("") || "<p>No orders match your filters.</p>";
 }
-
 
 function filterOrders() {
 
@@ -770,156 +682,24 @@ function filterOrders() {
 
 }
 
+let vendorDetailRequest = 0;
 async function viewShopDetails(shopId) {
-
-  const res =
-    await fetch(
-      `https://mieza.onrender.com/api/admin/shops/${shopId}/details`,
-      {
-        headers: {
-          Authorization:
-            `Bearer ${token}`
-        }
-      }
-    );
-
-  const data =
-    await res.json();
-
-  document.getElementById(
-    "shopDetailsCard"
-  ).style.display = "block";
-
-  document.getElementById(
-  "shopDetails"
-).innerHTML = `
-
-<p><strong>Shop:</strong>
-${data.shopName}</p>
-
-<p><strong>Owner:</strong>
-${data.ownerName}</p>
-
-<p><strong>Email:</strong>
-${data.email}</p>
-
-<p><strong>Phone:</strong>
-${data.phone}</p>
-
-<p><strong>Location:</strong>
-${data.shopLocation || "Not Set"}</p>
-
-${
-  data.latitude && data.longitude
-  ? `
-    <p>
-      <a
-        href="https://www.google.com/maps?q=${data.latitude},${data.longitude}"
-        target="_blank"
-        class="btn"
-      >
-        📍 Open Pickup Location
-      </a>
-    </p>
-  `
-  : ""
-}
-
-<hr>
-
-<p><strong>Total Orders:</strong>
-${data.totalOrders}</p>
-
-<p><strong>Product Revenue:</strong>
-₵${formatAdminMoney(data.productRevenue)}</p>
-
-<p>
-  <strong>Total Commission Accrued:</strong>
-  ₵${Number(
-    data.commissionRevenue || 0
-  ).toFixed(1)}
-</p>
-
-<p>
-  <strong>Vendor Net Revenue:</strong>
-  ₵${Number(
-    data.vendorRevenue || 0
-  ).toFixed(1)}
-</p>
-
-<p>
-  <strong>Commission Owed to Mieza:</strong>
-  ₵${Number(
-    data.commissionOwed || 0
-  ).toFixed(1)}
-</p>
-
-<p>
-  <strong>Commission Paid:</strong>
-  ₵${Number(
-    data.commissionPaid || 0
-  ).toFixed(1)}
-</p>
-
-<hr>
-
-<h4>Orders</h4>
-
-${
-  data.orders.map(order => `
-
-  <div style="
-    border:1px solid #ddd;
-    padding:10px;
-    margin-bottom:10px;
-  ">
-
-    <p>
-      <strong>Customer:</strong>
-      ${order.customerName}
-    </p>
-
-    <p>
-      <strong>Phone:</strong>
-      ${order.customerPhone}
-    </p>
-
-    <p>
-      <strong>Address:</strong>
-      ${order.customerAddress}
-    </p>
-
-    <p>
-      <strong>Total:</strong>
-      ₵${formatAdminMoney(order.totalAmount)}
-    </p>
-
-    <p>
-      <strong>Status:</strong>
-      ${order.status}
-    </p>
-
-    ${
-      order.customerLatitude &&
-      order.customerLongitude
-      ? `
-      <a
-        href="https://www.google.com/maps?q=${order.customerLatitude},${order.customerLongitude}"
-        target="_blank"
-        class="btn"
-      >
-        🚚 Deliver To Customer
-      </a>
-      `
-      : ""
-    }
-
-  </div>
-
-`).join("")
-}
-
-`;
+  const request = ++vendorDetailRequest;
+  const dialog = document.getElementById("shopDetailsCard");
+  const body = document.getElementById("shopDetails");
+  const e = escapeHtml;
+  body.textContent = "Loading vendor details…";
+  if (!dialog.open) dialog.showModal();
+  try {
+    const res = await fetch(`https://mieza.onrender.com/api/admin/shops/${encodeURIComponent(shopId)}/details`, {headers:{Authorization:`Bearer ${token}`}});
+    const data = await res.json();
+    if (!res.ok) throw Error(data.message || "Unable to load vendor details");
+    if (request !== vendorDetailRequest || !dialog.open) return;
+    const field = (label,value) => `<div class="admin-detail-field"><small>${label}</small><strong>${e(value ?? "Not set")}</strong></div>`;
+    const money = value => `GH₵${formatAdminMoney(value)}`;
+    const map = (lat,lng,label) => lat != null && lng != null && lat !== "" && lng !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? `<a class="admin-map-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}">${label}</a>` : "";
+    body.innerHTML = `<h3>${e(data.shopName)}</h3><h4>Business information</h4><div class="admin-detail-grid">${field("Owner",data.ownerName)}${field("Email",data.email)}${field("Phone",data.phone)}${field("Location",data.shopLocation)}</div>${map(data.latitude,data.longitude,"Open pickup location")}<h4>Financial overview</h4><div class="admin-detail-grid">${field("Total orders",data.totalOrders)}${field("Product revenue",money(data.productRevenue))}${field("Commission accrued",money(data.commissionRevenue))}${field("Vendor net revenue",money(data.vendorRevenue))}${field("Commission owed",money(data.commissionOwed))}${field("Commission paid",money(data.commissionPaid))}</div><h4>Order history</h4>${(data.orders || []).map(order=>`<details class="admin-history"><summary>${e(order.customerName || "Customer")} · ${money(order.totalAmount)} · ${e(order.status)}</summary><div class="admin-detail-grid">${field("Phone",order.customerPhone)}${field("Address",order.customerAddress)}</div>${map(order.customerLatitude,order.customerLongitude,"Delivery location")}</details>`).join("") || "<p>No orders yet.</p>"}`;
+  } catch(error) { if(request === vendorDetailRequest && dialog.open) body.textContent = error.message || "Unable to load vendor details. Try again."; }
 }
 
 async function loadRiders() {
@@ -2704,9 +2484,9 @@ async function loadAdminNotifications() {
  const box=document.getElementById("adminNotificationBox");box.classList.add("notice-list");
  const store=MiezaNotice.store("admin:"+(adminUser?._id||adminUser?.id||adminUser?.email||token));
  const rows=[];const e=escapeHtml;const date=v=>e(v?new Date(v).toLocaleString("en-GB",{timeZone:"Africa/Accra"}):"");
- const jump=el=>{if(!el)throw Error("Details unavailable");el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("notice-target");setTimeout(()=>el.classList.remove("notice-target"),3000)};
- for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);jump(document.getElementById("shopDetailsCard"));}else{await loadOrders();jump(document.getElementById("admin-order-"+n.orderId));}}});}
- for(const n of data.pendingShops||[])rows.push({id:"shop:"+n.id,html:`<strong>New shop pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await viewShopDetails(n.id);jump(document.getElementById("shopDetailsCard"))}});
+ const jump=el=>{if(!el)throw Error("Details unavailable");window.showAdminSectionFor?.(el);el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("notice-target");setTimeout(()=>el.classList.remove("notice-target"),3000)};
+ for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);}else{await loadOrders();jump(document.getElementById("admin-order-"+n.orderId));}}});}
+ for(const n of data.pendingShops||[])rows.push({id:"shop:"+n.id,html:`<strong>New shop pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await viewShopDetails(n.id);}});
  for(const n of data.pendingRiders||[])rows.push({id:"rider:"+n.id,html:`<strong>New rider pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await loadRiders();viewRiderDetails(n.id)}});
  for(const n of data.pendingRides||[])rows.push({id:"ride:"+n._id,html:`<strong>New ride request</strong><span>${e(n.pickupLocation)} → ${e(n.destinationLocation)}</span><small>${date(n.createdAt)}</small>`,open:()=>jump(document.getElementById("rideActivitySection"))});
  const visible=rows.filter(n=>!store.has(n.id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("adminNotificationCount").textContent=visible.length;
