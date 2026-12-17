@@ -53,115 +53,45 @@ async function loadMapboxToken() {
 // TRACK ORDER
 // ======================================
 
-async function trackOrder() {
-
-  const btn =
-    document.getElementById(
-      "trackBtn"
-    );
-
-  const orderIdInput =
-    document.getElementById(
-      "orderId"
-    );
-
-  const orderId =
-    orderIdInput.value.trim();
-
-  if (!orderId) {
-
-    alert(
-      "Please enter your Order ID."
-    );
-
-    orderIdInput.focus();
-
-    return;
-
-  }
-
-  if (btn.disabled) return;
-
-  btn.disabled = true;
-
-  btn.textContent =
-    "Tracking Your Order...";
-
-  try {
-
-    const res =
-      await fetch(
-        `${API_URL}/tracking/${orderId}`
-      );
-
-    const data =
-      await res.json();
-
-    if (!res.ok) {
-
-      alert(
-        data.message ||
-        "Order not found"
-      );
-
-      return;
-
-    }
-
-    currentOrderId =
-      orderId;
-
-    renderTrackingResult(
-      data,
-      orderId
-    );
-
-    btn.textContent =
-      "Track Another Order";
-
-    const mapTokenLoaded =
-      await loadMapboxToken();
-
-    if (
-      mapTokenLoaded &&
-      data.status !== "delivered" &&
-      data.status !== "cancelled"
-    ) {
-
-      startLiveTracking(
-        orderId
-      );
-
-    }
-
-  } catch (err) {
-
-    console.log(
-      "Order tracking error:",
-      err
-    );
-
-    alert(
-      "Unable to fetch your order. Please try again."
-    );
-
-  } finally {
-
-    btn.disabled = false;
-
-    if (
-      btn.textContent ===
-      "Tracking Your Order..."
-    ) {
-
-      btn.textContent =
-        "Track Order";
-
-    }
-
-  }
-
+let generation = 0;
+let busy = false;
+let mapReady;
+const terminal = d => ['delivered','cancelled'].includes(d.status);
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  try { const res = await fetch(url, {signal:controller.signal}); const data = await res.json(); if (!res.ok) throw new Error(res.status === 404 ? 'Order not found. Check your order ID.' : 'Unable to retrieve order. Please try again.'); return data; } finally { clearTimeout(timeout); }
 }
+function prepareMap() {
+  if (!mapReady) mapReady = (async () => {
+    if (!window.mapboxgl) await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js';script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Map unavailable'));};document.head.appendChild(script);});
+    return loadMapboxToken();
+  })().catch(()=>false).then(ok=>{if(!ok) mapReady=null;return ok;});
+  return mapReady;
+}
+async function trackOrder() {
+  const btn=document.getElementById('trackBtn'), input=document.getElementById('orderId'), feedback=document.getElementById('trackingFeedback');
+  const id=input.value.trim(); if(busy || !id) return;
+  busy=true; btn.disabled=true; btn.textContent='Tracking…'; feedback.textContent='Retrieving your order…';
+  const run=++generation; clearTimeout(trackingInterval); currentOrderId=null;
+  document.getElementById('trackingResult').replaceChildren(); document.querySelector('.track-map-card').hidden=true;
+  if(map){map.remove();map=null;riderMarker=shopMarker=customerMarker=null;}
+  try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`); currentOrderId=id; renderTrackingResult(data,id); feedback.textContent='Order found.'; if(!terminal(data)) scheduleRefresh(id,run); }
+  catch(err){feedback.textContent=err.name==='AbortError'?'The server is taking longer than expected. Please try again.':err.message;}
+  finally {busy=false;btn.disabled=false;btn.textContent='Track Order';}
+}
+function scheduleRefresh(id,run){
+  async function tick(){
+    if(run!==generation)return;
+    try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`); if(run!==generation)return; renderTrackingResult(data,id); if(terminal(data)){document.querySelector('.track-map-card').hidden=true;return;} } catch(e){console.warn('Status refresh failed',e);}
+    if(run!==generation)return;
+    if(await prepareMap() && run===generation) await updateLiveTracking(id,run);
+    if(run===generation) trackingInterval=setTimeout(tick,10000);
+  }
+  trackingInterval=setTimeout(tick,0);
+}
+document.getElementById('trackingForm').addEventListener('submit',e=>{e.preventDefault();trackOrder();});
+const params=new URLSearchParams(location.search);const initialId=params.get('orderId')||params.get('id');if(initialId){document.getElementById('orderId').value=initialId;trackOrder();}
 
 // ======================================
 // RENDER TRACKING RESULT
@@ -191,6 +121,9 @@ function renderTrackingResult(
       .replaceAll("_", " ")
       .toUpperCase();
 
+  const stages=[['pending','Order received'],['processing','Preparing your order'],['ready_for_pickup','Ready for pickup'],['assigned_to_rider','Rider assigned'],['out_for_delivery','On the way'],['delivered','Delivered']];
+  const stage=stages.findIndex(([key])=>key===data.status); const active=data.status==='awaiting_vendor_confirmation'?0:stage;
+  const money=v=>`GH₵${Number(v).toFixed(2)}`;
   container.innerHTML = `
 
     <div class="tracking-card">
@@ -200,6 +133,13 @@ function renderTrackingResult(
         ${escapeHtml(readableStatus)}
       </h2>
 
+      <p>Order ID: ${escapeHtml(orderId)}${data.createdAt?' · '+escapeHtml(new Date(data.createdAt).toLocaleString()):''}</p>
+      ${data.status==='cancelled'?'':`<ol class="track-steps">${stages.map(([key,label],i)=>`<li class="${i<=active?'done':''} ${i===active?'current':''}">${i<active?'✓ ':''}${label}</li>`).join('')}</ol>`}
+      ${Array.isArray(data.items)?`<h3>Order summary</h3>${data.items.map(item=>`<div class="track-money"><span>${escapeHtml(item.quantity)} × ${escapeHtml(item.name)}</span><span>${money(item.price*item.quantity)}</span></div>`).join('')}`:''}
+      ${data.subtotal!=null?`<div class="track-money"><span>Products</span><span>${money(data.subtotal)}</span></div>`:''}
+      ${data.deliveryFee!=null?`<div class="track-money"><span>Delivery fee</span><span>${money(data.deliveryFee)}</span></div>`:''}
+      ${data.total!=null?`<div class="track-money track-total"><span>Total payable</span><span>${money(data.total)}</span></div>`:''}
+      <p><strong>Payment method:</strong> ${data.payOnDelivery?'Pay on Delivery':'Pay Now'}</p>
       ${data.payOnDelivery ? `<p><strong>Pay on delivery:</strong> ${data.paymentStatus === 'confirmed' ? 'Vendor payment confirmed.' : `Pay GH₵${Number(data.subtotal).toFixed(2)} to the vendor when the rider arrives. ${escapeHtml(data.vendorPayment?.network || '')} ${escapeHtml(data.vendorPayment?.number || '')} (${escapeHtml(data.vendorPayment?.name || '')}). Wait for vendor confirmation.`}</p>` : ''}
       <h3>
         Notifications
@@ -292,78 +232,16 @@ function renderTrackingResult(
 // LIVE TRACKING
 // ======================================
 
-function startLiveTracking(
-  orderId
-) {
-
-  clearInterval(
-    trackingInterval
-  );
-
-  updateLiveTracking(
-    orderId
-  );
-
-  trackingInterval =
-    setInterval(
-      () => {
-
-        updateLiveTracking(
-          orderId
-        );
-
-      },
-      5000
-    );
-
-}
-
-// ======================================
-// FETCH LIVE LOCATION + STATUS
-// ======================================
-
 async function updateLiveTracking(
-  orderId
+  orderId, run
 ) {
 
   try {
+    const data = await fetchJson(`${API_URL}/orders/tracking/live/${encodeURIComponent(orderId)}`);
+    if(run!==generation)return;
 
-    const res =
-      await fetch(
-        `${API_URL}/orders/tracking/live/${orderId}`
-      );
-
-    const data =
-      await res.json();
-
-    if (!res.ok) {
-
-      console.log(
-        data.message ||
-        "Live tracking unavailable"
-      );
-
-      return;
-
-    }
-
-    if (
-      data.status === "delivered" ||
-      data.status === "cancelled"
-    ) {
-
-      clearInterval(
-        trackingInterval
-      );
-
-      await refreshTrackingDetails(
-        orderId
-      );
-
-      return;
-
-    }
-
+    if (terminal(data)) return;
+    if(data.riderLatitude == null || data.riderLongitude == null) return;
     const riderLat =
       Number(
         data.riderLatitude
@@ -383,6 +261,7 @@ async function updateLiveTracking(
 
     }
 
+    document.querySelector(".track-map-card").hidden=false;
     updateMap(
       data,
       riderLat,

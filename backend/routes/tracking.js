@@ -40,6 +40,9 @@ router.get(
         customer:
           order.customerName,
 
+        createdAt: order.createdAt,
+        deliveryFee: order.deliveryFee,
+        items: order.items.map(({name,quantity,price})=>({name,quantity,price})),
         total:
           order.totalAmount
 
