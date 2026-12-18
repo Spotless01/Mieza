@@ -9,6 +9,8 @@ require("../utils/distance");
 
 const Settings =
 require("../models/Settings");
+const jwt = require("jsonwebtoken");
+const {createDeliveryQuoteToken} = require("../utils/checkoutPolicy");
 
 // ====================================
 // CALCULATE DELIVERY
@@ -119,6 +121,17 @@ const PER_KM_RATE =
         weatherFee
       );
 
+    // Orders require a signed quote to prevent client-side fee manipulation.
+    // Return the token from the same endpoint that calculates the fee.
+    const quoteToken = createDeliveryQuoteToken({
+      shopId: shop._id,
+      latitude: customerLatitude,
+      longitude: customerLongitude,
+      deliveryFee
+    });
+    const quotePayload = jwt.decode(quoteToken);
+    const quoteExpiresAt = Number(quotePayload?.exp || 0) * 1000;
+
       const riderCommissionRate =
   settings?.riderCommissionRate || 10;
 
@@ -160,7 +173,9 @@ const PER_KM_RATE =
 
       deliveryCommission,
 
-      riderEarnings
+      riderEarnings,
+      quoteToken,
+      quoteExpiresAt
 
     });
 

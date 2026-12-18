@@ -96,8 +96,24 @@ const distanceKm =
   );
 
 let quote;
-try{quote=require("jsonwebtoken").verify(req.body.deliveryQuoteToken,require("../utils/checkoutPolicy").quoteSecret());}catch{return res.status(409).json({message:"Delivery quote expired. Set your delivery location again."});}
-if(quote.purpose!=="delivery_quote"||quote.shopId!==String(shop._id)||quote.lat!==Number(req.body.customerLatitude)||quote.lng!==Number(req.body.customerLongitude)||quote.fee!==Number(req.body.deliveryFee))return res.status(409).json({message:"Delivery quote changed. Set your location again."});
+const deliveryQuoteToken = String(req.body.deliveryQuoteToken || "").trim();
+try {
+  if (!deliveryQuoteToken) throw new Error("missing_delivery_quote");
+  quote = require("jsonwebtoken").verify(deliveryQuoteToken, require("../utils/checkoutPolicy").quoteSecret());
+} catch {
+  return res.status(409).json({
+    code: "DELIVERY_QUOTE_INVALID",
+    message: deliveryQuoteToken
+      ? "Your delivery fee quote has expired. Please refresh the delivery fee and review your order total."
+      : "Your delivery fee quote is missing. Please refresh the delivery fee before placing your order."
+  });
+}
+if (quote.purpose !== "delivery_quote" || quote.shopId !== String(shop._id) || quote.lat !== Number(req.body.customerLatitude) || quote.lng !== Number(req.body.customerLongitude) || quote.fee !== Number(req.body.deliveryFee)) {
+  return res.status(409).json({
+    code: "DELIVERY_QUOTE_MISMATCH",
+    message: "Your delivery fee quote no longer matches your selected location or order total. Please refresh the delivery fee and review your order total."
+  });
+}
 const deliveryFee=quote.fee;
 const deliveryCommission =
   Number(

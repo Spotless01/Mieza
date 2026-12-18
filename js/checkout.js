@@ -7,6 +7,8 @@ const API_URL =
 
 window.shopDeliveryFees = {};
 window.shopDeliveryQuoteTokens = {};
+window.shopDeliveryQuoteExpiries = {};
+window.deliveryQuoteLocationKey = null;
 window.shopDeliveryCommissions = {};
 window.shopRiderEarnings = {};
 window.shopPaymentDetails = {};
@@ -216,7 +218,9 @@ document.addEventListener("DOMContentLoaded", () => {
       )];
 
     window.shopDeliveryFees = {};
-window.shopDeliveryQuoteTokens = {};
+    window.shopDeliveryQuoteTokens = {};
+    window.shopDeliveryQuoteExpiries = {};
+    window.deliveryQuoteLocationKey = null;
     window.shopDeliveryCommissions = {};
     window.shopRiderEarnings = {};
 
@@ -255,7 +259,12 @@ window.shopDeliveryQuoteTokens = {};
         );
       }
 
-      window.shopDeliveryQuoteTokens[shopId]=data.quoteToken;
+      const quoteExpiry = Number(data.quoteExpiresAt);
+      if (typeof data.quoteToken !== "string" || !data.quoteToken.trim() || !Number.isFinite(quoteExpiry) || quoteExpiry <= Date.now()) {
+        throw new Error("Mieza could not secure your delivery quote. Please try calculating your delivery fee again.");
+      }
+      window.shopDeliveryQuoteTokens[shopId] = data.quoteToken;
+      window.shopDeliveryQuoteExpiries[shopId] = quoteExpiry;
       window.shopDeliveryFees[shopId] =
         Number(data.deliveryFee || 0);
 
@@ -275,6 +284,7 @@ window.shopDeliveryQuoteTokens = {};
       totalDeliveryFee;
 
     window.deliveryQuoteKey = JSON.stringify(cart);
+    window.deliveryQuoteLocationKey = `${Number(latitude)}:${Number(longitude)}`;
     updateSummary();
   }
 
@@ -524,7 +534,35 @@ window.shopDeliveryQuoteTokens = {};
       return;
     }
 
-    if(window.deliveryQuoteKey !== JSON.stringify(cart) || !cart.every(item => Number.isFinite(window.shopDeliveryFees[item.shopId]))) { alert("Set your delivery location again to calculate the delivery fee."); return; }
+    const quoteShopIds = [...new Set(cart.map(item => String(item.shopId)))];
+    const currentLocationKey = `${Number(latitude)}:${Number(longitude)}`;
+    const quoteNeedsRefresh =
+      window.deliveryQuoteKey !== JSON.stringify(cart) ||
+      window.deliveryQuoteLocationKey !== currentLocationKey ||
+      !cart.every(item => Number.isFinite(window.shopDeliveryFees[item.shopId])) ||
+      !quoteShopIds.every(shopId =>
+        typeof window.shopDeliveryQuoteTokens?.[shopId] === "string" &&
+        window.shopDeliveryQuoteTokens[shopId].length > 20 &&
+        Number(window.shopDeliveryQuoteExpiries?.[shopId]) > Date.now() + 30000
+      );
+
+    if (quoteNeedsRefresh) {
+      const previousButtonText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Refreshing delivery fee...";
+      try {
+        await calculateDeliveryFees(Number(latitude), Number(longitude));
+        await loadVendorPaymentDetails();
+        updateSummary();
+        alert("Your delivery fee has been refreshed. Please review the updated delivery fee and order total, then submit your order again.");
+      } catch (quoteError) {
+        alert(quoteError.message || "We could not refresh your delivery fee. Please try again.");
+      } finally {
+        btn.disabled = false;
+        syncPaymentTiming();
+      }
+      return;
+    }
     if(!phoneValid()){alert("Verify your phone using the SMS code first.");return;}
     if(!document.getElementById("customerTerms").checked||!document.getElementById("confirmOrder").checked){alert("Accept the customer terms and confirm your order.");return;}
     const pod = document.getElementById("paymentTiming")?.value === "delivery";
