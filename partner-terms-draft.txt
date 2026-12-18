@@ -1,0 +1,32 @@
+MIEZA MARKETPLACE — VENDOR AND DELIVERY PARTNER TERMS AND CONDITIONS
+Proposed version: 18 December 2026
+
+1. Parties and scope
+This agreement applies to vendors, independent dispatch riders and logistics companies approved to provide services on Mieza. Mieza operates a digital marketplace coordinating sales and deliveries. Independent riders and logistics companies are responsible for their own lawful operations, licences, safety and insurance as applicable. Any separate logistics-company service agreement must identify its assigned personnel, service levels, payment handling, insurance, claims and operational responsibilities. Statutory rights and duties remain applicable.
+
+2. Platform commissions
+The standard vendor commission is 10% of the product sale price, excluding delivery fees. The standard delivery platform fee is 10% of the delivery fee for successfully completed orders. Any approved alternative rate must be disclosed and agreed before it applies. Commission and settlement records are based on eligible completed transactions, not merely submitted or failed orders.
+
+3. Payment and settlement
+Under direct payment, customers pay the vendor through the listed MoMo or bank details. Vendors verify actual receipt before confirming payment in Mieza. Riders record the delivery fee actually collected and must not represent payment to the vendor as money collected by them. Each partner is responsible for remitting commissions owed under the stated platform process. Where Mieza later introduces managed payment or automated settlement, payout timing, deductions and reconciliation will be governed by disclosed arrangements and the payment provider's processing requirements. Direct payments are not subject to a guaranteed 10 PM Mieza payout. Report discrepancies promptly to support.
+
+4. Product eligibility and preparation
+Vendors maintain accurate product descriptions, prices, stock, packaging and return conditions. Pay on Delivery is opt-in per eligible product, and food, perishable, custom-made or otherwise non-returnable products require advance payment. Vendors must not prepare advance-payment orders until the actual payment is confirmed. Pay on Delivery vendors may prepare eligible orders after confirmed submission; the customer must pay the vendor directly on arrival, and the vendor must verify receipt before delivery completion.
+
+5. Custody and damage
+The vendor prepares and securely packages the goods and remains responsible for issues arising from its own preparation, packaging or product condition. The rider or logistics partner is responsible for reasonable care after taking custody, including protecting goods and following lawful transport and food-safety requirements. Loss, damage, tampering or spoilage must be reported promptly. Responsibility and any reasonable compensation are assessed according to documented cause, applicable law and any separate service agreement. Mieza does not automatically assume every loss or exclude liability that the law places on it.
+
+6. Unsuccessful delivery and return
+Riders use the unsuccessful delivery report to record the reason, contact attempts, waiting time, payments actually collected and the facts of the incident. For an unavailable or unreachable customer, make two contact attempts and wait at least 15 minutes where safe and reasonable; report safety concerns immediately instead of waiting in unsafe circumstances. Do not mark an unsuccessful order as delivered, use a customer PIN improperly or collect an unapproved fee. Coordinate safe return to the vendor where possible. The rider records arrival and the vendor confirms physical receipt. If the goods cannot safely be returned, Mieza must review the disposition and record the outcome.
+
+7. Failed-order losses and customer restrictions
+Mieza will review documented failed deliveries, payments, loss and the circumstances of each incident. A customer-caused failure on a Pay on Delivery order can result in a restriction on future Pay on Delivery use after admin review. Customers can request review or reinstatement. Failed deliveries do not automatically create normal sale commission, delivery commission or a reimbursement obligation. Compensation, refunds, product recovery and any delivery or return costs must be resolved case by case according to the evidence, agreed terms and applicable law. Mieza currently does not guarantee payment for unsold goods or operate an automatic vendor protection fund.
+
+8. Customer privacy and conduct
+Vendors and delivery partners may use necessary customer information only to fulfil orders and resolve legitimate issues. Do not use it to solicit unauthorized direct business, disclose it unnecessarily, or retain it beyond legitimate operational requirements. Treat customers and partners respectfully, maintain hygienic and safe practices, and promptly update order status.
+
+9. Suspension and termination
+Mieza may restrict or suspend partners for fraud, serious misconduct or recurring breaches, with notice and a review opportunity where appropriate, subject to safety and legal requirements. Either party may end its participation subject to outstanding orders, commissions, claims and obligations. Future terms changes should be communicated and acceptance recorded where required.
+
+10. Acceptance
+By accepting these terms during registration, a vendor, independent rider or logistics partner confirms that they understand the commission, direct-payment, product eligibility, delivery care, unsuccessful-delivery and settlement rules. These terms are governed by applicable Ghanaian law. Contact Mieza through its official support channels for questions or disputes.

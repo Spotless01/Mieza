@@ -22,6 +22,7 @@ module.exports = function (req, res, next) {
         process.env.JWT_SECRET
       );
 
+    if(!decoded.riderId)return res.status(403).json({message:"Rider account required"});
     req.riderId =
       decoded.riderId;
 

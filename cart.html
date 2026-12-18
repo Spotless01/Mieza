@@ -17,6 +17,7 @@
 .checkout-container[hidden]{display:none!important} #order-success:not(.hidden){display:block!important;max-width:580px;margin:32px auto;padding:32px 24px;background:white;color:#152b24;border:1px solid #dce8e1;border-radius:20px;text-align:center;box-shadow:0 12px 34px #0c352517} #order-success.hidden{display:none!important} .success-mark{display:grid;place-items:center;margin:0 auto 16px;width:72px;height:72px;border-radius:50%;background:#e8f6ef;color:#086b4a;font-size:40px} #order-success p{line-height:1.65;color:#53665f} #successReferences{overflow-wrap:anywhere;font-size:.85rem} .success-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px} .success-actions a{background:#086b4a;color:white!important;padding:12px 20px;border-radius:10px;text-decoration:none} .success-reference{background:#f5f8f6;padding:14px;border-radius:10px;margin-top:18px}
 
 .checkout-costs{padding:16px;border:1px solid #dce8e1;border-radius:12px;background:#fff;margin:16px 0;color:#152b24}.checkout-costs h3{margin:0 0 12px}.fee-highlight{background:#e8f6ef!important;color:#064e3b!important;padding:12px;border-radius:8px}.summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}.summary-row strong{text-align:right}.checkout-costs .total,.summary-section .total{border-top:1px solid #dce8e1;padding-top:12px;font-size:1.1rem;color:#064e3b}.vendor-payment-card p{margin:6px 0}.checkout-costs .summary-row{flex-wrap:wrap}
+.mieza-consent{display:flex!important;align-items:flex-start;gap:10px;margin:12px 0;text-align:left;color:#152b24}.mieza-consent[hidden]{display:none!important}.mieza-consent input{width:20px!important;min-width:20px!important;margin:3px 0!important}.mieza-consent a{color:#086b4a;text-decoration:underline}#verificationMessage,#podAvailability{font-size:.9rem;color:#53665f}#phoneVerification button{margin:8px 0}
 </style><link rel="stylesheet" href="css/storefront-refresh.css?v=20261217">
 </head>
 <body class="mieza-storefront">
@@ -54,7 +55,8 @@
 
   <form id="checkout-form">
     <input type="text" name="name" placeholder="Full Name" required>
-    <input type="tel" name="phone" placeholder="Phone Number" required>
+    <label for="checkoutPhone">Phone number</label><input type="tel" id="checkoutPhone" name="phone" placeholder="024 000 0000" autocomplete="tel" required>
+    <div class="checkout-costs" id="phoneVerification"><h3>Verify your phone</h3><button type="button" id="sendCheckoutCode">Send SMS code</button><label for="checkoutCode">6-digit code</label><input id="checkoutCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="SMS code"><button type="button" id="verifyCheckoutCode">Verify phone</button><p id="verificationMessage" role="status" aria-live="polite"></p></div>
     <input type="email" name="email" placeholder="Email Address" required>
     <input
       type="text"
@@ -80,7 +82,7 @@
     <textarea name="notes" placeholder="Additional notes (optional)"></textarea>
 
     <label for="paymentTiming">When to pay</label>
-    <select id="paymentTiming"><option value="now">Pay now</option><option value="delivery">Pay on delivery (MoMo vendors only)</option></select>
+    <select id="paymentTiming"><option value="now">Pay now</option><option value="delivery">Pay on delivery (MoMo vendors only)</option></select><p id="podAvailability" role="status"></p>
     <div class="checkout-costs" aria-live="polite">
       <h3>Order total</h3>
       <div class="summary-row"><span>Products</span><strong id="checkoutSubtotal">—</strong></div>
@@ -102,6 +104,11 @@
       </span>
     </label>
 
+    <div class="checkout-costs">
+      <label class="mieza-consent"><input type="checkbox" id="customerTerms" required><span>I accept the <a href="customer-terms.html" target="_blank" rel="noopener">Customer Terms and Conditions</a>.</span></label>
+      <label class="mieza-consent" id="podConsentRow" hidden><input type="checkbox" id="podConsent"><span>I agree to the <a href="customer-terms.html#pay-on-delivery" target="_blank" rel="noopener">Pay on Delivery terms</a> and will be available to pay the vendor and receive my order.</span></label>
+      <label class="mieza-consent"><input type="checkbox" id="confirmOrder" required><span>I have checked my items, total, phone and delivery address and confirm this order.</span></label>
+    </div>
     <button id="placeOrderBtn">
      Place order
     </button>

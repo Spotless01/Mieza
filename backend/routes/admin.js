@@ -217,7 +217,7 @@ await Order.find()
 
   orders.map(order => ({
 
-    ...order.toObject(),
+    ...order.toObject({transform:(doc,ret)=>{delete ret.deliveryPin;delete ret.checkoutId;return ret;}}),
 
     vendorName:
   order.shopId?.shopName,
@@ -264,6 +264,7 @@ router.get(
 
       const orders =
         await Order.find();
+      const completedOrders=orders.filter(o=>o.status==="delivered"&&o.paymentStatus==="confirmed");
 
       const shops =
         await Shop.find();
@@ -300,28 +301,28 @@ const suspendedVendors =
       const rideCommissionRevenue = completedRideRecords.reduce((sum, ride) => sum + Number(ride.driverCommission || 0), 0);
 
       const productRevenue =
-        orders.reduce(
+        completedOrders.reduce(
           (sum, order) =>
             sum + (order.subtotal || 0),
           0
         );
 
       const deliveryRevenue =
-        orders.reduce(
+        completedOrders.reduce(
           (sum, order) =>
             sum + (order.deliveryFee || 0),
           0
         );
 
         const deliveryCommission =
-  orders.reduce(
+  completedOrders.reduce(
     (sum, order) =>
       sum + (order.deliveryCommission || 0),
     0
   );
 
 const riderEarnings =
-  orders.reduce(
+  completedOrders.reduce(
     (sum, order) =>
       sum + (order.riderEarnings || 0),
     0
@@ -378,7 +379,7 @@ const vendorCommissionPaid =
         deliveryRevenue;
 
       const commissionRevenue =
-  orders.reduce(
+  completedOrders.reduce(
     (sum, order) =>
       sum +
       (order.commissionRevenue || 0),
@@ -386,7 +387,7 @@ const vendorCommissionPaid =
   );
 
       const vendorRevenue =
-  orders.reduce(
+  completedOrders.reduce(
     (sum, order) =>
       sum +
       (order.vendorRevenue || 0),
@@ -504,9 +505,10 @@ const orders =
 
       const totalOrders =
         orders.length;
+      const completedOrders=orders.filter(o=>o.status==="delivered"&&o.paymentStatus==="confirmed");
 
       const productRevenue =
-        orders.reduce(
+        completedOrders.reduce(
           (sum, order) =>
             sum +
             (order.subtotal || 0),
@@ -514,7 +516,7 @@ const orders =
         );
 
       const commissionRevenue =
-        orders.reduce(
+        completedOrders.reduce(
           (sum, order) =>
             sum +
             (order.commissionRevenue || 0),
@@ -522,7 +524,7 @@ const orders =
         );
 
       const vendorRevenue =
-        orders.reduce(
+        completedOrders.reduce(
           (sum, order) =>
             sum +
             (order.vendorRevenue || 0),
@@ -530,7 +532,7 @@ const orders =
         );
 
       const commissionOwed =
-  orders
+  completedOrders
     .filter(order =>
       order.vendorCommissionStatus !== "paid"
     )
@@ -541,7 +543,7 @@ const orders =
     );
 
 const commissionPaid =
-  orders
+  completedOrders
     .filter(order =>
       order.vendorCommissionStatus === "paid"
     )

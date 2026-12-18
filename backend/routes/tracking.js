@@ -26,7 +26,7 @@ router.get(
 
       }
 
-      const shop = order.payOnDelivery ? await Shop.findById(order.shopId).select('momoNumber momoName momoNetwork') : null;
+      const shop = order.payOnDelivery && !["returning_to_vendor","returned_to_vendor","delivery_failed","cancelled"].includes(order.status) ? await Shop.findById(order.shopId).select('momoNumber momoName momoNetwork') : null;
       res.json({
         payOnDelivery:order.payOnDelivery, paymentStatus:order.paymentStatus, subtotal:order.subtotal,
         vendorPayment:shop ? {number:shop.momoNumber,name:shop.momoName,network:shop.momoNetwork} : null,

@@ -259,6 +259,8 @@ async function addProduct() {
     description
   );
 
+  formData.append("nonReturnable",String(document.getElementById("nonReturnable").checked));
+  formData.append("payOnDeliveryEnabled",String(document.getElementById("payOnDeliveryEnabled").checked));
   formData.append("customPriceEnabled", String(document.getElementById("customPriceEnabled").checked));
   formData.append("category", category);
   formData.append("subcategory", subcategory);
@@ -310,6 +312,7 @@ async function addProduct() {
     nameInput.value = "";
     priceInput.value = "";
     document.getElementById("customPriceEnabled").checked = false;
+    document.getElementById("nonReturnable").checked=true;document.getElementById("payOnDeliveryEnabled").checked=false;syncVendorPod();
     descriptionInput.value = "";
     if (categoryInput) categoryInput.value = "";
     if (subcategoryInput) subcategoryInput.value = "";
@@ -451,6 +454,7 @@ async function loadProducts() {
 
           <p>${product.customPriceEnabled ? "Flexible price enabled" : "Fixed price"}</p>
           <button type="button" class="flex-price-toggle" data-id="${product._id}" data-enable="${!product.customPriceEnabled}">${product.customPriceEnabled ? "Disable flexible price" : "Enable flexible price"}</button>
+          <p><strong>${product.payOnDeliveryEnabled===true&&product.nonReturnable===false?"Pay on Delivery allowed":"Advance payment required"}</strong></p>
           <p>${product.inStock === false ? "Out of stock" : "Available"}</p>
           <button type="button" class="stock-toggle" data-id="${product._id}" data-stock="${product.inStock === false}">${product.inStock === false ? "Mark available" : "Mark out of stock"}</button>
           <div class="product-actions">
@@ -599,13 +603,13 @@ function editProduct(productId){
  editField('Category').replaceChildren(...Array.from(document.getElementById('productCategory').options,o=>o.cloneNode(true)));
  for(const [key,value] of Object.entries({Name:product.name,Price:product.price,Category:product.category||'Other',Subcategory:product.subcategory,Description:product.description}))editField(key).value=value??'';
  if(!editField('Category').value)editField('Category').value='Other';
- editField('Stock').checked=product.inStock!==false;editField('Flexible').checked=!!product.customPriceEnabled;
+ editField('NonReturnable').checked=product.nonReturnable!==false;editField('Pod').checked=product.payOnDeliveryEnabled===true;syncVendorPod();editField('Stock').checked=product.inStock!==false;editField('Flexible').checked=!!product.customPriceEnabled;
  previewVendorImages(product.images?.length?product.images:product.image?[product.image]:[]);editor.showModal();
 }
 editField('Close').onclick=()=>editor.close();editor.addEventListener('cancel',e=>{if(editField('Save').disabled)e.preventDefault();});editor.addEventListener('close',releaseVendorPreviews);
 function refreshVendorPreview(){releaseVendorPreviews();const files=Array.from(editField('Files').files);const url=editField('Url').value.trim();const product=currentShopProducts.find(p=>String(p._id)===String(vendorEditingId));if(files.length){vendorPreviewUrls=files.slice(0,8).map(f=>URL.createObjectURL(f));previewVendorImages(vendorPreviewUrls);}else if(/^https:\/\//i.test(url)){previewVendorImages([url]);}else{previewVendorImages(product?.images?.length?product.images:product?.image?[product.image]:[]);}}
 editField('Files').addEventListener('change',()=>{if(editField('Files').files.length)editField('Url').value='';refreshVendorPreview();});editField('Url').addEventListener('input',()=>{if(editField('Url').value)editField('Files').value='';refreshVendorPreview();});
-editField('Form').addEventListener('submit',async e=>{e.preventDefault();const save=editField('Save'),msg=editField('Message');if(save.disabled)return;const files=Array.from(editField('Files').files),url=editField('Url').value.trim();if(files.length>8||files.some(f=>f.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))){msg.textContent='Choose up to 8 JPG, PNG or WEBP images, each under 10 MB.';return;}if(url&&!/^https:\/\//i.test(url)){msg.textContent='Use an HTTPS image link.';return;}const body={name:editField('Name').value.trim(),price:Number(editField('Price').value),category:editField('Category').value,subcategory:editField('Subcategory').value.trim(),description:editField('Description').value.trim(),inStock:editField('Stock').checked,customPriceEnabled:editField('Flexible').checked};if(!body.name){msg.textContent='Enter a product name.';return;}let headers={Authorization:`Bearer ${token}`},payload;if(files.length){payload=new FormData();Object.entries(body).forEach(([k,v])=>payload.append(k,String(v)));files.forEach(f=>payload.append('images',f));}else{if(url)body.imageUrl=url;headers['Content-Type']='application/json';payload=JSON.stringify(body);}save.disabled=true;editField('Close').disabled=true;save.textContent='Saving…';msg.textContent='';try{const r=await fetch(`https://mieza.onrender.com/api/shops/products/${encodeURIComponent(vendorEditingId)}`,{method:'PUT',headers,body:payload});const data=await r.json();if(!r.ok)throw Error(data.message||'Unable to save product');editor.close();await loadProducts();}catch(err){msg.textContent=err.message||'Unable to save. Try again.';}finally{save.disabled=false;editField('Close').disabled=false;save.textContent='Save changes';}});
+editField('Form').addEventListener('submit',async e=>{e.preventDefault();const save=editField('Save'),msg=editField('Message');if(save.disabled)return;const files=Array.from(editField('Files').files),url=editField('Url').value.trim();if(files.length>8||files.some(f=>f.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))){msg.textContent='Choose up to 8 JPG, PNG or WEBP images, each under 10 MB.';return;}if(url&&!/^https:\/\//i.test(url)){msg.textContent='Use an HTTPS image link.';return;}const body={name:editField('Name').value.trim(),price:Number(editField('Price').value),category:editField('Category').value,subcategory:editField('Subcategory').value.trim(),description:editField('Description').value.trim(),inStock:editField('Stock').checked,customPriceEnabled:editField('Flexible').checked,nonReturnable:editField('NonReturnable').checked,payOnDeliveryEnabled:editField('Pod').checked};if(!body.name){msg.textContent='Enter a product name.';return;}let headers={Authorization:`Bearer ${token}`},payload;if(files.length){payload=new FormData();Object.entries(body).forEach(([k,v])=>payload.append(k,String(v)));files.forEach(f=>payload.append('images',f));}else{if(url)body.imageUrl=url;headers['Content-Type']='application/json';payload=JSON.stringify(body);}save.disabled=true;editField('Close').disabled=true;save.textContent='Saving…';msg.textContent='';try{const r=await fetch(`https://mieza.onrender.com/api/shops/products/${encodeURIComponent(vendorEditingId)}`,{method:'PUT',headers,body:payload});const data=await r.json();if(!r.ok)throw Error(data.message||'Unable to save product');editor.close();await loadProducts();}catch(err){msg.textContent=err.message||'Unable to save. Try again.';}finally{save.disabled=false;editField('Close').disabled=false;save.textContent='Save changes';}});
 
 // ==========================
 // LOAD SHOP ORDERS
@@ -750,10 +754,11 @@ function renderShopOrders() {
 
           <div class="vendor-order-finances">
             <div><span>Product total</span><strong>${vendorMoney(order.subtotal)}</strong></div>
-            <div><span>Mieza commission</span><span>${vendorMoney(order.commissionRevenue)}</span></div>
-            <div class="vendor-net"><strong>Your net revenue</strong><strong>${vendorMoney(order.vendorRevenue)}</strong></div>
+            <div><span>${order.status==="delivered"?"Mieza commission":"Estimated commission"}</span><span>${vendorMoney(order.status==="delivered"?order.commissionRevenue:0)}</span></div>
+            <div class="vendor-net"><strong>${order.status==="delivered"?"Your net revenue":"Completed revenue"}</strong><strong>${vendorMoney(order.status==="delivered"?order.vendorRevenue:0)}</strong></div>
             <small>Commission: ${vendorLabel(order.vendorCommissionStatus)}</small>
           </div>
+          ${order.failedDelivery?.reason? `<div class="vendor-order-payment"><strong>Unsuccessful delivery</strong><p>${vendorLabel(order.failedDelivery.reason)} — ${vendorEscape(order.failedDelivery.note)}</p><p>${order.failedDelivery.disposition?vendorEscape(order.failedDelivery.disposition):"Return / admin review pending"}</p>${order.status==="returning_to_vendor"&&order.failedDelivery.returnArrivedAt?`<button type="button" onclick="confirmVendorReturn('${order._id}')">Confirm order returned</button>`:""}</div>`:""}
           <div class="vendor-order-payment"><strong>${order.payOnDelivery ? "Pay on Delivery" : "Pay Now"}</strong><span>Payment: ${vendorLabel(order.paymentStatus || "awaiting_vendor_confirmation")}</span></div>
           <details class="vendor-order-references"><summary>Payment references</summary><p>Customer transaction ID: ${vendorEscape(order.paymentReference || "Not provided")}</p><p>Mieza reference: ${vendorEscape(order.paymentInstructionReference || "Not available")}</p></details>
           ${
@@ -814,8 +819,7 @@ ${
           ${
   (order.paymentStatus === "confirmed" || order.payOnDelivery) &&
   (!order.payOnDelivery || ["processing","awaiting_vendor_confirmation","ready_for_pickup"].includes(order.status)) &&
-  order.status !== "delivered" &&
-  order.status !== "cancelled"
+  !["delivered","cancelled","assigned_to_rider","out_for_delivery","returning_to_vendor","returned_to_vendor","delivery_failed"].includes(order.status)
     ? `
       <select
         onchange="updateOrderStatus(
@@ -1377,3 +1381,12 @@ setInterval(() => {
 document.addEventListener("click", async e => { const b=e.target.closest(".stock-toggle"); if(!b)return; b.disabled=true; try { const r=await fetch(`https://mieza.onrender.com/api/shops/products/${b.dataset.id}`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({inStock:b.dataset.stock==="true"})}); if(!r.ok)throw Error("Unable to update stock"); await loadProducts(); } catch(err){alert(err.message);b.disabled=false;} });
 
 document.addEventListener("click", async e => { const b=e.target.closest(".flex-price-toggle"); if(!b)return; b.disabled=true; try { const r=await fetch(`https://mieza.onrender.com/api/shops/products/${b.dataset.id}`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({customPriceEnabled:b.dataset.enable==="true"})}); if(!r.ok)throw Error("Unable to update pricing"); await loadProducts(); } catch(err){alert(err.message);b.disabled=false;} });
+
+function syncVendorPod(){
+ for(const [category,non,pod] of [["productCategory","nonReturnable","payOnDeliveryEnabled"],["vendorEditCategory","vendorEditNonReturnable","vendorEditPod"]]){
+  const c=document.getElementById(category),n=document.getElementById(non),p=document.getElementById(pod);
+  if(!c||!n||!p)continue;const food=/food|beverage|restaurant|prepared meal|catering/i.test(c.value);if(food)n.checked=true;n.disabled=food;p.disabled=n.checked||food;if(p.disabled)p.checked=false;
+ }
+}
+["productCategory","nonReturnable","vendorEditCategory","vendorEditNonReturnable"].forEach(id=>document.getElementById(id)?.addEventListener("change",syncVendorPod));syncVendorPod();
+async function confirmVendorReturn(id){if(!confirm("Confirm only if you physically received the returned products."))return;try{const r=await fetch("https://mieza.onrender.com/api/delivery-failures/confirm-return/"+id,{method:"PUT",headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw Error(d.message);alert(d.message);await loadOrders();}catch(e){alert(e.message);}}

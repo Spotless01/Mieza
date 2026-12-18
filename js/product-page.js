@@ -334,6 +334,7 @@ function renderProduct(
       <a class="product-visit-shop" href="shop.html?id=${encodeURIComponent(shop._id)}">Visit shop →</a>
     </div>
 
+    <p style="color:#086b4a;font-weight:600">${product.payOnDeliveryEnabled===true&&product.nonReturnable===false&&!/food|beverage|restaurant|prepared meal|catering/i.test(product.category||"")?"Pay on Delivery may be available at checkout":"Advance payment required"}</p>
     ${product.customPriceEnabled ? `<label style="display:block;margin:12px 0">Amount per portion (GH₵)<input id="portionPrice" type="number" min="${Number(product.price)}" max="1000000" step="0.01" value="${Number(product.price)}" style="display:block;width:100%;max-width:100%;box-sizing:border-box"></label><small>Choose an amount, then select the number of portions.</small>` : ""}
     <div class="quantity-box">
 

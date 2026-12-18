@@ -24,25 +24,36 @@ const Settings =
 require("../models/Settings");
 
 function generateDeliveryPin() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return require("node:crypto").randomInt(100000,1000000).toString();
 }
 
 // ====================================
 // 🛒 CREATE ORDER
 // ====================================
 
+const {normalizePhone,podEligible,foodCategory,TERMS_VERSION,failed,terminal}=require("../utils/checkoutPolicy");
+const {verifiedCheckout}=require("./checkoutVerification");
 const isOperatingDay = require("../utils/availability");
 router.post("/", async (req, res) => {
 
   try {
 
+    const phone=normalizePhone(req.body.customerPhone);
+    const checkoutId=await verifiedCheckout(phone,req.body.verificationToken);
+    if(!checkoutId) return res.status(403).json({message:"Verify your phone number by SMS before placing your order."});
+    if(req.body.customerTermsAccepted!==true || req.body.termsVersion!==TERMS_VERSION || req.body.orderConfirmed!==true) return res.status(400).json({message:"Accept the customer terms and confirm your order."});
+    const prior=await Order.findOne({checkoutId,shopId:req.body.shopId});
+    if(prior)return res.status(200).json({_id:prior._id,message:"Order already submitted"});
+    const podRequested=req.body.payOnDelivery===true;
+    if(podRequested && (req.body.podTermsAccepted!==true || await Order.exists({customerPhone:phone,"failureReview.restricted":true}))) return res.status(409).json({message:"Pay on Delivery is restricted or its terms have not been accepted. Choose Pay Now or contact support."});
+    if(!podRequested && !String(req.body.paymentReference||"").trim())return res.status(400).json({message:"Enter the vendor payment transaction reference."});
     let subtotal = 0;
 
 const settings =
   await Settings.findOne();
 
 const vendorCommissionRate =
-  settings?.vendorCommissionRate || 10;
+  settings?.vendorCommissionRate ?? 10;
 
 const shop =
 await Shop.findById(
@@ -63,6 +74,8 @@ if (!Array.isArray(req.body.items) || !req.body.items.length) return res.status(
 for (const item of req.body.items) {
   const product = shop.products.id(item.productId);
   if (!product || product.inStock === false) return res.status(409).json({message:"A product is no longer available. Please update your cart."});
+  if(podRequested && !podEligible(product))return res.status(409).json({message:product.name+" requires advance payment. Choose Pay Now."});
+  item.nonReturnable=product.nonReturnable!==false || foodCategory(product.category);
   const amount = Number(item.price), qty = Number(item.quantity), base = Number(product.price);
   const flexible = item.customPrice === true;
   if (!Number.isInteger(qty) || qty < 1 || qty > 100 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || Math.abs(amount*100-Math.round(amount*100)) > 1e-6 || (flexible ? !product.customPriceEnabled || amount < base : amount !== base)) return res.status(400).json({message:"Invalid product amount or quantity. Refresh your cart."});
@@ -82,29 +95,13 @@ const distanceKm =
     req.body.customerLongitude
   );
 
-const BASE_FEE = 5;
-
-const PER_KM_RATE = 1.5;
-
-let deliveryFee =
-  Number(req.body.deliveryFee || 0);
-
-if (!deliveryFee) {
-
-  const BASE_FEE = 5;
-  const PER_KM_RATE = 2;
-
-  deliveryFee =
-    Math.round(
-      BASE_FEE +
-      distanceKm * PER_KM_RATE
-    );
-
-}
-
+let quote;
+try{quote=require("jsonwebtoken").verify(req.body.deliveryQuoteToken,require("../utils/checkoutPolicy").quoteSecret());}catch{return res.status(409).json({message:"Delivery quote expired. Set your delivery location again."});}
+if(quote.purpose!=="delivery_quote"||quote.shopId!==String(shop._id)||quote.lat!==Number(req.body.customerLatitude)||quote.lng!==Number(req.body.customerLongitude)||quote.fee!==Number(req.body.deliveryFee))return res.status(409).json({message:"Delivery quote changed. Set your location again."});
+const deliveryFee=quote.fee;
 const deliveryCommission =
   Number(
-    (deliveryFee * 0.10).toFixed(2)
+    (deliveryFee * ((settings?.riderCommissionRate ?? 10)/100)).toFixed(2)
   );
 
 const riderEarnings =
@@ -134,13 +131,17 @@ const totalAmount =
 const deliveryPin =
   generateDeliveryPin();
 
+if(!Number.isFinite(deliveryFee)||deliveryFee<0||deliveryFee>1000000)return res.status(400).json({message:"Invalid delivery fee. Calculate your location again."});
+const expectedMethod=shop.payoutMethod==="bank"?"vendor_direct_bank":"vendor_direct_momo";
+if(req.body.paymentMethod!==expectedMethod)return res.status(409).json({message:"Vendor payment method changed. Refresh checkout."});
 const pod = req.body.payOnDelivery === true;
 if (pod && (process.env.ENABLE_PAY_ON_DELIVERY === "false" || req.body.paymentMethod !== "vendor_direct_momo" || shop.payoutMethod !== "momo" || !shop.momoNumber || !shop.momoName || !shop.momoNetwork)) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
 const order = new Order({
 
-  customerName: req.body.customerName, customerPhone: req.body.customerPhone, customerEmail: req.body.customerEmail, customerAddress: req.body.customerAddress,
+  customerName: req.body.customerName, customerPhone: phone, customerEmail: req.body.customerEmail, customerAddress: req.body.customerAddress,
   customerLatitude: req.body.customerLatitude, customerLongitude: req.body.customerLongitude, shopId: shop._id, items: req.body.items,
   paymentMethod: req.body.paymentMethod, paymentReference: pod ? "" : req.body.paymentReference, paymentInstructionReference: req.body.paymentInstructionReference,
+  checkoutId,customerPhoneVerifiedAt:new Date(), customerTermsVersion:TERMS_VERSION, customerTermsAcceptedAt:new Date(),customerOrderConfirmedAt:new Date(),podTermsAcceptedAt:pod?new Date():undefined,
   payOnDelivery: pod, paymentStatus: pod ? "awaiting_customer_payment" : "awaiting_vendor_confirmation", status: pod ? "processing" : "awaiting_vendor_confirmation",
   country: "GH",
   currency: "GHS",
@@ -176,7 +177,7 @@ deliveryPinVerified: false,
 
 });
 
-    await order.save();
+    try { await order.save(); } catch(e) { if(e.code===11000){const existing=await Order.findOne({checkoutId,shopId:shop._id});if(existing)return res.json({_id:existing._id,message:"Order already submitted"});}throw e;}
 
 const trackingId =
   order._id.toString();
@@ -568,7 +569,7 @@ Open the Mieza admin dashboard to review.`;
 
 }
 
-    res.status(201).json(order);
+    res.status(201).json({_id:order._id,status:order.status});
 
   } catch (err) {
 
@@ -594,7 +595,7 @@ router.get(
 
       const orders = await Order.find({
         shopId: req.shopId
-      }).sort({ createdAt: -1 });
+      }).select("-deliveryPin -checkoutId").sort({ createdAt: -1 });
 
       res.json(orders);
 
@@ -810,15 +811,18 @@ router.put(
         });
       }
 
+      if (failed.includes(order.status)) return res.status(409).json({message:"This delivery is under review. Contact Mieza support."});
       if (order.payOnDelivery && (action !== "confirm" || order.status !== "out_for_delivery")) return res.status(409).json({message:"Confirm pay-on-delivery payment only when the rider is delivering the order."});
       if (action === "confirm") {
 
+        const paidAt=new Date();
+        const confirmed=await Order.updateOne({_id:order._id,status:order.status,paymentStatus:order.paymentStatus},{$set:{paymentStatus:"confirmed",vendorPaymentConfirmedAt:paidAt,...(!order.payOnDelivery?{status:"processing"}:{})}});
+        if(!confirmed.modifiedCount)return res.status(409).json({message:"Order changed. Refresh before confirming payment."});
         order.paymentStatus = "confirmed";
-
-        order.vendorPaymentConfirmedAt =
-          new Date();
+        order.vendorPaymentConfirmedAt = paidAt;
 
         if (!order.payOnDelivery) order.status = "processing";
+        order.unmarkModified("status");order.unmarkModified("paymentStatus");order.unmarkModified("vendorPaymentConfirmedAt");
 
         order.customerNotifications.push({
           message:
@@ -1054,11 +1058,16 @@ if (
 
 }
 
+if (failed.includes(order.status) || terminal.includes(order.status) || ["assigned_to_rider","out_for_delivery"].includes(order.status))return res.status(409).json({message:"This order can no longer be changed here."});
 if (order.payOnDelivery && !({processing:['ready_for_pickup','cancelled'],awaiting_vendor_confirmation:['processing','cancelled'],ready_for_pickup:['cancelled']}[order.status] || []).includes(newStatus)) return res.status(409).json({message:'Invalid pay-on-delivery status transition.'});
 const previousStatus = order.status;
 
-order.status = newStatus;
-if(newStatus === "ready_for_pickup" && previousStatus !== newStatus) { order.readyForPickupAt = new Date(); order.riderReminderAt = null; order.riderEscalatedAt = null; order.adminReadyAlertAt = null; await order.save(); }
+const setStatus={status:newStatus};
+if(newStatus==="ready_for_pickup"&&previousStatus!==newStatus)Object.assign(setStatus,{readyForPickupAt:new Date(),riderReminderAt:null,riderEscalatedAt:null,adminReadyAlertAt:null});
+const changed=await Order.updateOne({_id:order._id,status:previousStatus},{$set:setStatus});
+if(!changed.matchedCount)return res.status(409).json({message:"Order status changed. Refresh before updating."});
+Object.assign(order,setStatus);
+for(const key of Object.keys(setStatus))order.unmarkModified(key);
 
 if (
   newStatus === "ready_for_pickup" &&

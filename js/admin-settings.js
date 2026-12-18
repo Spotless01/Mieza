@@ -1127,3 +1127,7 @@ document.addEventListener(
 );
 
 initializeSettingsPage();
+async function loadPartnerTermsDraft(){
+ if(!confirm("Replace the text in this editor with the proposed partner terms? Nothing is published until you save settings."))return;
+ try{const r=await fetch("partner-terms-draft.txt",{cache:"no-store"});if(!r.ok)throw Error("Unable to load proposed terms");document.getElementById("termsAndConditions").value=await r.text();}catch(e){alert(e.message);}
+}

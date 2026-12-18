@@ -16,6 +16,9 @@ require("../config/sms");
 const sendEmail =
   require("../config/brevo");
 
+const {FAILURE_REASONS}=require("../utils/checkoutPolicy");
+const Notification=require("../models/Notification");
+const {notifyAdmins}=require("../services/orderAlertService");
 const router =
 express.Router();
 
@@ -26,16 +29,18 @@ express.Router();
 
 router.get(
 "/available",
+riderAuthMiddleware,
 
 async (req, res) => {
 
 try {
 
+if(!await Rider.exists({_id:req.riderId,isApproved:true,isActive:true}))return res.status(403).json({message:"Active rider account required"});
 const orders =
 await Order.find({
   status: "ready_for_pickup",
   acceptedByRider: false
-})
+}).select("-deliveryPin -checkoutId -customerEmail -customerPhone")
 .populate(
   "shopId",
   "shopName phone shopLocation latitude longitude"
@@ -102,7 +107,7 @@ router.put(
       const rider =
         await Rider.findById(req.riderId);
 
-      if (!rider) {
+      if (!rider || !rider.isApproved || !rider.isActive || !rider.isAvailable) {
         return res.status(404).json({
           message: "Rider not found"
         });
@@ -119,12 +124,9 @@ router.put(
           `Your order has been assigned to rider ${rider.fullName}.`
       });
 
-      await order.save();
-
-      res.json({
-        message: "Order accepted",
-        order
-      });
+      const accepted=await Order.updateOne({_id:order._id,status:"ready_for_pickup",acceptedByRider:false,riderId:null},{$set:{acceptedByRider:true,riderId:rider._id,riderName:rider.fullName,riderPhone:rider.phone,status:"assigned_to_rider"},$push:{customerNotifications:{message:"Your order has been assigned to a delivery rider."}}});
+      if(!accepted.modifiedCount)return res.status(409).json({message:"Another rider has accepted this order."});
+      res.json({message:"Order accepted"});
 
     } catch (err) {
 
@@ -147,7 +149,7 @@ router.put(
 router.get('/journey/:orderId', riderAuthMiddleware, async (req,res)=>{
  try { const o=await Order.findById(req.params.orderId).populate('shopId','shopName phone shopLocation latitude longitude');
  if(!o || String(o.riderId)!==String(req.riderId)) return res.status(404).json({message:'Delivery not found'});
- res.json({status:o.status, vendor:o.shopId, customerName:o.customerName,customerPhone:o.customerPhone,customerAddress:o.customerAddress,customerLatitude:o.customerLatitude,customerLongitude:o.customerLongitude,deliveryFee:o.deliveryFee,payOnDelivery:o.payOnDelivery,paymentStatus:o.paymentStatus,subtotal:o.subtotal});
+ res.json({status:o.status, vendor:o.shopId, customerName:o.customerName,customerPhone:o.customerPhone,customerAddress:o.customerAddress,customerLatitude:o.customerLatitude,customerLongitude:o.customerLongitude,deliveryFee:o.deliveryFee,payOnDelivery:o.payOnDelivery,paymentStatus:o.paymentStatus,subtotal:o.subtotal,failedDelivery:o.failedDelivery,paymentCollection:o.paymentCollection});
  } catch(e){res.status(500).json({message:'Unable to load delivery'});}
 });
 
@@ -175,15 +177,8 @@ message:
 if (!order.riderId || String(order.riderId)!==req.riderId) return res.status(403).json({message:'Unauthorized rider'});
 if (order.status==='out_for_delivery') return res.json({message:'Delivery already started'});
 if(order.status!=='assigned_to_rider') return res.status(409).json({message:'Order is not assigned for delivery'});
-order.status =
-"out_for_delivery";
-
-order.customerNotifications.push({
-message:
-"Your order is now out for delivery."
-});
-
-await order.save();
+const started=await Order.updateOne({_id:order._id,riderId:req.riderId,status:"assigned_to_rider"},{$set:{status:"out_for_delivery"},$push:{customerNotifications:{message:"Your order is now out for delivery."}}});
+if(!started.modifiedCount)return res.status(409).json({message:"Order status changed. Refresh delivery."});
 
 res.json({
 message:
@@ -256,8 +251,15 @@ router.put(
         });
       }
 
-      if (order.payOnDelivery && order.status !== "out_for_delivery") return res.status(409).json({message:"Start delivery first."});
-      if (order.payOnDelivery && order.paymentStatus !== "confirmed") return res.status(409).json({message:"Vendor must confirm product payment before completing delivery."});
+      if (order.status !== "out_for_delivery") return res.status(409).json({message:"Start delivery first."});
+      if (order.paymentStatus !== "confirmed") return res.status(409).json({message:"Vendor must confirm product payment before completing delivery."});
+      const fee=Number(req.body.deliveryFeeAmount);
+      if(req.body.deliveryFeeCollected!==true || !Number.isFinite(fee) || Math.round(fee*100)!==Math.round(order.deliveryFee*100))return res.status(400).json({message:"Confirm receipt of the full delivery fee before completing."});
+      const now=new Date();
+      const record={deliveryFeeAmount:fee,deliveryFeeMethod:"cash",productPaidToVendor:true,recordedAt:now,riderId:String(req.riderId)};
+      const done=await Order.updateOne({_id:order._id,riderId:req.riderId,status:"out_for_delivery",paymentStatus:"confirmed"},{$set:{status:"delivered",deliveryFeeCollected:true,paymentCollection:record,deliveryPinVerified:true,deliveryPinVerifiedAt:now,deliveredAt:now,deliveryStarted:false},$push:{customerNotifications:{message:"Your order has been delivered successfully."}}});
+      if(!done.modifiedCount)return res.status(409).json({message:"The order status changed. Refresh and try again."});
+      /* The database update above is atomic; never save a stale order after failure. */
       order.deliveryPinVerified = true;
       order.deliveryPinVerifiedAt = new Date();
       order.deliveredAt = new Date();
@@ -268,7 +270,8 @@ router.put(
         message: "Your order has been delivered successfully."
       });
 
-      await order.save();
+      order.deliveryFeeCollected=true;
+      order.paymentCollection=record;
 
         const reviewUrl =
   `https://miezadelivery.com/review.html?orderId=${order._id}`;
@@ -383,8 +386,7 @@ try {
 }
 
 res.json({
-  message: "Delivery completed successfully",
-  order
+  message: "Delivery completed successfully"
 });
 
     } catch (err) {
@@ -407,16 +409,18 @@ res.json({
 
 router.get(
 "/my-orders/:riderId",
+riderAuthMiddleware,
 
 async (req, res) => {
 
 try {
 
+if(String(req.riderId)!==String(req.params.riderId))return res.status(403).json({message:"Unauthorized rider"});
 const orders =
 await Order.find({
   riderId:
-  req.params.riderId
-})
+  req.riderId
+}).select("-deliveryPin -checkoutId -customerEmail")
 .populate(
   "shopId",
   "shopName phone shopLocation latitude longitude"
@@ -500,7 +504,7 @@ message:
 
 }
 
-if (!["assigned_to_rider","out_for_delivery"].includes(order.status)) return res.status(409).json({message:"Delivery is not active"});
+if (!["assigned_to_rider","out_for_delivery","returning_to_vendor"].includes(order.status)) return res.status(409).json({message:"Delivery is not active"});
 order.riderLatitude =
 latitude;
 

@@ -56,7 +56,7 @@ async function loadMapboxToken() {
 let generation = 0;
 let busy = false;
 let mapReady;
-const terminal = d => ['delivered','cancelled'].includes(d.status);
+const terminal = d => ['delivered','cancelled','returned_to_vendor','delivery_failed'].includes(d.status);
 async function fetchJson(url) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
@@ -134,13 +134,13 @@ function renderTrackingResult(
       </h2>
 
       <p>Order ID: ${escapeHtml(orderId)}${data.createdAt?' · '+escapeHtml(new Date(data.createdAt).toLocaleString()):''}</p>
-      ${data.status==='cancelled'?'':`<ol class="track-steps">${stages.map(([key,label],i)=>`<li class="${i<=active?'done':''} ${i===active?'current':''}">${i<active?'✓ ':''}${label}</li>`).join('')}</ol>`}
+      ${['cancelled','returning_to_vendor','returned_to_vendor','delivery_failed'].includes(data.status)?'<p>Contact Mieza support for assistance with this order.</p>':`<ol class="track-steps">${stages.map(([key,label],i)=>`<li class="${i<=active?'done':''} ${i===active?'current':''}">${i<active?'✓ ':''}${label}</li>`).join('')}</ol>`}
       ${Array.isArray(data.items)?`<h3>Order summary</h3>${data.items.map(item=>`<div class="track-money"><span>${escapeHtml(item.quantity)} × ${escapeHtml(item.name)}</span><span>${money(item.price*item.quantity)}</span></div>`).join('')}`:''}
       ${data.subtotal!=null?`<div class="track-money"><span>Products</span><span>${money(data.subtotal)}</span></div>`:''}
       ${data.deliveryFee!=null?`<div class="track-money"><span>Delivery fee</span><span>${money(data.deliveryFee)}</span></div>`:''}
       ${data.total!=null?`<div class="track-money track-total"><span>Total payable</span><span>${money(data.total)}</span></div>`:''}
       <p><strong>Payment method:</strong> ${data.payOnDelivery?'Pay on Delivery':'Pay Now'}</p>
-      ${data.payOnDelivery ? `<p><strong>Pay on delivery:</strong> ${data.paymentStatus === 'confirmed' ? 'Vendor payment confirmed.' : `Pay GH₵${Number(data.subtotal).toFixed(2)} to the vendor when the rider arrives. ${escapeHtml(data.vendorPayment?.network || '')} ${escapeHtml(data.vendorPayment?.number || '')} (${escapeHtml(data.vendorPayment?.name || '')}). Wait for vendor confirmation.`}</p>` : ''}
+      ${data.payOnDelivery && !['cancelled','returning_to_vendor','returned_to_vendor','delivery_failed'].includes(data.status) ? `<p><strong>Pay on delivery:</strong> ${data.paymentStatus === 'confirmed' ? 'Vendor payment confirmed.' : `Pay GH₵${Number(data.subtotal).toFixed(2)} to the vendor when the rider arrives. ${escapeHtml(data.vendorPayment?.network || '')} ${escapeHtml(data.vendorPayment?.number || '')} (${escapeHtml(data.vendorPayment?.name || '')}). Wait for vendor confirmation.`}</p>` : ''}
       <h3>
         Notifications
       </h3>
@@ -240,7 +240,7 @@ async function updateLiveTracking(
     const data = await fetchJson(`${API_URL}/orders/tracking/live/${encodeURIComponent(orderId)}`);
     if(run!==generation)return;
 
-    if (terminal(data)) return;
+    if (terminal(data)||data.status==='returning_to_vendor'){document.querySelector('.track-map-card').hidden=true;return;}
     if(data.riderLatitude == null || data.riderLongitude == null) return;
     const riderLat =
       Number(

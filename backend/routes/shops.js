@@ -1,3 +1,4 @@
+const {foodCategory}=require("../utils/checkoutPolicy");
 const express = require("express");
 const router = express.Router();
 const Shop = require("../models/Shop");
@@ -246,6 +247,8 @@ router.post(
 
       const product = {
         customPriceEnabled: req.body.customPriceEnabled === "true",
+        nonReturnable: foodCategory(category) || req.body.nonReturnable !== "false",
+        payOnDeliveryEnabled: !foodCategory(category) && req.body.nonReturnable === "false" && req.body.payOnDeliveryEnabled === "true",
         name,
         price,
         description,
@@ -404,7 +407,7 @@ if (subcategory !== undefined) {
 }
 
       if (req.is("multipart/form-data")) {
-        for (const key of ["customPriceEnabled","inStock"]) {
+        for (const key of ["customPriceEnabled","inStock","nonReturnable","payOnDeliveryEnabled"]) {
           if (req.body[key] === "true" || req.body[key] === "false") req.body[key] = req.body[key] === "true";
         }
       }
@@ -424,6 +427,9 @@ if (subcategory !== undefined) {
         if (typeof req.body.inStock !== "boolean") return res.status(400).json({message:"Invalid stock status"});
         product.inStock = req.body.inStock;
       }
+      for(const key of ["nonReturnable","payOnDeliveryEnabled"]){if(req.body[key]!==undefined){if(typeof req.body[key]!=="boolean")return res.status(400).json({message:"Invalid payment eligibility"});product[key]=req.body[key];}}
+      if(foodCategory(product.category))product.nonReturnable=true;
+      if(product.nonReturnable!==false)product.payOnDeliveryEnabled=false;
       await shop.save();
 
       res.json(product);

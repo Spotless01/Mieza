@@ -8,6 +8,7 @@ const orderItemSchema = new mongoose.Schema({
 
   price: Number,
   customPrice: { type: Boolean, default: false },
+  nonReturnable: Boolean,
 
   image: String,
 
@@ -23,6 +24,15 @@ const orderSchema = new mongoose.Schema({
   currency: { type: String, default: "GHS", enum: ["GHS"], immutable: true },
 
 
+  checkoutId: {type:String, select:false},
+  customerPhoneVerifiedAt: Date,
+  customerTermsVersion: String,
+  customerTermsAcceptedAt: Date,
+  customerOrderConfirmedAt: Date,
+  podTermsAcceptedAt: Date,
+  paymentCollection: {deliveryFeeAmount:Number, deliveryFeeMethod:String, productPaidToVendor:Boolean, recordedAt:Date, riderId:String},
+  failedDelivery: {reason:String, note:String, contactAttempts:Number, waitedMinutes:Number, reportedAt:Date, returnArrivedAt:Date, returnedAt:Date, disposition:String},
+  failureReview: {decision:String, note:String, reviewedBy:String, reviewedAt:Date, restricted:Boolean, restrictionLiftedAt:Date, restrictionLiftedBy:String},
   customerName: {
     type: String,
     required: true
@@ -290,7 +300,10 @@ deliveryFeeCollected: {
 
   "delivered",
 
-  "cancelled"
+  "cancelled",
+  "returning_to_vendor",
+  "returned_to_vendor",
+  "delivery_failed"
 
 ],
     default: "pending"
@@ -307,6 +320,9 @@ deliveryFeeCollected: {
   ]
 
 }, { timestamps: true });
+
+orderSchema.index({checkoutId:1,shopId:1},{unique:true,partialFilterExpression:{checkoutId:{$type:"string"}}});
+orderSchema.index({customerPhone:1,"failureReview.restricted":1});
 
 module.exports =
   mongoose.model("Order", orderSchema);

@@ -6,6 +6,8 @@ const productSchema =
   new mongoose.Schema(
     {
       customPriceEnabled: { type: Boolean, default: false },
+      nonReturnable: {type:Boolean,default:true},
+      payOnDeliveryEnabled: {type:Boolean,default:false},
       inStock: { type: Boolean, default: true },
       name: {
         type: String,

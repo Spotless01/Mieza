@@ -6,6 +6,7 @@ const API_URL =
   "https://mieza.onrender.com/api";
 
 window.shopDeliveryFees = {};
+window.shopDeliveryQuoteTokens = {};
 window.shopDeliveryCommissions = {};
 window.shopRiderEarnings = {};
 window.shopPaymentDetails = {};
@@ -29,15 +30,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!form) return;
   const timing = document.getElementById('paymentTiming');
-  let podEnabled = false;
+  let podEnabled = false, verificationToken="", verifiedPhone="", restricted=false, verificationExpiry=0;
+  const eligibility=new Map(), phoneInput=document.getElementById("checkoutPhone"), verificationMessage=document.getElementById("verificationMessage");
+  const phoneValid=()=>!!verificationToken&&verifiedPhone===phoneInput.value.trim()&&Date.now()<verificationExpiry;
+  function clearVerification(){verificationToken="";verifiedPhone="";restricted=false;verificationExpiry=0;verificationMessage.textContent="Verify this phone number before checkout.";syncPaymentTiming();}
+  phoneInput.addEventListener("input",clearVerification);
+  async function verifyRequest(path,body,button){
+    button.disabled=true;verificationMessage.textContent="Please wait…";
+    try{const r=await fetch(API_URL+"/checkout-verification/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.message);return d;}catch(e){verificationMessage.textContent=e.message||"Verification failed. Try again.";}finally{button.disabled=false;}
+  }
+  document.getElementById("sendCheckoutCode").onclick=async function(){clearVerification();const d=await verifyRequest("send-code",{phone:phoneInput.value},this);if(d)verificationMessage.textContent=d.message;};
+  document.getElementById("verifyCheckoutCode").onclick=async function(){const phone=phoneInput.value.trim();const d=await verifyRequest("verify-code",{phone,code:document.getElementById("checkoutCode").value},this);if(!d||phone!==phoneInput.value.trim())return;verificationToken=d.token;verifiedPhone=phone;restricted=d.restricted;verificationExpiry=Date.now()+d.expiresIn*1000;verificationMessage.textContent="Phone verified."+(restricted?" Pay on Delivery is restricted. You can still pay now.":"");syncPaymentTiming();};
+  form.addEventListener("input",event=>{if(!["customerTerms","podConsent","confirmOrder"].includes(event.target.id))document.getElementById("confirmOrder").checked=false;});
+
   function syncPaymentTiming() {
     const cart = getCheckoutCart();
-    const eligible = podEnabled && cart.length && cart.every(item => window.shopPaymentDetails[item.shopId]?.paymentMethod === 'vendor_direct_momo');
+    const productEligible=cart.length&&cart.every(item=>eligibility.get(item.shopId+":"+(item.id||item._id))===true);
+    const momoEligible=cart.length&&cart.every(item=>window.shopPaymentDetails[item.shopId]?.paymentMethod==='vendor_direct_momo');
+    const eligible=podEnabled&&productEligible&&momoEligible&&!restricted&&phoneValid();
+    document.getElementById("podAvailability").textContent=!podEnabled?"Pay on Delivery is currently unavailable.":restricted?"Pay on Delivery is restricted for this phone. Contact Mieza support.":!phoneValid()?"Verify your phone to check Pay on Delivery availability.":!productEligible?"One or more products require advance payment.":!momoEligible?"Pay on Delivery is only available with eligible MoMo vendors.":"Pay on Delivery is available for this cart.";
     timing.options[1].disabled = !eligible;
     if (!eligible) timing.value = 'now';
     const pod = timing.value === 'delivery';
-    form.querySelector('.payment-confirmation-check').style.display = pod ? 'none' : ''; 
-    form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = !pod; input.disabled = pod;});
+    document.getElementById("podConsentRow").hidden=!pod;
+    document.getElementById("podConsent").required=pod;
+    if(!pod)document.getElementById("podConsent").checked=false;
+    form.querySelector('.vendor-payment-section').style.display=phoneValid()?'':'none';
+
+    form.querySelector('.payment-confirmation-check').style.display = pod || !phoneValid() ? 'none' : ''; 
+    form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = !pod && phoneValid(); input.disabled = pod || !phoneValid();});
     form.querySelectorAll('.vendor-payment-amount').forEach(el=>{if(el.firstChild)el.firstChild.textContent = pod ? 'Pay vendor on delivery: ' : 'Pay vendor now: ';});
     btn.textContent = pod ? 'Place Order — Pay on Delivery' : 'Place order';
   }
@@ -195,6 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
       )];
 
     window.shopDeliveryFees = {};
+window.shopDeliveryQuoteTokens = {};
     window.shopDeliveryCommissions = {};
     window.shopRiderEarnings = {};
 
@@ -233,6 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
+      window.shopDeliveryQuoteTokens[shopId]=data.quoteToken;
       window.shopDeliveryFees[shopId] =
         Number(data.deliveryFee || 0);
 
@@ -280,6 +303,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "<p>Loading vendor payment details...</p>";
 
   window.shopPaymentDetails = {};
+  eligibility.clear();
   syncPaymentTiming();
 
   try {
@@ -319,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const check = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(item.id || item._id)}?shopId=${encodeURIComponent(shopId)}`, {cache:"no-store"});
         if (!check.ok) throw new Error("A product is unavailable. Please update your cart.");
         const current = await check.json();
+        eligibility.set(item.shopId+":"+(item.id||item._id),current.product.payOnDeliveryEnabled===true&&current.product.nonReturnable===false&&!/food|beverage|restaurant|prepared meal|catering/i.test(current.product.category||""));
         const base = Number(current.product.price);
         const amount = Number(item.price);
         if (!Number.isFinite(amount) || amount > 1000000 || Math.abs(amount*100-Math.round(amount*100)) > 1e-6 || (item.customPrice ? !current.product.customPriceEnabled || amount < base : amount !== base)) throw new Error("Product pricing changed. Remove the item and add it again before paying.");
@@ -435,8 +460,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <strong>Use this reference:</strong>
             ${escapeHtml(paymentReference)}
           </p>
-
-          
+          <label for="transaction-${shopId}">Mobile Money transaction ID</label>
+          <input type="text" id="transaction-${shopId}" class="vendor-transaction-input" data-shop-id="${shopId}" placeholder="Enter MoMo transaction ID" autocomplete="off" required>
         `;
 
       }
@@ -500,7 +525,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if(window.deliveryQuoteKey !== JSON.stringify(cart) || !cart.every(item => Number.isFinite(window.shopDeliveryFees[item.shopId]))) { alert("Set your delivery location again to calculate the delivery fee."); return; }
+    if(!phoneValid()){alert("Verify your phone using the SMS code first.");return;}
+    if(!document.getElementById("customerTerms").checked||!document.getElementById("confirmOrder").checked){alert("Accept the customer terms and confirm your order.");return;}
     const pod = document.getElementById("paymentTiming")?.value === "delivery";
+    if(pod&&(restricted||!document.getElementById("podConsent").checked||cart.some(item=>eligibility.get(item.shopId+":"+(item.id||item._id))!==true))){alert("This cart is not eligible for Pay on Delivery or you have not accepted its terms.");return;}
     if (pod && !podEnabled) {alert("Pay on delivery is unavailable.");return;}
     if (pod && cart.some(item => window.shopPaymentDetails?.[item.shopId]?.paymentMethod !== "vendor_direct_momo")) {alert("Pay on delivery requires MoMo for every vendor.");return;}
     if (
@@ -536,6 +564,8 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.textContent =
       "Submitting order...";
 
+    const submittedShops=[];
+    const createdOrderIds=[];
     try {
 
       const formData =
@@ -552,7 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
         groupedByShop[item.shopId].push(item);
       });
 
-      const createdOrderIds = [];
+
 
       for (
         const [shopId, items]
@@ -625,10 +655,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 deliveryFee:
                   shopDeliveryFee,
+                deliveryQuoteToken:window.shopDeliveryQuoteTokens[shopId],
 
                 totalAmount:
                   shopSubtotal + shopDeliveryFee,
 
+                verificationToken,termsVersion:"2026-12-18",customerTermsAccepted:true,orderConfirmed:true,podTermsAccepted:pod&&document.getElementById("podConsent").checked,
                 payOnDelivery: pod,
                 paymentMethod,
 
@@ -684,9 +716,8 @@ document.addEventListener("DOMContentLoaded", () => {
           );
         }
 
-        createdOrderIds.push(
-          orderData._id
-        );
+        createdOrderIds.push(orderData._id);
+        submittedShops.push(shopId);
       }
 
       localStorage.removeItem("miezaCart");
@@ -734,10 +765,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       console.log(err);
 
-      alert(
-        err.message ||
-        "Failed to submit your order."
-      );
+      if(submittedShops.length){
+        localStorage.setItem("miezaCart",JSON.stringify(cart.filter(item=>!submittedShops.includes(item.shopId))));
+        localStorage.setItem("lastOrderIds",JSON.stringify(createdOrderIds));localStorage.setItem("lastOrderId",createdOrderIds.at(-1));window.deliveryQuoteKey=null;renderCartItems();updateAllCartCounts();section.classList.add("hidden");
+        alert("Some orders were submitted: "+createdOrderIds.join(", ")+". Only unsubmitted items remain in your cart. "+err.message);
+      }else alert(err.message||"Failed to submit your order.");
 
     } finally {
 

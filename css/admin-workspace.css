@@ -98,3 +98,5 @@ body.admin-body,body.admin-workspace-page{background:#f5f8f6!important;color:#15
 .admin-workspace-page .commission-card .commission-actions { align-items:stretch; }
 .admin-workspace-page .commission-card .commission-actions button { flex:1 1 180px; }
 @media(max-width:640px){.admin-workspace-page{padding:12px 0 28px!important}.admin-workspace-page .commission-card .commission-actions button{flex-basis:100%}}
+
+.incident-review{display:grid;gap:10px;margin:16px 0}.incident-review label{display:grid;gap:5px}.incident-review textarea,.incident-review select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #dce8e1;border-radius:8px;color:#152b24;background:white}.incident-review textarea{min-height:85px}

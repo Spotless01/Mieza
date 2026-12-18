@@ -126,7 +126,7 @@ async function loadOrders() {
 
     const res =
       await fetch(
-        "https://mieza.onrender.com/api/rider-orders/available"
+        "https://mieza.onrender.com/api/rider-orders/available",{headers:{Authorization:"Bearer "+token}}
       );
 
     const orders =
@@ -191,12 +191,7 @@ ${order.distanceKm || 0} km
 ₵${formatRiderMoney(order.riderEarnings || 0)}
 </p>
 
-<p>
-<strong>Customer Phone:</strong>
-<a href="tel:${order.customerPhone}">
-${order.customerPhone}
-</a>
-</p>
+<p>Customer phone is available after accepting the delivery.</p>
 
 <p>
 <strong>Vendor:</strong>
@@ -300,7 +295,7 @@ document
 
     const res =
       await fetch(
-        `https://mieza.onrender.com/api/rider-orders/my-orders/${rider._id}`
+        `https://mieza.onrender.com/api/rider-orders/my-orders/${rider._id}`,{headers:{Authorization:"Bearer "+token}}
       );
 
     const orders =
@@ -340,7 +335,8 @@ ${order.customerName}
 
 <p>
 <strong>Status:</strong>
-${order.status}
+${order.status.replaceAll("_"," ")}
+${order.paymentCollection?.recordedAt?`<p>Delivery fee recorded: GH₵${formatRiderMoney(order.paymentCollection.deliveryFeeAmount)}</p>`:""}
 </p>
 ${order.payOnDelivery ? `<p><strong>Pay on delivery:</strong> Customer pays GH₵${formatRiderMoney(order.subtotal)} directly to vendor by MoMo. ${order.paymentStatus === "confirmed" ? "Payment confirmed." : "Wait for vendor confirmation before completing delivery."}</p>` : ""}
 
@@ -396,9 +392,9 @@ ${
 }
 
 ${
-  order.status === "out_for_delivery"
+  ["out_for_delivery","returning_to_vendor"].includes(order.status)
     ? `
-      <button onclick="startDelivery('${order._id}')">Continue delivery</button>
+      <button onclick="startDelivery('${order._id}')">${order.status==="returning_to_vendor"?"Open return journey":"Continue delivery"}</button>
     `
     : ""
 }
@@ -539,7 +535,7 @@ function logout() {
 // ==============================
 
 let riderTab = new URLSearchParams(location.search).get("tab") === "active" ? "active" : "available";
-function applyRiderTab(){document.getElementById("availablePanel").hidden=riderTab!=="available";document.getElementById("activePanel").hidden=!["active","history"].includes(riderTab);document.querySelector(".rider-earnings-grid").hidden=riderTab!=="earnings";document.querySelector(".rider-grid").hidden=riderTab==="earnings";document.querySelectorAll("[data-delivery-status]").forEach(el=>el.hidden=riderTab==="history"?el.dataset.deliveryStatus!=="delivered":el.dataset.deliveryStatus==="delivered");document.querySelectorAll("[data-ride-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rideTab===riderTab)));}
+function applyRiderTab(){document.getElementById("availablePanel").hidden=riderTab!=="available";document.getElementById("activePanel").hidden=!["active","history"].includes(riderTab);document.querySelector(".rider-earnings-grid").hidden=riderTab!=="earnings";document.querySelector(".rider-grid").hidden=riderTab==="earnings";document.querySelectorAll("[data-delivery-status]").forEach(el=>el.hidden=riderTab==="history"?!["delivered","cancelled","returned_to_vendor","delivery_failed"].includes(el.dataset.deliveryStatus):["delivered","cancelled","returned_to_vendor","delivery_failed"].includes(el.dataset.deliveryStatus));document.querySelectorAll("[data-ride-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rideTab===riderTab)));}
 document.querySelectorAll("[data-ride-tab]").forEach(el=>el.onclick=()=>{riderTab=el.dataset.rideTab;applyRiderTab()});applyRiderTab();
 loadRiderEarnings();
 

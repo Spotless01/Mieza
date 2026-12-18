@@ -45,4 +45,4 @@ async function tick(){if(running)return;running=true;try{
  }
  }catch(e){console.error('Order alert error:',e.message);}}
  }finally{running=false;}}
-module.exports={tick};
+module.exports={tick,notifyAdmins};

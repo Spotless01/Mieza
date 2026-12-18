@@ -27,6 +27,7 @@ module.exports = (req, res, next) => {
     );
 
     // ✅ VERY IMPORTANT
+    if(!decoded.shopId)return res.status(403).json({message:"Vendor account required"});
     req.shopId = decoded.shopId;
 
     next();

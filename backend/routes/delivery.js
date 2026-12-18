@@ -58,6 +58,7 @@ router.post("/calculate", async (req, res) => {
 
     }
 
+    if(!Number.isFinite(Number(customerLatitude))||!Number.isFinite(Number(customerLongitude))||Math.abs(Number(customerLatitude))>90||Math.abs(Number(customerLongitude))>180)return res.status(400).json({message:"Invalid delivery coordinates"});
     const distanceKm =
       calculateDistance(
 
