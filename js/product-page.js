@@ -71,9 +71,36 @@ async function loadProduct() {
     if (payload?.data && !payload.product) payload = payload.data;
     if (!payload?.shop || !payload?.product) throw new Error("Product response did not include product and shop");
     renderProduct(payload.shop, payload.product, payload.shopProducts || []);
+    loadDeliveryEstimate();
   } catch (err) {
     console.error("Product loading error:", err);
     container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue. Please return to the marketplace and try again.</p><a href="index.html#shops-section">Continue shopping</a></div>`;
+  }
+}
+
+// Delivery estimates are fetched separately so product loading is never held up.
+async function loadDeliveryEstimate() {
+  const label = document.getElementById("productDeliveryEstimate");
+  if (!label) return;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`${API_URL}/config/delivery-estimate`, {
+      cache: "no-store", signal: controller.signal
+    });
+    if (!response.ok) throw new Error("Delivery estimate unavailable");
+    const { minMinutes, maxMinutes } = await response.json();
+    if (!Number.isInteger(minMinutes) || !Number.isInteger(maxMinutes) ||
+        minMinutes < 1 || maxMinutes > 1440 || minMinutes > maxMinutes) {
+      throw new Error("Invalid delivery estimate");
+    }
+    const range = minMinutes === maxMinutes ? String(minMinutes) : `${minMinutes}–${maxMinutes}`;
+    label.textContent = `Est. delivery: ${range} min`;
+  } catch (err) {
+    // Never display an outdated hard-coded time when the current estimate is unknown.
+    label.textContent = "Delivery time varies";
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -299,8 +326,8 @@ function renderProduct(
         ₵${Number(product.price || 0).toFixed(2)}
       </span>
 
-      <span class="delivery-time">
-        🚴 10–20 mins
+      <span class="delivery-time" id="productDeliveryEstimate" role="status" aria-live="polite" title="Actual delivery time depends on distance, preparation and rider availability.">
+        Estimated delivery: checking…
       </span>
 
     </div>

@@ -25,6 +25,7 @@ const Settlement =
 require("../models/Settlement");
 
 const Settings = require("../models/Settings");
+const { validateDeliveryEstimate } = require("../utils/deliveryEstimate");
 const { getPaystackCredentials } = require("../config/paystackCredentials");
 
 
@@ -1662,6 +1663,17 @@ router.put(
         settings =
           await Settings.create({});
 
+      }
+
+      const hasEstimateChange = req.body.deliveryEstimateMinMinutes !== undefined || req.body.deliveryEstimateMaxMinutes !== undefined;
+      if (hasEstimateChange) {
+        const min = req.body.deliveryEstimateMinMinutes === undefined ? (settings.deliveryEstimateMinMinutes ?? 10) : req.body.deliveryEstimateMinMinutes;
+        const max = req.body.deliveryEstimateMaxMinutes === undefined ? (settings.deliveryEstimateMaxMinutes ?? 20) : req.body.deliveryEstimateMaxMinutes;
+        if (!validateDeliveryEstimate(min, max)) {
+          return res.status(400).json({ message: "Delivery estimate must contain whole minutes from 1 to 1440, with the minimum no greater than the maximum." });
+        }
+        settings.deliveryEstimateMinMinutes = min;
+        settings.deliveryEstimateMaxMinutes = max;
       }
 
       const commissionInputs = [

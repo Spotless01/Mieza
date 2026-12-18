@@ -466,6 +466,22 @@ grid-template-columns:1fr;
   </div>
 
   <div class="settings-section">
+    <h2 class="section-title">Customer Delivery Estimate</h2>
+    <p style="margin:0 0 16px;color:#53665f;font-size:.9rem;">Set the estimated delivery time displayed on every product page. This is an estimate, not a guaranteed delivery time.</p>
+    <div class="settings-grid">
+      <div class="input-group">
+        <label for="deliveryEstimateMinMinutes">Minimum delivery time (minutes)</label>
+        <input id="deliveryEstimateMinMinutes" type="number" min="1" max="1440" step="1" required>
+      </div>
+      <div class="input-group">
+        <label for="deliveryEstimateMaxMinutes">Maximum delivery time (minutes)</label>
+        <input id="deliveryEstimateMaxMinutes" type="number" min="1" max="1440" step="1" required>
+      </div>
+    </div>
+    <p id="deliveryEstimatePreview" role="status" aria-live="polite" style="margin:14px 0 0;color:#064e3b;font-weight:650;"></p>
+  </div>
+
+  <div class="settings-section">
     <h2 class="section-title">Registration Controls</h2>
 
     <div class="settings-grid">
@@ -725,7 +741,7 @@ grid-template-columns:1fr;
 </div>
 
 <script src="js/admin-access.js"></script>
-<script src="js/admin-settings.js"></script>
+<script src="js/admin-settings.js?v=20261218-delivery-estimate"></script>
 <script src="js/admin-settings-layout.js?v=20261218" defer></script>
 
 </body>

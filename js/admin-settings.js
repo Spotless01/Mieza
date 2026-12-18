@@ -135,6 +135,10 @@ async function loadSettings() {
     ).value =
       settings.perKmRate ?? 2;
 
+    document.getElementById("deliveryEstimateMinMinutes").value = settings.deliveryEstimateMinMinutes ?? 10;
+    document.getElementById("deliveryEstimateMaxMinutes").value = settings.deliveryEstimateMaxMinutes ?? 20;
+    updateDeliveryEstimatePreview();
+
     document.getElementById(
       "shopRegistrationPaymentRequired"
     ).value =
@@ -251,6 +255,17 @@ await loadPaystackReadiness();
 // ===================================
 
 async function saveSettings() {
+  const minField = document.getElementById("deliveryEstimateMinMinutes");
+  const maxField = document.getElementById("deliveryEstimateMaxMinutes");
+  const estimate = readDeliveryEstimate();
+  if (!estimate) {
+    const section = minField.closest("details");
+    if (section) section.open = true;
+    updateDeliveryEstimatePreview();
+    alert("Enter a valid delivery range: whole minutes between 1 and 1440, with the minimum no greater than the maximum.");
+    (minField.validity.valid ? maxField : minField).focus();
+    return;
+  }
 
   try {
 
@@ -363,6 +378,9 @@ async function saveSettings() {
                   "perKmRate"
                 ).value
               ),
+
+            deliveryEstimateMinMinutes: estimate.min,
+            deliveryEstimateMaxMinutes: estimate.max,
 
             shopRegistrationPaymentRequired:
               document.getElementById(
@@ -1131,3 +1149,20 @@ async function loadPartnerTermsDraft(){
  if(!confirm("Replace the text in this editor with the proposed partner terms? Nothing is published until you save settings."))return;
  try{const r=await fetch("partner-terms-draft.txt",{cache:"no-store"});if(!r.ok)throw Error("Unable to load proposed terms");document.getElementById("termsAndConditions").value=await r.text();}catch(e){alert(e.message);}
 }
+
+function readDeliveryEstimate() {
+  const min = document.getElementById("deliveryEstimateMinMinutes").valueAsNumber;
+  const max = document.getElementById("deliveryEstimateMaxMinutes").valueAsNumber;
+  return Number.isInteger(min) && Number.isInteger(max) && min >= 1 && max <= 1440 && min <= max
+    ? { min, max } : null;
+}
+function updateDeliveryEstimatePreview() {
+  const preview = document.getElementById("deliveryEstimatePreview");
+  const estimate = readDeliveryEstimate();
+  preview.textContent = estimate
+    ? "Customer preview: Est. delivery: " + (estimate.min === estimate.max ? estimate.min : estimate.min + "–" + estimate.max) + " min"
+    : "Check the range: minimum 1, maximum 1440 minutes, minimum ≤ maximum.";
+}
+["deliveryEstimateMinMinutes", "deliveryEstimateMaxMinutes"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateDeliveryEstimatePreview);
+});

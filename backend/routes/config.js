@@ -14,6 +14,25 @@ router.get("/mapbox", (req, res) => {
 const Settings =
 require("../models/Settings");
 
+const { validateDeliveryEstimate } = require("../utils/deliveryEstimate");
+
+// Public, non-cached estimate only; no other admin settings are exposed here.
+router.get("/delivery-estimate", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const settings = await Settings.findOne().select("deliveryEstimateMinMinutes deliveryEstimateMaxMinutes");
+    const minMinutes = settings?.deliveryEstimateMinMinutes ?? 10;
+    const maxMinutes = settings?.deliveryEstimateMaxMinutes ?? 20;
+    if (!validateDeliveryEstimate(minMinutes, maxMinutes)) {
+      return res.status(503).json({ message: "Delivery estimate is not currently available." });
+    }
+    return res.json({ minMinutes, maxMinutes });
+  } catch (err) {
+    console.error("Delivery estimate lookup failed:", err.message);
+    return res.status(503).json({ message: "Delivery estimate is not currently available." });
+  }
+});
+
 router.get("/settings", async (req, res) => {
 
   try {

@@ -83,6 +83,27 @@ perKmRate: {
   default: 2
 },
 
+deliveryEstimateMinMinutes: {
+  type: Number,
+  default: 10,
+  min: 1,
+  max: 1440,
+  validate: Number.isInteger
+},
+
+deliveryEstimateMaxMinutes: {
+  type: Number,
+  default: 20,
+  min: 1,
+  max: 1440,
+  validate: {
+    validator(value) {
+      return Number.isInteger(value) && value >= this.deliveryEstimateMinMinutes;
+    },
+    message: "Maximum delivery time must be a whole number at least as large as the minimum."
+  }
+},
+
 shopRegistrationPaymentRequired: {
   type: Boolean,
   default: true
