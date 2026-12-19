@@ -1,4 +1,5 @@
 ﻿require("dotenv").config();
+require("./services/mediaStorage").validateProvider();
 
 const express = require("express");
 const cors = require("cors");

@@ -1,85 +1,41 @@
 const multer = require("multer");
-const cloudinary = require("../config/cloudinary");
+const { saveImage, removeImage, INPUT_TYPES } = require("../services/mediaStorage");
 
+// Preserve req.file.path, filename and size throughout existing controllers.
+// Buffer is bounded by Multer's limit; a truncated file is never uploaded.
 const storage = {
   _handleFile(req, file, cb) {
-    let completed = false;
-
+    const chunks = [];
+    let done = false, limited = false;
     const finish = (error, result) => {
-      if (completed) return;
-      completed = true;
+      if (done) return;
+      done = true;
       cb(error, result);
     };
-
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: "mieza-products",
-        resource_type: "image",
-        allowed_formats: ["jpg", "jpeg", "png", "webp"],
-      },
-      (error, result) => {
-        if (error) {
-          return finish(error);
-        }
-
-        if (!result) {
-          return finish(new Error("Image upload failed."));
-        }
-
-        finish(null, {
-          path: result.secure_url,
-          filename: result.public_id,
-          size: result.bytes,
-        });
-      }
-    );
-
-    stream.on("error", finish);
-
-    file.stream.on("error", (error) => {
-      stream.destroy();
-      finish(error);
+    file.stream.on("limit", () => { limited = true; });
+    file.stream.on("data", chunk => { if (!limited) chunks.push(chunk); });
+    file.stream.on("error", finish);
+    file.stream.on("end", async () => {
+      if (done) return;
+      if (limited || file.stream.truncated) return finish(new multer.MulterError("LIMIT_FILE_SIZE", file.fieldname));
+      try {
+        // Rider registration accepts only ordinary profile and vehicle photos.
+        const folder = file.fieldname === "profilePhoto" ? "mieza/riders/profile" :
+          file.fieldname === "vehiclePhotos" ? "mieza/riders/vehicles" : "mieza-products";
+        finish(null, await saveImage(Buffer.concat(chunks), folder, file.mimetype));
+      } catch (error) { finish(error); }
     });
-
-    file.stream.pipe(stream);
   },
-
   _removeFile(req, file, cb) {
-    if (!file.filename) {
-      return cb(null);
-    }
-
-    cloudinary.uploader.destroy(
-      file.filename,
-      { resource_type: "image" },
-      (error) => cb(error || null)
-    );
+    removeImage(file).then(() => cb(null), cb);
   },
 };
 
-const allowedTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-const upload = multer({
+module.exports = multer({
   storage,
-
-  limits: {
-    fileSize: 10 * 1024 * 1024,
-    files: 10,
-  },
-
+  limits: { fileSize: 10 * 1024 * 1024, files: 10 },
   fileFilter(req, file, cb) {
-    if (!allowedTypes.has(file.mimetype)) {
-      return cb(
-        new Error("Only JPG, JPEG, PNG and WEBP images are allowed.")
-      );
-    }
-
+    if (!INPUT_TYPES.has(file.mimetype)) return cb(new Error("Only JPG, JPEG, PNG and WEBP images are allowed."));
     cb(null, true);
   },
 });
-
-module.exports = upload;
