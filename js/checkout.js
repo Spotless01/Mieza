@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("sendCheckoutCode").onclick=async function(){clearVerification();const d=await verifyRequest("send-code",{phone:phoneInput.value},this);if(d)verificationMessage.textContent=d.message;};
   document.getElementById("verifyCheckoutCode").onclick=async function(){const phone=phoneInput.value.trim();const d=await verifyRequest("verify-code",{phone,code:document.getElementById("checkoutCode").value},this);if(!d||phone!==phoneInput.value.trim())return;verificationToken=d.token;verifiedPhone=phone;restricted=d.restricted;verificationExpiry=Date.now()+d.expiresIn*1000;verificationMessage.textContent="Phone verified."+(restricted?" Pay on Delivery is restricted. You can still pay now.":"");syncPaymentTiming();};
-  form.addEventListener("input",event=>{if(!["customerTerms","podConsent","confirmOrder"].includes(event.target.id))document.getElementById("confirmOrder").checked=false;});
+  form.addEventListener("input",event=>{if(!["customerTerms","podConsent","confirmOrder","marketingSmsConsent"].includes(event.target.id))document.getElementById("confirmOrder").checked=false;});
 
   function syncPaymentTiming() {
     const cart = getCheckoutCart();
@@ -602,6 +602,10 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.textContent =
       "Submitting order...";
 
+    const marketingOptIn = document.getElementById("marketingSmsConsent")?.checked === true;
+    const marketingPhone = phoneInput.value.trim();
+    const marketingToken = verificationToken;
+    let marketingResult = "";
     const submittedShops=[];
     const createdOrderIds=[];
     try {
@@ -756,6 +760,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
         createdOrderIds.push(orderData._id);
         submittedShops.push(shopId);
+        // Optional marketing preference is independent of order success.
+        if (marketingOptIn && submittedShops.length === 1) {
+          try {
+            const response = await fetch(API_URL + "/sms-preferences/preference", {
+              method: "POST", headers: {"Content-Type":"application/json"},
+              body: JSON.stringify({phone:marketingPhone,verificationToken:marketingToken,subscribe:true,consentVersion:"2026-12-23",source:"checkout"}),
+              signal: AbortSignal.timeout(8000)
+            });
+            const preference = await response.json();
+            if (!response.ok || preference.subscribed !== true) throw new Error("Preference not saved");
+            marketingResult = "Subscribed to Mieza promotional SMS.";
+          } catch {
+            marketingResult = "Your order is unaffected. Your optional SMS preference could not be saved. Use SMS preferences to subscribe.";
+          }
+        }
       }
 
       localStorage.removeItem("miezaCart");
@@ -794,6 +813,11 @@ document.addEventListener("DOMContentLoaded", () => {
         Pay the rider when your order arrives.
       `;
 
+      const marketingStatus = document.getElementById("smsConsentResult");
+      if (marketingStatus) {
+        marketingStatus.hidden = !marketingResult;
+        marketingStatus.textContent = marketingResult;
+      }
       document.getElementById("successReferences").textContent = createdOrderIds.join(", ");
       success.scrollIntoView({behavior:"smooth",block:"start"});
 

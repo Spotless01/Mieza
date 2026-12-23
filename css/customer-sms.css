@@ -1,0 +1,26 @@
+#broadcastHub[hidden],#broadcastHub [hidden]{display:none!important}
+#broadcastHub{padding:clamp(14px,3vw,24px);margin:16px 0;scroll-margin-top:80px}
+#broadcastHub .broadcast-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#broadcastHub h2,#broadcastHub h3{margin:0;color:#064e3b}
+#broadcastHub .broadcast-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#broadcastHub .broadcast-tabs button{flex:1 1 140px;padding:12px 10px;background:#e8f6ef!important;color:#064e3b!important;border:1px solid #c9e1d3;border-radius:8px}
+#broadcastHub .broadcast-tabs button[aria-pressed=true]{background:#086b4a!important;color:white!important}
+#broadcastHub #adminPushSection,#broadcastHub #vendorBroadcastSection{margin:0!important;padding:14px!important;box-shadow:none!important}
+#customerSmsPanel{display:grid;gap:16px;color:#152b24}
+#customerSmsPanel p{margin:4px 0;line-height:1.5}
+#customerSmsPanel .sms-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#customerSmsPanel label{display:grid;gap:5px;font-weight:600}
+#customerSmsPanel input,#customerSmsPanel textarea,#customerSmsPanel select{width:100%;padding:11px;border:1px solid #b9cec2;border-radius:8px;box-sizing:border-box;font:inherit;color:#152b24;background:#fff}
+#customerSmsPanel form{display:grid;gap:14px}
+#customerSmsPanel small,#customerSmsPanel .sms-muted{font-weight:400;color:#53665f}
+#customerSmsPanel .sms-notice{padding:12px;background:#e8f6ef;color:#064e3b;border-radius:8px}
+#customerSmsPanel .sms-preview,#customerSmsPanel .sms-history-item{padding:14px;border:1px solid #dce8e1;border-radius:10px;overflow-wrap:anywhere}
+#customerSmsPanel pre{font:inherit;white-space:pre-wrap;margin:10px 0;background:#f5f8f6;border-radius:8px;padding:12px;color:#152b24;overflow-wrap:anywhere}
+#customerSmsPanel .sms-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+#customerSmsPanel .sms-metrics div{background:#f5f8f6;padding:10px;border-radius:8px;font-size:.85rem;color:#53665f}
+#customerSmsPanel .sms-metrics strong{display:block;color:#086b4a;font-size:1.3rem}
+#customerSmsPanel .sms-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#customerSmsPanel button,#broadcastHub .broadcast-close{padding:10px 15px;border-radius:8px;border:0;cursor:pointer}
+#customerSmsPanel button:disabled{opacity:.55;cursor:not-allowed}
+#smsHistoryList{display:grid;gap:10px;max-height:470px;overflow-y:auto}
+#smsHistoryList:empty::before{content:"No SMS campaigns yet.";color:#53665f}

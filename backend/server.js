@@ -92,6 +92,8 @@ app.use("/api/shops", shopRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/checkout-verification", require("./routes/checkoutVerification").router);
+app.use("/api/sms-preferences", require("./routes/smsPreferences"));
+app.use("/api/admin/customer-sms", require("./routes/smsBroadcast"));
 app.use("/api/delivery-failures", require("./routes/deliveryFailures"));
 app.use("/api/orders", orderRoutes);
 app.use("/api/web-push", require("./routes/webPush"));
@@ -197,6 +199,8 @@ app.get("/", (req, res) => {
 const startServer = async () => {
 
   await connectDB();
+  const customerSmsBroadcast = require("./services/customerSmsBroadcast");
+  setInterval(() => customerSmsBroadcast.tick(), 10000);
   const orderAlerts = require("./services/orderAlertService");
   setInterval(()=>orderAlerts.tick().catch(console.error),60000);
 

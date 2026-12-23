@@ -118,6 +118,7 @@ content="width=device-width, initial-scale=1.0">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <style>.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/admin-workspace.css?v=20261217">
+<link rel="stylesheet" href="css/customer-sms.css?v=20261223">
 </head>
 
 <body class="admin-body">
@@ -130,8 +131,7 @@ content="width=device-width, initial-scale=1.0">
   </div>
 
   <div class="admin-actions">
-<button id="adminBroadcastToggle" class="owner-only" type="button">Customer Broadcast</button>
-<button id="vendorBroadcastToggle" class="owner-only" type="button">Vendor Broadcast</button>
+<button id="broadcastHubToggle" class="owner-only" type="button" aria-expanded="false" aria-controls="broadcastHub">Broadcast Centre</button>
 <button id="adminAlertToggle" type="button">Enable admin alerts</button>
     <button onclick="toggleAdminNotifications()">
       🔔 Notifications
@@ -189,6 +189,32 @@ content="width=device-width, initial-scale=1.0">
 <nav class="admin-workspace-nav" aria-label="Dashboard sections">
 <button type="button" data-admin-section="overview">Overview</button><button type="button" data-admin-section="orders">Orders</button><button type="button" data-admin-section="vendors">Vendors</button><button type="button" data-admin-section="riders">Delivery riders</button><button type="button" data-admin-section="drivers">Ride drivers</button><button type="button" data-admin-section="rides">Ride activity</button><button type="button" data-admin-section="services">Services</button>
 </nav><main class="admin-main">
+<section id="broadcastHub" class="admin-card owner-only" hidden>
+  <div class="broadcast-head"><h2>Broadcast Centre</h2><button type="button" id="broadcastClose" class="broadcast-close">Close</button></div>
+  <div class="broadcast-tabs" aria-label="Communication channels">
+    <button type="button" data-broadcast-tab="sms" aria-pressed="true">Customer SMS</button>
+    <button type="button" id="adminBroadcastToggle" data-broadcast-tab="push" aria-pressed="false">Customer push</button>
+    <button type="button" id="vendorBroadcastToggle" data-broadcast-tab="vendor" aria-pressed="false">Vendor broadcast</button>
+  </div>
+  <div id="customerSmsPanel">
+    <div><h3>Customer SMS broadcast</h3><p id="smsEnabledStatus" role="status">Checking sending status…</p></div>
+    <p class="sms-notice">Only customers with delivered orders and verified promotional SMS consent are eligible. Push subscription is not required. <a href="sms-preferences.html" target="_blank" rel="noopener">Customer SMS preferences</a></p>
+    <form>
+      <div class="sms-fields">
+        <label>Latest delivery address contains<input name="location" maxlength="80" placeholder="e.g. Obuasi (optional)"></label>
+        <label>Minimum completed orders<input name="minOrders" type="number" min="1" max="100" value="1" required></label>
+        <label>Last completed order<select name="lastOrderWithinDays"><option value="0">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
+      </div>
+      <label>Message<textarea name="message" rows="4" maxlength="450" required placeholder="Hi {{firstName}}, discover your favourite shops on https://miezadelivery.com"></textarea><small>Optional: use {{firstName}} to personalize. MIEZA and an unsubscribe link are added automatically.</small></label>
+      <div class="sms-actions"><button type="submit" id="smsPreviewBtn">Preview audience &amp; cost</button></div>
+    </form>
+    <div id="smsPreview" class="sms-preview" hidden><h3>Review broadcast</h3><div id="smsMetrics" class="sms-metrics"></div><pre id="smsExample"></pre><p class="sms-muted">Estimates include personalized text and the opt-out link. Preview expires after 10 minutes. SMS provider charges may vary.</p><button type="button" id="smsSendBtn" disabled>Confirm &amp; queue SMS</button></div>
+    <p id="smsStatus" role="status" aria-live="polite"></p>
+    <div class="broadcast-head"><h3>Broadcast history</h3><button type="button" id="smsRefreshHistory">Refresh</button></div>
+    <p class="sms-muted">Accepted means submitted to the SMS provider, not confirmed delivered. Unknown requests are never automatically retried.</p>
+    <div id="smsHistoryList"></div>
+  </div>
+</section>
 
   <div id="staffDashboardNotice" class="admin-card staff-dashboard-notice" hidden>
     <strong>Operational Staff Access</strong>
@@ -897,7 +923,8 @@ content="width=device-width, initial-scale=1.0">
 <script src="js/admin-services.js"></script>
 
 <script src="js/admin-push.js" defer></script>
-<script src="js/vendor-broadcast.js" defer></script>
+<script src="js/vendor-broadcast.js?v=20261223" defer></script>
+<script src="js/customer-sms-broadcast.js?v=20261223" defer></script>
 <script src="js/admin-alerts.js" defer></script>
 </body>
 </html>

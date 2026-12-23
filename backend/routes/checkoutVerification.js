@@ -28,7 +28,7 @@ router.post("/send-code", async (req,res) => {
       const changed=await Verification.updateOne({_id:existing._id,sentAt:existing.sentAt},{$set:values});
       if(!changed.modifiedCount) return res.status(429).json({message:"A code was just requested. Wait one minute."});
     }else await Verification.create(values);
-    await sms(phone,"Mieza checkout verification code: "+code+". Expires in 5 minutes. Never share this code with anyone.");
+    await sms(phone,"Mieza phone verification code: "+code+". Expires in 5 minutes. Never share this code with anyone.");
     return res.json({message:"Code sent. Check your SMS."});
   }catch(e){return res.status(e.code===11000?429:503).json({message:e.code===11000?"A code was just requested. Please wait.":"Unable to send verification SMS. Please try again shortly."});}
 });

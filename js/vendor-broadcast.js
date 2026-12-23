@@ -1,7 +1,7 @@
 (()=>{
  const toggle=document.getElementById('vendorBroadcastToggle');if(!toggle)return;
  const main=document.querySelector('.admin-main');if(!main)return;
- const panel=document.createElement('section');panel.className='admin-card';panel.hidden=true;panel.style.cssText='padding:24px;margin:20px 0;background:white;color:#152b24;border:1px solid #dce8e1;border-radius:14px';
+ const panel=document.createElement('section');panel.id='vendorBroadcastSection';panel.className='admin-card';panel.hidden=true;panel.style.cssText='padding:24px;margin:20px 0;background:white;color:#152b24;border:1px solid #dce8e1;border-radius:14px';
  panel.innerHTML=`<h2>Vendor Broadcast</h2><p>Send operational announcements to all approved, active vendors. No push subscription required.</p><form style="display:grid;gap:12px"><label>Title<input name="title" required maxlength="100" style="display:block;width:100%;box-sizing:border-box"></label><label>Message<textarea name="message" required maxlength="1000" rows="5" style="display:block;width:100%;box-sizing:border-box"></textarea></label><div><label><input type="checkbox" name="sms"> SMS (charges may apply)</label> <label><input type="checkbox" name="email" checked> Email</label></div><button type="submit">Send to vendors</button><p role="status" aria-live="polite"></p></form>`;
  main.prepend(panel);toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden){const customer=document.getElementById('adminPushSection');if(customer)customer.hidden=true;panel.scrollIntoView({behavior:'smooth'});}});
  document.getElementById('adminBroadcastToggle')?.addEventListener('click',()=>{panel.hidden=true;});

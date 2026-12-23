@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>SMS preferences | Mieza</title>
+<link rel="icon" href="favicon.png"><link rel="stylesheet" href="css/mieza-unified-theme.css">
+<style>
+body{margin:0;background:#f5f8f6;color:#152b24;font:16px/1.55 system-ui,sans-serif}header{background:#086b4a;color:#fff;padding:15px max(20px,calc((100% - 640px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center}header a{color:#fff!important}main{max-width:640px;margin:24px auto;padding:clamp(16px,4vw,28px);box-sizing:border-box}section{background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:clamp(16px,4vw,24px);margin-bottom:14px}h1,h2{color:#064e3b;line-height:1.3;margin:0 0 12px}h2{font-size:1.2rem}label{display:block;font-weight:600;margin:12px 0 5px}input[type=tel],input[type=text]{display:block;width:100%;padding:12px;box-sizing:border-box;border:1px solid #b9cec2;border-radius:8px;font:inherit}button{background:#086b4a;border:0;color:#fff;border-radius:8px;padding:12px 16px;font:inherit;font-weight:600;margin:10px 4px 0 0;cursor:pointer}button:disabled{opacity:.55}button.secondary{background:#e8f6ef;color:#064e3b}p{margin:10px 0}small{color:#53665f}.consent{display:flex;align-items:flex-start;gap:10px;font-weight:400}.consent input{width:20px;height:20px;flex:none;margin-top:3px}[hidden]{display:none!important}.status{color:#064e3b;min-height:1.4em}
+</style>
+</head>
+<body><header><strong>Mieza</strong><a href="index.html">Back to shopping</a></header>
+<main>
+<h1>SMS preferences</h1>
+<p>Choose whether Mieza sends you promotional SMS. Your order confirmations, delivery alerts and verification codes are separate.</p>
+<section id="quickUnsubscribe" hidden><h2>Stop promotional SMS</h2><p>Use this link to unsubscribe from offers and updates. You will still receive essential order messages.</p><button id="unsubscribeLink" type="button">Unsubscribe</button><p id="unsubscribeStatus" class="status" role="status"></p></section>
+<section id="managePhone"><h2>Manage by phone number</h2><p>Past customers can opt in without creating another order.</p>
+<label for="smsPhone">Phone number</label><input id="smsPhone" type="tel" autocomplete="tel" placeholder="024 000 0000">
+<button id="smsSendCode" type="button">Send verification code</button>
+<label for="smsCode">Six-digit code</label><input id="smsCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+<button id="smsVerify" type="button">Verify phone</button><p id="smsPhoneStatus" class="status" role="status"></p>
+<div id="smsChoices" hidden>
+<label class="consent"><input id="smsAgree" type="checkbox"><span>I agree to receive special offers, discounts and promotional SMS messages from Mieza at this verified phone number. I can unsubscribe at any time.</span></label>
+<button id="smsSubscribe" type="button">Subscribe to offers</button><button class="secondary" id="smsUnsubscribe" type="button">Unsubscribe from offers</button><p id="smsPreferenceStatus" role="status" class="status"></p>
+</div>
+</section>
+<small>For help, use <a href="index.html#contact">Mieza's official contact section</a>. See our <a href="customer-terms.html#sms-marketing">SMS marketing notice</a>.</small>
+</main><script src="js/sms-preferences.js?v=20261223" defer></script></body></html>

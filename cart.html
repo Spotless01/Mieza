@@ -107,6 +107,7 @@
     <div class="checkout-costs">
       <label class="mieza-consent"><input type="checkbox" id="customerTerms" required><span>I accept the <a href="customer-terms.html" target="_blank" rel="noopener">Customer Terms and Conditions</a>.</span></label>
       <label class="mieza-consent" id="podConsentRow" hidden><input type="checkbox" id="podConsent"><span>I agree to the <a href="customer-terms.html#pay-on-delivery" target="_blank" rel="noopener">Pay on Delivery terms</a> and will be available to pay the vendor and receive my order.</span></label>
+      <label class="mieza-consent"><input type="checkbox" id="marketingSmsConsent"><span>Optional: I agree to receive special offers, discounts and promotional SMS messages from Mieza at my verified phone number. <a href="sms-preferences.html" target="_blank" rel="noopener">Manage or unsubscribe</a> at any time.</span></label>
       <label class="mieza-consent"><input type="checkbox" id="confirmOrder" required><span>I have checked my items, total, phone and delivery address and confirm this order.</span></label>
     </div>
     <button id="placeOrderBtn">
@@ -120,11 +121,11 @@
   <div class="success-mark" aria-hidden="true">✓</div>
   <h2>Order submitted successfully!</h2>
   <p>Your order has been placed successfully. Thank you for shopping with Mieza!</p>
-  <div class="success-reference"><strong>Order reference(s)</strong><div id="successReferences"></div></div><div class="success-actions"><a href="track-order.html">Track your order</a><a href="index.html">Continue shopping</a></div>
+  <p id="smsConsentResult" role="status" hidden></p><div class="success-reference"><strong>Order reference(s)</strong><div id="successReferences"></div></div><div class="success-actions"><a href="track-order.html">Track your order</a><a href="index.html">Continue shopping</a></div>
 </div>
 
 <script src="js/cart.js"></script>
-<script src="js/checkout.js"></script>
+<script src="js/checkout.js?v=20261223"></script>
 
 
 <script src="js/analytics.js" defer></script>
