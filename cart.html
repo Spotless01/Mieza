@@ -18,6 +18,11 @@
 
 .checkout-costs{padding:16px;border:1px solid #dce8e1;border-radius:12px;background:#fff;margin:16px 0;color:#152b24}.checkout-costs h3{margin:0 0 12px}.fee-highlight{background:#e8f6ef!important;color:#064e3b!important;padding:12px;border-radius:8px}.summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}.summary-row strong{text-align:right}.checkout-costs .total,.summary-section .total{border-top:1px solid #dce8e1;padding-top:12px;font-size:1.1rem;color:#064e3b}.vendor-payment-card p{margin:6px 0}.checkout-costs .summary-row{flex-wrap:wrap}
 .mieza-consent{display:flex!important;align-items:flex-start;gap:10px;margin:12px 0;text-align:left;color:#152b24}.mieza-consent[hidden]{display:none!important}.mieza-consent input{width:20px!important;min-width:20px!important;margin:3px 0!important}.mieza-consent a{color:#086b4a;text-decoration:underline}#verificationMessage,#podAvailability{font-size:.9rem;color:#53665f}#phoneVerification button{margin:8px 0}
+/* Keep optional marketing consent lighter than required order confirmation. */
+#checkout-form .marketing-sms-consent{font-size:.9rem;line-height:1.5;font-weight:400;color:#53665f;gap:10px}
+#checkout-form .marketing-sms-consent span{font-size:inherit;font-weight:inherit;line-height:inherit}
+#checkout-form .marketing-sms-consent a{color:#086b4a;font-weight:500;overflow-wrap:anywhere}
+#checkout-form .marketing-sms-consent input{flex:0 0 20px;min-height:20px}
 </style><link rel="stylesheet" href="css/storefront-refresh.css?v=20261217">
 </head>
 <body class="mieza-storefront">
@@ -107,7 +112,7 @@
     <div class="checkout-costs">
       <label class="mieza-consent"><input type="checkbox" id="customerTerms" required><span>I accept the <a href="customer-terms.html" target="_blank" rel="noopener">Customer Terms and Conditions</a>.</span></label>
       <label class="mieza-consent" id="podConsentRow" hidden><input type="checkbox" id="podConsent"><span>I agree to the <a href="customer-terms.html#pay-on-delivery" target="_blank" rel="noopener">Pay on Delivery terms</a> and will be available to pay the vendor and receive my order.</span></label>
-      <label class="mieza-consent"><input type="checkbox" id="marketingSmsConsent"><span>Optional: I agree to receive special offers, discounts and promotional SMS messages from Mieza at my verified phone number. <a href="sms-preferences.html" target="_blank" rel="noopener">Manage or unsubscribe</a> at any time.</span></label>
+      <label class="mieza-consent marketing-sms-consent"><input type="checkbox" id="marketingSmsConsent"><span>Optional: I agree to receive promotional SMS from Mieza. <a href="sms-preferences.html" target="_blank" rel="noopener">Unsubscribe anytime</a>.</span></label>
       <label class="mieza-consent"><input type="checkbox" id="confirmOrder" required><span>I have checked my items, total, phone and delivery address and confirm this order.</span></label>
     </div>
     <button id="placeOrderBtn">
