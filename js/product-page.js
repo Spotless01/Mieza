@@ -12,10 +12,10 @@ const params =
   );
 
 const shopId =
-  params.get("shopId");
+  document.body.dataset.seoShop || params.get("shopId");
 
 const productId =
-  params.get("productId") || params.get("id") || params.get("product");
+  document.body.dataset.seoProduct || params.get("productId") || params.get("id") || params.get("product");
 
 let currentViewerImages = [];
 let currentViewerIndex = 0;
@@ -27,6 +27,7 @@ let currentViewerIndex = 0;
 async function loadProduct() {
   try {
     let payload = null;
+    if (!productId) { window.MiezaSEO?.noindex(); throw new Error("Missing product ID"); }
     if (productId) {
       const response = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(productId)}${shopId ? `?shopId=${encodeURIComponent(shopId)}` : ""}`, {
         headers: { "Accept": "application/json" }, cache: "no-store"
@@ -55,7 +56,14 @@ async function loadProduct() {
             }
           }
         }
-        if (!payload) throw new Error(`Product detail request failed (${response.status})`);
+        if (!payload) {
+          if (response.status === 404 && legacyResponse.ok) {
+            window.MiezaSEO?.noindex();
+            container.innerHTML = '<div class="product-load-error"><h2>Product no longer available</h2><a href="/catalog/">Browse other products</a></div>';
+            return;
+          }
+          throw new Error(`Product detail request failed (${response.status})`);
+        }
       }
     } else if (shopId) {
       const response = await fetch(`${API_URL}/shops`, { cache: "no-store" });
@@ -71,9 +79,15 @@ async function loadProduct() {
     if (payload?.data && !payload.product) payload = payload.data;
     if (!payload?.shop || !payload?.product) throw new Error("Product response did not include product and shop");
     renderProduct(payload.shop, payload.product, payload.shopProducts || []);
+    window.MiezaSEO?.liveProduct(payload.shop, payload.product);
     loadDeliveryEstimate();
   } catch (err) {
     console.error("Product loading error:", err);
+    if (document.body.dataset.seoSnapshot === "true" && container.querySelector(".seo-snapshot")) {
+      const note = container.querySelector(".seo-note");
+      if (note) note.textContent = "Live availability could not be loaded. The catalogue information is a snapshot; retry before ordering.";
+      return;
+    }
     container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue. Please return to the marketplace and try again.</p><a href="index.html#shops-section">Continue shopping</a></div>`;
   }
 }

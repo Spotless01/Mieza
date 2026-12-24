@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#064e3b">
+  <meta name="robots" content="noindex, follow">
+  <title>Featured products | Mieza Admin</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="css/admin-featured.css?v=20261224">
+</head>
+<body class="featured-admin">
+<header class="fa-header">
+  <a href="admin-dashboard.html">← Admin dashboard</a>
+  <a href="/" target="_blank" rel="noopener">View marketplace ↗</a>
+</header>
+<main class="fa-main" id="featuredAdminContent" hidden>
+  <div class="fa-heading">
+    <div><h1>Featured products</h1><p>Choose products to display on Mieza's homepage slideshow.</p></div>
+    <button type="button" id="featuredReload" class="fa-secondary">Refresh catalogue</button>
+  </div>
+  <p id="featuredFeedback" class="fa-feedback" role="status" aria-live="polite">Loading featured products…</p>
+  <nav class="fa-jump" aria-label="Featured product editor sections"><a href="#featuredSelectedPanel">Slideshow order</a><a href="#featuredCataloguePanel">Choose products</a></nav>
+  <div class="fa-workspace">
+    <section id="featuredSelectedPanel" class="fa-panel fa-selection" aria-labelledby="selectedTitle">
+      <div class="fa-panel-head">
+        <div><h2 id="selectedTitle">Slideshow order</h2><p>The first product appears first.</p></div>
+        <span id="featuredSelectedCount" class="fa-count">0 / 12</span>
+      </div>
+      <div id="featuredSelection" class="fa-list"></div>
+      <button type="button" id="featuredClear" class="fa-secondary fa-clear" disabled>Remove all</button>
+    </section>
+    <section id="featuredCataloguePanel" class="fa-panel" aria-labelledby="catalogueTitle">
+      <div class="fa-panel-head"><div><h2 id="catalogueTitle">Select products</h2><p>Products with images from active, approved vendors.</p></div></div>
+      <div class="fa-filters">
+        <label for="featuredSearch">Search products or vendors<input id="featuredSearch" type="search" placeholder="e.g. jollof, shoes, vendor name" autocomplete="off" disabled></label>
+        <label for="featuredVendorFilter">Vendor<select id="featuredVendorFilter" disabled><option value="">All vendors</option></select></label>
+      </div>
+      <p id="featuredResultsCount" class="fa-results" aria-live="polite"></p>
+      <div id="featuredCandidates" class="fa-catalogue"></div>
+      <button type="button" id="featuredMore" class="fa-secondary" hidden>Show more products</button>
+    </section>
+  </div>
+  <div class="fa-publish">
+    <div><strong id="featuredPublishState">Checking publication…</strong><small id="featuredPublishHint">Changes appear after publishing.</small></div>
+    <button id="featuredPublish" type="button" class="fa-primary" disabled>Publish slideshow</button>
+  </div>
+</main>
+<script src="js/admin-access.js"></script>
+<script src="js/admin-featured.js?v=20261224"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* Mieza homepage — distinct product-focused carousel, using the existing brand palette. */
+.mieza-storefront .featured-carousel[hidden],.mieza-storefront .featured-carousel [hidden]{display:none!important}
+.mieza-storefront .featured-carousel{position:relative;margin:12px 0 10px;min-width:0;color:#fff;isolation:isolate}
+.featured-carousel .featured-slide{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;border-radius:18px;overflow:hidden;text-decoration:none!important;color:white!important;background:linear-gradient(125deg,#064e3b,#086b4a);min-height:clamp(245px,30vw,355px);border:1px solid #086b4a}
+.featured-carousel .featured-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(20px,4vw,48px);gap:10px;min-width:0;overflow:hidden}
+.featured-carousel .featured-label{font-size:.75rem;color:#c4ead7;font-weight:700;letter-spacing:.055em;text-transform:uppercase}
+.featured-carousel .featured-name{font-size:clamp(1.55rem,3.2vw,3rem);line-height:1.08;letter-spacing:-.035em;margin:0;color:white!important;font-weight:800;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.featured-carousel .featured-vendor{font-size:clamp(.8rem,1.35vw,1rem);line-height:1.35;color:#dbeee5;margin:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.featured-carousel .featured-price{font-size:clamp(1.25rem,2.25vw,2rem);line-height:1.15;color:#fff;font-weight:800;margin:3px 0;max-width:100%;overflow-wrap:anywhere}
+.featured-carousel .featured-from{font-size:.78em;font-weight:500}
+.featured-carousel .featured-description{color:#dbeee5;font-size:.9rem;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.featured-carousel .featured-cta{display:inline-flex;align-items:center;gap:7px;justify-content:center;border-radius:9px;background:#fff;color:#064e3b;font-weight:750;padding:11px 17px;line-height:1.2;margin-top:4px;min-height:40px;box-sizing:border-box}
+.featured-carousel .featured-visual{background:linear-gradient(145deg,#fff,#ebf5ef);display:grid;place-items:center;min-width:0;padding:clamp(13px,2.5vw,32px);overflow:hidden;position:relative;aspect-ratio:1.5}
+.featured-carousel .featured-visual img{display:block;width:100%;height:100%;max-height:320px;object-fit:contain;object-position:center;box-shadow:none;border-radius:10px}
+.featured-carousel .featured-controls{display:flex;align-items:center;justify-content:center;gap:9px;padding:8px 0 0;flex-wrap:wrap;color:#064e3b}
+.featured-carousel .featured-control{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid #cbe3d5!important;background:#fff!important;color:#064e3b!important;border-radius:50%;font:inherit;font-weight:800;cursor:pointer;box-shadow:none}
+.featured-carousel .featured-control:hover{background:#e8f6ef!important}
+.featured-carousel .featured-control svg{height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.featured-carousel .featured-control.featured-toggle{width:auto;border-radius:24px;padding:0 13px;gap:6px;display:flex;font-size:.76rem}
+.featured-carousel .featured-dots{display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;max-width:100%}
+.featured-carousel .featured-dot{background:transparent!important;padding:0;display:grid;place-items:center;border:0!important;width:25px;height:36px;min-width:0;cursor:pointer;box-shadow:none}
+.featured-carousel .featured-dot::after{content:"";display:block;width:8px;height:8px;border-radius:20px;background:#bfd5c9;transition:width .2s,background .2s}
+.featured-carousel .featured-dot[aria-current="true"]::after{background:#086b4a;width:19px}
+.featured-carousel :is(a,button):focus-visible{outline:3px solid #0b8e60;outline-offset:3px}
+.featured-carousel .featured-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.featured-carousel .featured-slide{touch-action:pan-y pinch-zoom}
+.mieza-storefront .store-trust-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 13px;margin:9px 0 14px;padding:10px 12px;background:#fff;border:1px solid #dce8e1;border-radius:11px;font-size:.79rem;color:#28483a;font-weight:650}
+.mieza-storefront .store-trust-strip span{display:flex;align-items:center;gap:5px}
+.mieza-storefront .store-trust-strip span::before{content:"✓";color:#086b4a;font-weight:900;font-size:.95rem}
+.mieza-storefront .store-trust-strip a{color:#086b4a;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+@media(max-width:760px){
+ .featured-carousel .featured-slide{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);min-height:205px;border-radius:13px}
+ .featured-carousel .featured-copy{padding:16px 12px;gap:6px}
+ .featured-carousel .featured-label{font-size:.66rem;letter-spacing:.025em}
+ .featured-carousel .featured-name{font-size:clamp(1.13rem,4.8vw,1.7rem);line-height:1.13;-webkit-line-clamp:3}
+ .featured-carousel .featured-vendor{font-size:.73rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .featured-carousel .featured-price{font-size:clamp(1.03rem,4vw,1.32rem);margin:0}
+ .featured-carousel .featured-description{display:none}
+ .featured-carousel .featured-cta{font-size:.78rem;margin-top:3px;padding:8px 10px;min-height:34px}
+ .featured-carousel .featured-visual{aspect-ratio:auto;padding:9px;min-height:205px}
+ .featured-carousel .featured-visual img{max-height:220px}
+ .featured-carousel .featured-controls{gap:5px;justify-content:center;padding-top:4px}
+ .featured-carousel .featured-dots{gap:0}
+ .featured-carousel .featured-dot{width:20px;height:30px}
+ .featured-carousel .featured-control{min-width:40px;min-height:40px}
+ .featured-carousel .featured-control.featured-toggle{padding:0 10px}
+ .mieza-storefront .store-trust-strip{justify-content:flex-start;font-size:.72rem;gap:6px 11px;padding:9px}
+}
+@media(max-width:350px){.featured-carousel .featured-copy{padding:11px 9px}.featured-carousel .featured-name{font-size:1.04rem}.featured-carousel .featured-cta{padding:7px 8px}.featured-carousel .featured-controls{gap:3px}}
+@media(prefers-reduced-motion:reduce){.featured-carousel *{animation:none!important;transition:none!important}}

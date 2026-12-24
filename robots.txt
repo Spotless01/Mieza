@@ -1,0 +1,14 @@
+# Public pages are available to search engines and AI search crawlers.
+User-agent: *
+Allow: /
+Disallow: /backend/
+Disallow: /.git/
+Disallow: /seo/
+Disallow: /build/
+Disallow: /app/
+
+# Search visibility does not require permission for GPT model training.
+User-agent: GPTBot
+Disallow: /
+
+Sitemap: https://miezadelivery.com/sitemap.xml

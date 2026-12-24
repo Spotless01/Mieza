@@ -1,19 +1,22 @@
 const API_URL = "https://mieza.onrender.com/api";
 
 const params = new URLSearchParams(window.location.search);
-const shopId = params.get("id");
+const shopId = document.body.dataset.seoShop || params.get("id");
 
 const container = document.getElementById("shop-container");
 
 async function loadShop() {
   try {
-    const res = await fetch(`${API_URL}/shops`);
+    if (!shopId) { window.MiezaSEO?.noindex(); throw new Error("Missing shop ID"); }
+    const res = await fetch(`${API_URL}/shops`, {cache:"no-store"});
+    if (!res.ok) throw new Error("Shop lookup failed");
     const shops = await res.json();
 
     const shop = shops.find(s => s._id === shopId);
 
     if (!shop) {
-      container.innerHTML = "<h2>Shop not found</h2>";
+      window.MiezaSEO?.noindex();
+      container.innerHTML = '<h2>Shop not found</h2><a href="/catalog/">Browse other vendors</a>';
       return;
     }
 
@@ -44,24 +47,31 @@ try {
 }
 
     renderShop(shop, rating, reviews);
+    window.MiezaSEO?.liveShop(shop);
 
   } catch (err) {
     console.error(err);
-    container.innerHTML = `<h2>Failed to load shop</h2>`;
+    if (document.body.dataset.seoSnapshot === "true" && container.querySelector(".seo-snapshot")) {
+      const note = container.querySelector(".seo-note");
+      if (note) note.textContent = "Live shop information could not be loaded. Retry before ordering.";
+      return;
+    }
+    container.innerHTML = `<h2>Failed to load shop</h2><a href="/catalog/">Browse catalogue</a>`;
   }
 }
 
 function renderStars(rating) {
-  const value = Math.round(Number(rating || 0));
+  const value = Math.max(0, Math.min(5, Math.round(Number(rating || 0)) || 0));
   return "★".repeat(value) + "☆".repeat(5 - value);
 }
 
+const escShop = v => window.MiezaSEO ? window.MiezaSEO.esc(v) : String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderShop(shop, rating, reviews) {
   container.innerHTML = `
     <section class="shop-products">
 
       <div class="shop-header upgraded-shop-header">
-        <h2>${shop.shopName}</h2>
+        <h2>${escShop(shop.shopName)}</h2>
 
         <div class="shop-rating-summary">
           <span class="rating-stars">
@@ -70,7 +80,7 @@ function renderShop(shop, rating, reviews) {
 
           <span>
             ${rating.total > 0
-              ? `${rating.average} (${rating.total} review${rating.total > 1 ? "s" : ""})`
+              ? `${escShop(rating.average)} (${escShop(rating.total)} review${rating.total > 1 ? "s" : ""})`
               : "New shop"}
           </span>
         </div>
@@ -88,11 +98,11 @@ function renderShop(shop, rating, reviews) {
                 </div>
 
                 <p>
-                  ${review.shopReview || "No written review."}
+                  ${escShop(review.shopReview || "No written review.")}
                 </p>
 
                 <small>
-                  — ${review.customerName || "Customer"}
+                  — ${escShop(review.customerName || "Customer")}
                 </small>
               </div>
             `).join("")
@@ -106,29 +116,26 @@ function renderShop(shop, rating, reviews) {
         ${(shop.products || []).map(product => `
           <div
             class="product-card"
-            onclick="
-              location.href=
-              'product.html?shopId=${shop._id}&productId=${product._id}'
-            "
+            data-product-link="product.html?shopId=${encodeURIComponent(shop._id)}&amp;productId=${encodeURIComponent(product._id)}"
           >
             <div class="product-image-wrapper">
               <img
-                src="${product.image || 'images/default-product.png'}"
-                alt="${product.name}"
+                src="${escShop(window.MiezaSEO?.image(product.image) || 'images/default-product.png')}"
+                alt="${escShop(product.name)}"
               >
             </div>
 
             <div class="product-info">
-              <h3>${product.name}</h3>
+              <h3><a href="product.html?shopId=${encodeURIComponent(shop._id)}&amp;productId=${encodeURIComponent(product._id)}">${escShop(product.name)}</a></h3>
 
-              <p>${product.description || ""}</p>
+              <p>${escShop(product.description || "")}</p>
 
-              <p class="price">₵${product.price}</p>
+              <p class="price">₵${escShop(product.price)}</p>
 
               <button
                 class="add-to-cart-btn" ${product.inStock === false || !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "disabled" : ""}
-                data-shop="${shop._id}"
-                data-product='${JSON.stringify(product)}'
+                data-shop="${escShop(shop._id)}"
+                data-product='${escShop(JSON.stringify(product))}'
               >
                 ${product.inStock === false ? "Out of stock" : !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "Shop closed today" : "Add to Cart"}
               </button>
@@ -142,7 +149,11 @@ function renderShop(shop, rating, reviews) {
 }
 
 document.addEventListener("click", e => {
-  if (!e.target.classList.contains("add-to-cart-btn")) return;
+  if (!e.target.classList.contains("add-to-cart-btn")) {
+    const card=e.target.closest("[data-product-link]");
+    if(card && !e.target.closest("a,button")) location.href=card.dataset.productLink;
+    return;
+  }
 
   e.stopPropagation();
 

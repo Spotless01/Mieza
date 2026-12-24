@@ -3,7 +3,12 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mieza Marketplace</title>
+    <title>Mieza | Online Shopping &amp; Local Delivery in Ghana</title>
+    <meta name="description" content="Order food, groceries and other products from local vendors on Mieza. Explore shops and services in Obuasi and other listed locations in Ghana.">
+    <link rel="canonical" href="https://miezadelivery.com/">
+    <meta property="og:site_name" content="Mieza"><meta property="og:type" content="website"><meta property="og:title" content="Mieza | Online Shopping &amp; Local Delivery in Ghana"><meta property="og:description" content="Shop from local vendors, explore services and arrange delivery through Mieza."><meta property="og:url" content="https://miezadelivery.com/"><meta property="og:image" content="https://miezadelivery.com/icons/icon-512.png"><meta property="og:locale" content="en_GH">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Mieza | Online Shopping &amp; Local Delivery in Ghana"><meta name="twitter:description" content="Discover local vendors and products in Ghana."><meta name="twitter:image" content="https://miezadelivery.com/icons/icon-512.png">
+    <script type="application/ld+json" id="miezaSeoSchema">[{"@context":"https://schema.org","@type":"Organization","@id":"https://miezadelivery.com/#organization","name":"Mieza","url":"https://miezadelivery.com/","logo":"https://miezadelivery.com/icons/icon-512.png","description":"Ghanaian online marketplace connecting customers with local vendors and delivery partners.","sameAs":["https://www.tiktok.com/@miezamarketplace","https://www.instagram.com/miezamarketplace/","https://www.threads.com/@miezamarketplace","https://www.facebook.com/share/1EDVEzpDuy/","https://x.com/miezaghana"],"contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"miezadelivery@gmail.com","telephone":"+233551836194","areaServed":"GH"}},{"@context":"https://schema.org","@type":"WebSite","@id":"https://miezadelivery.com/#website","name":"Mieza","url":"https://miezadelivery.com/","publisher":{"@id":"https://miezadelivery.com/#organization"},"inLanguage":"en-GH"}]</script>
     <link rel="stylesheet" href="css/style.css">
 
     <link rel="manifest" href="manifest.json">
@@ -16,6 +21,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261218-trust">
+<link rel="stylesheet" href="css/featured-carousel.css?v=20261224">
 </head>
   <body class="mieza-storefront">
 
@@ -24,7 +30,7 @@
 
       <div class="nav">
 
-        <h1 class="logo"><img src="/icons/mieza-logo.png?v=2" alt="Mieza" class="mieza-brand-logo"></h1>
+        <h1 class="logo"><img src="/icons/mieza-logo.png?v=2" alt="Mieza – local online marketplace" class="mieza-brand-logo"></h1>
 
         <!-- HAMBURGER -->
         <button class="hamburger" id="hamburger">
@@ -69,6 +75,30 @@
 
       </div>
 
+      <section id="featuredCarousel" class="featured-carousel" aria-roledescription="carousel" aria-label="Featured products" hidden>
+        <a id="featuredSlide" class="featured-slide" href="#marketplaceResultsTitle">
+          <div class="featured-copy">
+            <span class="featured-label">Featured product</span>
+            <h2 id="featuredName" class="featured-name"></h2>
+            <p id="featuredVendor" class="featured-vendor"></p>
+            <p id="featuredPrice" class="featured-price"></p>
+            <p id="featuredDescription" class="featured-description" hidden></p>
+            <span class="featured-cta">View product <span aria-hidden="true">→</span></span>
+          </div>
+          <div class="featured-visual"><img id="featuredImage" alt="" decoding="async" fetchpriority="high"></div>
+        </a>
+        <div class="featured-controls" id="featuredControls" hidden>
+          <button id="featuredPrevious" class="featured-control" type="button" aria-label="Previous featured product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="featured-dots" id="featuredDots" aria-label="Choose a featured product"></div>
+          <button id="featuredNext" class="featured-control" type="button" aria-label="Next featured product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button id="featuredToggle" class="featured-control featured-toggle" type="button" aria-label="Pause automatic slides">Pause</button>
+        </div>
+        <p id="featuredStatus" class="featured-sr-only" aria-live="polite"></p>
+      </section>
+      <div class="store-trust-strip" aria-label="Shop with confidence">
+        <span>Approved vendors</span><span>Order updates</span><span>Delivery PIN confirmation</span>
+        <a href="track-order.html">Track an order</a>
+      </div>
       <details class="shopping-location"><summary>📍 Shopping location <span>Filter by location</span></summary><section class="marketplace-location-filter" aria-label="Shopping location">
         <label>Country<select id="marketCountry"><option value="GH">Ghana</option></select></label>
         <label>Region or town<input id="marketRegion" type="search" placeholder="e.g. Obuasi, Ashanti"></label>
@@ -77,28 +107,6 @@
         <button type="button" id="marketLocationReset">Reset location</button>
         <p id="marketLocationStatus" role="status" aria-live="polite">Currently serving Ghana. More countries coming later.</p>
       </section></details>
-    <section class="hero trust-hero" aria-labelledby="homeHeroTitle">
-      <div class="hero-content">
-        <h2 id="homeHeroTitle">Shop with confidence.<br><span>We're here from order to delivery.</span></h2>
-        <p class="hero-intro">Order from approved local vendors, follow your purchase and receive it at your doorstep. If you need help, Mieza is just a message away.</p>
-        <div class="hero-actions">
-          <a href="#marketplaceResultsTitle" class="hero-btn">Start shopping</a>
-          <a href="track-order.html" class="hero-btn secondary hero-track-link">Track an order</a>
-        </div>
-        <ul class="hero-trust-list" aria-label="How Mieza supports your order">
-          <li><span aria-hidden="true">✓</span> Approved vendors</li>
-          <li><span aria-hidden="true">✓</span> Order status updates</li>
-          <li><span aria-hidden="true">✓</span> Delivery PIN confirmation</li>
-        </ul>
-        <div class="hero-help-links">
-          <a href="#contact">Contact Mieza</a>
-          <a href="#mieza-services">Request a special service</a>
-        </div>
-      </div>
-      <div class="hero-image">
-        <img src="images/hero.jpg" alt="Mieza's festive marketplace logo" width="1254" height="1254" fetchpriority="high">
-      </div>
-    </section>
       <div class="marketplace-layout">
         <aside class="marketplace-sidebar">
           <h3>Shop by category</h3><p class="category-hint">Choose a category to explore products.</p>
@@ -120,7 +128,7 @@
           </div>
           <div id="marketplaceActiveFilters" class="marketplace-active-filters"></div>
           <div id="shopsGrid" class="marketplace-product-grid" aria-live="polite">
-            <div class="marketplace-loading">Loading products from Mieza vendors...</div>
+            <div class="marketplace-loading">Loading products from Mieza vendors... <a href="/catalog/">Browse the catalogue</a></div>
           </div>
         </div>
       </div>
@@ -369,9 +377,8 @@
         <h2>About Mieza</h2>
 
         <p class="about-intro">
-          Mieza brings together registered local shops into a single unified space
-          making shopping simple and convenient through a trusted digital marketplace
-          and reliable delivery network.
+          Mieza connects customers in Ghana, including Obuasi, with approved local vendors.
+          Shop food, groceries and other products, follow your order and arrange delivery to your doorstep.
         </p>
 
         <!-- MISSION & VISION -->
@@ -407,14 +414,16 @@
     </section>
 
     <footer class="footer">
-      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="#about">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><div class="footer-social" id="footerSocial" hidden><h3>Follow Mieza</h3><div id="footerSocialLinks"></div></div><p class="mieza-footer-bottom">© 2026 Mieza. All rights reserved.</p>
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="about-mieza.html">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse product catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><div class="footer-social" id="footerSocial" hidden><h3>Follow Mieza</h3><div id="footerSocialLinks"></div></div><p class="mieza-footer-bottom">© 2026 Mieza. All rights reserved.</p>
     </footer>
 
 
       <!-- SCRIPTS -->
     <script src="js/storefront-refresh.js" defer></script>
     <script src="js/cart.js"></script>
-    <script src="js/shops.js"></script> 
+    <script src="js/seo.js?v=20261224"></script>
+    <script src="js/featured-carousel.js?v=20261224" defer></script>
+    <script src="js/shops.js?v=20261224-seo"></script> 
 
 
       <!-- INITIALIZE CART COUNTS -->

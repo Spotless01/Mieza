@@ -84,7 +84,8 @@ if (
       "admin-settings.html",
       "admin-users.html",
       "admin-settlements.html",
-      "admin-analytics.html"
+      "admin-analytics.html",
+      "admin-seo.html"
     ]);
 
     if (ownerOnlyPages.has(currentPage) && admin.role !== "owner") {

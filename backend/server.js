@@ -90,6 +90,7 @@ app.use("/uploads",
 // Routes
 app.use("/api/shops", shopRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
+app.use("/api/featured-products", require("./routes/featuredProducts"));
 app.use("/api/services", serviceRoutes);
 app.use("/api/checkout-verification", require("./routes/checkoutVerification").router);
 app.use("/api/sms-preferences", require("./routes/smsPreferences"));

@@ -27,3 +27,8 @@ replay_pid*.log
 # Local test account creation scripts
 backend/create-test-driver.js
 backend/create-test-okada-driver.js
+
+# Generated public Pages deployment and IndexNow plan
+/_site/
+/seo-test-output/
+/indexnow-plan.json

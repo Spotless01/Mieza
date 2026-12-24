@@ -1,5 +1,6 @@
 // MIEZA PRODUCT-FIRST MARKETPLACE
 const API_URL = "https://mieza.onrender.com/api";
+void window.MiezaSEO?.loadPublished();
 const productsGrid = document.getElementById("shopsGrid");
 const vendorGrid = document.getElementById("vendorDirectoryGrid");
 const searchInput = document.getElementById("shopSearchInput");
@@ -232,6 +233,7 @@ function renderProducts() {
       </div>
     </article>`;
   }).join("");
+  window.MiezaSEO?.refreshLinks();
 }
 
 function renderVendors() {
@@ -250,6 +252,7 @@ function renderVendors() {
       <b aria-hidden="true">→</b>
     </a>`;
   }).join("");
+  window.MiezaSEO?.refreshLinks();
 }
 
 function renderSuggestions() {
@@ -266,6 +269,7 @@ function renderSuggestions() {
       <span>›</span>
     </a>`).join("") : `<div class="search-no-results">No matching products found.</div>`;
   suggestions.hidden = false;
+  window.MiezaSEO?.refreshLinks();
 }
 
 async function loadMarketplace() {
@@ -283,7 +287,7 @@ async function loadMarketplace() {
     updateMarketplaceCartCount();
   } catch (error) {
     console.error("Marketplace loading error:", error);
-    if (productsGrid) productsGrid.innerHTML = `<div class="marketplace-empty"><h3>Marketplace temporarily unavailable</h3><p>Please refresh the page in a moment.</p></div>`;
+    if (productsGrid) productsGrid.innerHTML = `<div class="marketplace-empty"><h3>Marketplace temporarily unavailable</h3><p>Please refresh the page in a moment. <a href="/catalog/">Browse the catalogue</a></p></div>`;
   }
 }
 

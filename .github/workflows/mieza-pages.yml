@@ -1,0 +1,67 @@
+name: Mieza storefront and SEO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+  pages: read
+concurrency:
+  group: mieza-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/configure-pages@v5
+      - name: Test catalogue generator
+        run: node --test seo/seo.test.mjs backend/tests/featured-products.test.js
+      - name: Build public storefront and catalogue
+        run: node seo/build.mjs _site
+      - name: Capture previously published catalogue for IndexNow
+        if: vars.INDEXNOW_ENABLED == 'true'
+        run: node seo/indexnow.mjs prepare
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/upload-artifact@v4
+        if: vars.INDEXNOW_ENABLED == 'true'
+        with:
+          name: indexnow-plan
+          path: indexnow-plan.json
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy storefront
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        if: vars.INDEXNOW_ENABLED == 'true'
+      - uses: actions/setup-node@v4
+        if: vars.INDEXNOW_ENABLED == 'true'
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        if: vars.INDEXNOW_ENABLED == 'true'
+        with:
+          name: indexnow-plan
+      - name: Notify participating search engines of changed public URLs
+        if: vars.INDEXNOW_ENABLED == 'true'
+        continue-on-error: true
+        run: node seo/indexnow.mjs submit
