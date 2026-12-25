@@ -187,3 +187,124 @@ test("sticky search submits from anywhere and suggestions follow the same market
  assert.match(nodes.shopsGrid.innerHTML,/No products found/);
  nodes.shopSearchInput.value="";submit();assert.equal(nodes.marketplaceResultsTitle.textContent,"Food & Beverages");
 });
+
+test("product SEO pages retain crawlable information and hide the snapshot before first paint",()=>{
+ const html=pages.get(pp);
+ for(const source of [templates.product,html]){
+   const headEnd=source.indexOf("</head>");
+   assert.ok(source.indexOf('document.documentElement.classList.add("mieza-product-js")')<headEnd);
+   assert.ok(source.indexOf('html.mieza-product-js #productPage > .seo-snapshot { display: none !important; }')<headEnd);
+   assert.match(source,/#productPage > \.product-loading \{ display: none; \}/);
+   assert.match(source,/html\.mieza-product-js #productPage > \.product-loading \{\s*display: grid/);
+   assert.match(source,/<main id="productPage">[\s\S]*?id="productLoading"[\s\S]*?Loading product…[\s\S]*?<\/main>/);
+   assert.equal((source.match(/id="productLoading"/g)||[]).length,1);
+ }
+ assert.match(html,/<main id="productPage"><section class="seo-snapshot">/);
+ assert.match(html,/<h1>Rice &amp; Chicken<\/h1>/);
+ assert.match(html,/Check live availability &amp; order/);
+ assert.match(html,/data-seo-snapshot="true"/);
+ assert.doesNotMatch(pages.get(sp),/mieza-product-js|productLoading/);
+});
+
+test("product loader remains while the live API is slow, then renders only the real product",async()=>{
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/product-page.js",import.meta.url),"utf8");
+ const bootstrap=templates.product.match(/<script>\s*(document\.documentElement\.classList\.add\("mieza-product-js"\);[\s\S]*?)<\/script>/)[1];
+ const liveShop={...sample[0],openingHours:{open:"00:00",close:"23:59"}};
+ for(const generated of [true,false]){
+   const {context,container,loading,rootClasses,timers,liveCalls,cartCalls,nodes,requests}=setupProductLoadMock(generated,bootstrap,vm);
+   assert.ok(rootClasses.has("mieza-product-js"));
+   let resolveAPI;
+   const pending=new Promise(resolve=>{resolveAPI=resolve;});
+   context.fetch=(url,opts)=>{
+     requests.push({url,opts});
+     if(url.includes("/config/delivery-estimate"))return Promise.resolve({ok:true,json:async()=>({minMinutes:20,maxMinutes:50})});
+     return pending;
+   };
+   const finished=vm.runInContext(source,context);
+   await new Promise(r=>setImmediate(r));
+   assert.ok(container.innerHTML.includes('id="productLoading"'));
+   assert.equal(loading.message.textContent,"Loading product…");
+   assert.equal(requests[0].url,"https://mieza.onrender.com/api/marketplace/products/"+b+"?shopId="+a);
+   assert.ok(requests[0].opts.signal);
+   assert.equal(liveCalls.length,0);
+   resolveAPI({ok:true,json:async()=>({shop:liveShop,product:sample[0].products[0],shopProducts:[sample[0].products[1]]})});
+   await finished;await new Promise(r=>setImmediate(r));
+   assert.match(container.innerHTML,/class="product-page"/);
+   assert.match(container.innerHTML,/Rice &amp; Chicken/);
+   assert.match(container.innerHTML,/id="addBtn"/);
+   assert.match(container.innerHTML,/Other products from Local &lt;Shop&gt;/);
+   assert.doesNotMatch(container.innerHTML,/seo-snapshot|productLoading|Check live availability/);
+   assert.equal(liveCalls.length,1);
+   assert.equal(nodes.addBtn.disabled,undefined);
+   nodes.plusQty.onclick();
+   assert.match(nodes.addBtn.textContent,/Add 2 Items/);
+   nodes.addBtn.onclick();
+   assert.equal(cartCalls.length,2);
+   assert.equal(cartCalls[0][0],a);
+   assert.equal(cartCalls[0][1]._id,b);
+   assert.equal(nodes.productDeliveryEstimate.textContent,"Est. delivery: 20–50 min");
+   assert.equal(timers.size,0);
+ }
+});
+
+test("product loader offers a retry on network failure or timeout and never flashes the snapshot",async()=>{
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/product-page.js",import.meta.url),"utf8");
+ const bootstrap=templates.product.match(/<script>\s*(document\.documentElement\.classList\.add\("mieza-product-js"\);[\s\S]*?)<\/script>/)[1];
+ // If product-page.js fails to load, the early watchdog must offer a recovery action.
+ const stalled=setupProductLoadMock(true,bootstrap,vm);
+ [...stalled.timers.values()].find(x=>x.ms===25000).fn();
+ assert.equal(stalled.loading.spinner.hidden,true);
+ assert.equal(stalled.loading.retry.hidden,false);
+ assert.match(stalled.loading.message.textContent,/couldn't load/);
+ assert.ok(stalled.rootClasses.has("mieza-product-js"));
+ for(const mode of ["offline","timeout","removed"]){
+   const {context,container,timers,requests,noindex}=setupProductLoadMock(true,bootstrap,vm);
+   context.fetch=(url,opts)=>{
+     requests.push({url,opts});
+     if(mode==="offline")return Promise.reject(new Error("offline"));
+     if(mode==="removed")return Promise.resolve(url.endsWith("/shops")?{ok:true,json:async()=>[]}:{status:404,ok:false});
+     return new Promise((_,reject)=>opts.signal.addEventListener("abort",()=>reject(new Error("timeout")),{once:true}));
+   };
+   const finished=vm.runInContext(source,context);
+   if(mode==="timeout"){[...timers.values()].find(x=>x.ms===18000).fn();assert.ok(requests[0].opts.signal.aborted);}
+   await finished;
+   assert.doesNotMatch(container.innerHTML,/seo-snapshot|productLoading/);
+   if(mode==="removed"){
+     assert.match(container.innerHTML,/Product no longer available/);
+     assert.equal(noindex.length,1);
+   }else{
+     assert.match(container.innerHTML,/We couldn't load this product/);
+     assert.match(container.innerHTML,/Try again/);
+     assert.match(container.innerHTML,/Continue shopping/);
+   }
+   assert.equal(timers.size,0);
+ }
+});
+
+function setupProductLoadMock(generated,bootstrap,vm){
+ const initial=(generated?pages.get(pp):templates.product).match(/<main id="productPage">([\s\S]*?)<\/main>/)[1];
+ const container={innerHTML:initial};
+ const rootClasses=new Set(),timers=new Map(),requests=[],liveCalls=[],cartCalls=[],noindex=[];
+ let timerId=0;
+ const loading={spinner:{hidden:false},message:{textContent:"Loading product…"},retry:{hidden:true}};
+ loading.querySelector=key=>({".product-loading-spinner":loading.spinner,".product-loading-message":loading.message,".product-loading-retry":loading.retry})[key];
+ const nodes={};
+ for(const key of ["mainProductImage","qty","plusQty","minusQty","addBtn","productDeliveryEstimate"]){
+   nodes[key]={addEventListener(){},classList:{add(){},remove(){}},textContent:""};
+ }
+ const doc={
+   documentElement:{classList:{add:key=>rootClasses.add(key)}},
+   body:{dataset:generated?{seoProduct:b,seoShop:a,seoSnapshot:"true"}:{}},
+   getElementById(key){
+     if(key==="productPage")return container;
+     if(key==="productLoading")return container.innerHTML.includes('id="productLoading"')?loading:null;
+     return nodes[key]||null;
+   },
+   querySelector:()=>null,querySelectorAll:()=>[]
+ };
+ const window={location:{search:generated?"":"?shopId="+a+"&productId="+b},MiezaSEO:{liveProduct:(...args)=>liveCalls.push(args),noindex:()=>noindex.push(true)}};
+ class TestDate extends Date { constructor(...args){super(...(args.length?args:["2026-12-25T12:00:00Z"]));} }
+ const context=vm.createContext({document:doc,window,URLSearchParams,AbortController,Date:TestDate,console:{error(){}},addToCart:(...args)=>cartCalls.push(args),setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearTimeout:id=>timers.delete(id)});
+ vm.runInContext(bootstrap,context);
+ return {context,container,loading,rootClasses,timers,requests,liveCalls,cartCalls,nodes,noindex};
+}

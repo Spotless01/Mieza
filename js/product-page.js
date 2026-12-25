@@ -25,18 +25,20 @@ let currentViewerIndex = 0;
 // =====================================
 
 async function loadProduct() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     let payload = null;
     if (!productId) { window.MiezaSEO?.noindex(); throw new Error("Missing product ID"); }
     if (productId) {
       const response = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(productId)}${shopId ? `?shopId=${encodeURIComponent(shopId)}` : ""}`, {
-        headers: { "Accept": "application/json" }, cache: "no-store"
+        headers: { "Accept": "application/json" }, cache: "no-store", signal: controller.signal
       });
       if (response.ok) {
         payload = await response.json();
       } else {
         // Fallback for older embedded-product records and legacy API responses.
-        const legacyResponse = await fetch(`${API_URL}/shops`, { cache: "no-store" });
+        const legacyResponse = await fetch(`${API_URL}/shops`, { cache: "no-store", signal: controller.signal });
         if (legacyResponse.ok) {
           const legacyPayload = await legacyResponse.json();
           const shops = Array.isArray(legacyPayload) ? legacyPayload : (legacyPayload.shops || legacyPayload.data || []);
@@ -66,7 +68,7 @@ async function loadProduct() {
         }
       }
     } else if (shopId) {
-      const response = await fetch(`${API_URL}/shops`, { cache: "no-store" });
+      const response = await fetch(`${API_URL}/shops`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error(`Shop lookup failed (${response.status})`);
       const shops = await response.json();
       const shop = shops.find(item => String(item._id) === String(shopId));
@@ -83,12 +85,12 @@ async function loadProduct() {
     loadDeliveryEstimate();
   } catch (err) {
     console.error("Product loading error:", err);
-    if (document.body.dataset.seoSnapshot === "true" && container.querySelector(".seo-snapshot")) {
-      const note = container.querySelector(".seo-note");
-      if (note) note.textContent = "Live availability could not be loaded. The catalogue information is a snapshot; retry before ordering.";
-      return;
-    }
-    container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue. Please return to the marketplace and try again.</p><a href="index.html#shops-section">Continue shopping</a></div>`;
+    // Do not switch to the SEO snapshot in the interactive storefront, even
+    // if the network fails. Give customers a retry and a way back instead.
+    container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue.</p><button class="product-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="index.html#shops-section">Continue shopping</a></p></div>`;
+  } finally {
+    clearTimeout(timeout);
+    clearTimeout(window.miezaProductLoadingWatchdog);
   }
 }
 

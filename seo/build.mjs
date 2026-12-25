@@ -29,7 +29,8 @@ function shell(template,m,body,attributes,mainId) {
   return template.replace(/<title>[\s\S]*?<\/title>/i,()=> head(m))
     .replace(/<head>/i,'<head><base href="/">')
     .replace(/<body([^>]*)>/i,(_match,attrs)=>'<body'+attrs+' '+attributes+'>')
-    .replace(new RegExp('<main id="'+mainId+'">\\s*</main>'),()=>'<main id="'+mainId+'">'+body+'</main>');
+    // Insert the crawlable snapshot without discarding the product's loading state.
+    .replace('<main id="'+mainId+'">',()=>'<main id="'+mainId+'">'+body);
 }
 const collectionMeta=(title,description,p,schema)=>({title,description,path:p,image:LOGO,schema,type:"website"});
 function ensureArray(x,label){if(!Array.isArray(x))throw Error(label+" did not return a catalogue array");return x;}

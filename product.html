@@ -4,6 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product - Mieza</title>
+  <!-- Set the enhanced state before the first paint, including on generated SEO URLs. -->
+  <style>
+    #productPage > .product-loading { display: none; }
+    html.mieza-product-js #productPage > .seo-snapshot { display: none !important; }
+    html.mieza-product-js #productPage > .product-loading {
+      display: grid; justify-items: center; align-content: center; gap: 12px;
+      min-height: 50vh; padding: 24px; text-align: center; color: #064e3b;
+      box-sizing: border-box;
+    }
+    #productPage > .product-loading [hidden] { display: none !important; }
+    .product-loading .product-loading-spinner {
+      width: 30px; height: 30px; border: 3px solid #dce8e2;
+      border-top-color: #086b4a; border-radius: 50%;
+      animation: product-loading-spin .8s linear infinite;
+    }
+    .product-loading .product-loading-message { margin: 0; font-weight: 600; }
+    #productPage .product-loading-retry {
+      width: auto; min-height: 44px; padding: 10px 22px;
+      border: 0; border-radius: 10px; background: #086b4a; color: white;
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    @keyframes product-loading-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .product-loading .product-loading-spinner { animation: none; }
+    }
+  </style>
+  <script>
+    document.documentElement.classList.add("mieza-product-js");
+    // If the external product script cannot start, offer a retry instead of
+    // leaving a spinner on screen or flashing stale catalogue content.
+    window.miezaProductLoadingWatchdog = setTimeout(function () {
+      var loading = document.getElementById("productLoading");
+      if (!loading) return;
+      loading.querySelector(".product-loading-spinner").hidden = true;
+      loading.querySelector(".product-loading-message").textContent =
+        "We couldn't load this product. Please try again.";
+      loading.querySelector(".product-loading-retry").hidden = false;
+    }, 25000);
+  </script>
   <link rel="stylesheet" href="css/style.css">
 
 
@@ -24,7 +63,13 @@
   <a href="cart.html">Cart <span id="cartCount">0</span></a>
 </header>
 
-<main id="productPage"></main>
+<main id="productPage">
+  <div class="product-loading" id="productLoading">
+    <span class="product-loading-spinner" aria-hidden="true"></span>
+    <p class="product-loading-message" role="status">Loading product…</p>
+    <button class="product-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
+  </div>
+</main>
 
 <a href="cart.html" id="floatingCart" class="floating-cart hidden">
 
@@ -49,7 +94,7 @@
 
 <script src="js/cart.js"></script>
 <script src="js/seo.js?v=20261224"></script>
-<script src="js/product-page.js?v=20261224-seo"></script>
+<script src="js/product-page.js?v=20261225-loading"></script>
 
 
 <script src="js/analytics.js" defer></script>
