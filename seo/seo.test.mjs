@@ -58,12 +58,20 @@ test("real build preserves public app files; publishes no production secrets",as
  const root=path.resolve("seo-test-output");
  try{
    assert.equal(status.counts.products,3);
-   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
+   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/mieza-about.css","about-mieza.html","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
    for(const name of ["backend",".git",".env","app","seo","upload","build"])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
    assert.match(await fs.readFile(path.join(root,"admin-featured.html"),"utf8"),/name="robots" content="noindex, follow"/);
-   const homepage=await fs.readFile(path.join(root,"index.html"),"utf8");assert.match(homepage,/id="featuredCarousel"/);assert.ok(!homepage.includes('class="hero trust-hero"'));assert.match(homepage,/Mieza connects customers in Ghana/);
+   const homepage=await fs.readFile(path.join(root,"index.html"),"utf8");assert.match(homepage,/id="featuredCarousel"/);assert.ok(!homepage.includes('class="hero trust-hero"'));assert.match(homepage,/Mieza is a Ghanaian online marketplace/);
+   assert.match(homepage,/<header[^>]+id="storefrontHeader"[\s\S]*?id="shopSearchInput"[\s\S]*?<\/header>/);
+   assert.equal((homepage.match(/id="shopSearchInput"/g)||[]).length,1);
+   assert.match(homepage,/href="about-mieza.html">About Us/);assert.match(homepage,/href="#footerSocial">Media Handles/);
+   assert.match(homepage,/id="footerSocial" aria-labelledby/);
+   assert.match(homepage,/Our Mission/);assert.match(homepage,/Our Vision/);
+   const about=await fs.readFile(path.join(root,"about-mieza.html"),"utf8");
+   assert.match(about,/rel="canonical" href="https:\/\/miezadelivery.com\/about-mieza.html"/);
+   assert.match(about,/Our Mission/);assert.match(about,/Our Vision/);
    const xml=await fs.readFile(path.join(root,"sitemap.xml"),"utf8");assert.ok(xml.includes(SEO.ORIGIN+pp));assert.ok(!xml.includes("admin-"));
  }finally{await fs.rm(root,{recursive:true,force:true});}
 });
@@ -83,4 +91,65 @@ test("browser metadata and links use generated URLs only after publication is co
  const offline=createMock(false);offline.api.liveProduct(sample[0],sample[0].products[0]);await offline.api.loadPublished();await new Promise(r=>setImmediate(r));
  assert.equal(offline.nodes.find(x=>x.rel==="canonical").href,SEO.ORIGIN+SEO.legacyProduct(a,b));assert.equal(offline.link.href,SEO.ORIGIN+SEO.legacyProduct(a,b));
  online.api.noindex();assert.equal(online.nodes.find(x=>x.name==="robots").content,"noindex, follow");
+});
+
+test("homepage navigation closes correctly, preserves search access and measures the sticky header",async()=>{
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/homepage-polish.js",import.meta.url),"utf8");
+ class Node {
+  constructor(){this.attrs={};this.events={};this.classes=new Set();this.classList={toggle:(key,value)=>value?this.classes.add(key):this.classes.delete(key)};this.children=[];}
+  setAttribute(key,value){this.attrs[key]=value;}
+  getAttribute(key){return this.attrs[key];}
+  addEventListener(key,handler){(this.events[key]??=[]).push(handler);}
+  fire(key,event={}){for(const handler of this.events[key]||[])handler(event);}
+  contains(target){return target===this||this.children.includes(target);}
+  querySelector(){return this.children[0];}
+  focus(){this.focused=true;this.fire("focus");}
+ }
+ const ids=["storefrontHeader","navLinks","hamburger","marketplaceSearchForm","shopSearchInput","searchSuggestions"];
+ const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));
+ const {storefrontHeader:header,navLinks:menu,hamburger:toggle,marketplaceSearchForm:form,shopSearchInput:search,searchSuggestions:suggestions}=nodes;
+ const first=new Node();first.closest=s=>s==="a"?first:null;menu.children=[first];form.children=[search,suggestions];
+ header.getBoundingClientRect=()=>({height:108.4});
+ const doc=new Node(),media=new Node(),win=new Node();const styles={};
+ doc.getElementById=id=>nodes[id];doc.documentElement={style:{setProperty:(k,v)=>styles[k]=v}};
+ media.matches=true;win.matchMedia=()=>media;
+ let resizeCallback;
+ class ResizeObserver{constructor(fn){resizeCallback=fn;}observe(target){assert.equal(target,header);}}
+ win.ResizeObserver=ResizeObserver;
+ vm.runInNewContext(source,{document:doc,window:win,ResizeObserver});
+ assert.equal(styles["--mieza-header-height"],"109px");
+ assert.ok(resizeCallback);
+ toggle.fire("click",{detail:0});assert.equal(toggle.attrs["aria-expanded"],"true");assert.ok(menu.classes.has("active"));assert.ok(suggestions.hidden);assert.ok(first.focused);
+ doc.fire("keydown",{key:"Escape"});assert.equal(toggle.attrs["aria-expanded"],"false");assert.ok(toggle.focused);
+ toggle.fire("click",{detail:1});menu.fire("click",{target:first});assert.ok(!menu.classes.has("active"));
+ toggle.fire("click",{detail:1});search.fire("focus");assert.ok(!menu.classes.has("active"));
+ suggestions.hidden=false;doc.fire("click",{target:new Node()});assert.equal(suggestions.hidden,true);
+ toggle.fire("click",{detail:1});media.matches=false;media.fire("change");assert.equal(toggle.attrs["aria-expanded"],"false");
+});
+
+test("sticky search submits from anywhere and suggestions follow the same marketplace filters",async()=>{
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/shops.js",import.meta.url),"utf8");
+ class Node {
+  constructor(){this.events={};this.value="";this.hidden=true;this.innerHTML="";this.textContent="";}
+  addEventListener(key,handler){(this.events[key]??=[]).push(handler);}
+  fire(key,event={}){for(const handler of this.events[key]||[])handler(event);}
+  contains(target){return this===target||target===nodes.shopSearchInput;}
+  blur(){this.blurred=true;doc.activeElement=null;}
+  scrollIntoView(opts){this.scroll=opts;}
+ }
+ const ids=["shopsGrid","marketplaceResultsTitle","marketplaceResultsCount","marketplaceActiveFilters","shopSearchInput","searchSuggestions","marketplaceSearchForm","marketplaceCategories"];
+ const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));
+ const doc={getElementById:id=>nodes[id]||null,activeElement:nodes.shopSearchInput};
+ const products=[{_id:b,shopId:a,name:"Fried rice",category:"Food & Beverages",price:50,shopName:"Local cafe"},{_id:c,shopId:a,name:"Rice bag",category:"Groceries",price:80,shopName:"Local store"}];
+ const ctx={window:{MiezaSEO:{loadPublished(){},refreshLinks(){}},matchMedia:()=>({matches:false})},document:doc,fetch:async(url)=>({ok:true,json:async()=>url.endsWith("/marketplace/products")?products:[]}),localStorage:{getItem:()=>"[]"},console};
+ vm.runInNewContext(source,ctx);await new Promise(r=>setImmediate(r));
+ nodes.shopSearchInput.value="rice";nodes.shopSearchInput.fire("input");
+ assert.match(nodes.searchSuggestions.innerHTML,/Fried rice/);assert.match(nodes.searchSuggestions.innerHTML,/Rice bag/);
+ assert.equal(nodes.marketplaceResultsCount.textContent,"2 products available");
+ nodes.marketplaceCategories.fire("click",{target:{closest:()=>({dataset:{category:"Food & Beverages"}})}});
+ nodes.shopSearchInput.fire("input");
+ assert.match(nodes.searchSuggestions.innerHTML,/Fried rice/);assert.doesNotMatch(nodes.searchSuggestions.innerHTML,/Rice bag/);
+ let prevented=false;nodes.marketplaceSearchForm.fire("submit",{preventDefault(){prevented=true;}});
+ assert.ok(prevented);assert.ok(nodes.shopSearchInput.blurred);assert.ok(nodes.searchSuggestions.hidden);
+ assert.equal(nodes.marketplaceResultsTitle.textContent,"Search results");assert.equal(nodes.marketplaceResultsTitle.scroll.block,"start");
 });

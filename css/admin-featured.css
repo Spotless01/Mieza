@@ -58,3 +58,17 @@ body.featured-admin{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans
 
 .fa-jump{display:none}.fa-jump a{background:#fff;color:var(--fa-dark);border:1px solid var(--fa-line);border-radius:8px;font-size:.8rem;font-weight:650;text-decoration:none;padding:9px 12px;flex:1;text-align:center}.fa-panel{scroll-margin-top:12px}
 @media(max-width:900px){.fa-jump{display:flex;gap:8px;margin-bottom:12px}}
+
+/* Compact product rows, including on mobile; all existing editing actions are retained. */
+.fa-item-meta small{margin-top:3px;line-height:1.35}
+.fa-selected-item .fa-row-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.fa-selected-item .fa-row-actions button{min-width:0;min-height:38px;padding:7px 4px;font-size:.74rem;white-space:normal;line-height:1.2}
+@media(max-width:620px){
+  .fa-selected-item{grid-template-columns:18px 54px minmax(0,1fr);gap:7px;padding:8px}
+  .fa-selected-item img,.fa-selected-item .fa-no-image{width:54px;height:54px}
+  .fa-product{grid-template-columns:54px minmax(0,1fr) auto;gap:7px;padding:8px}
+  .fa-product img{width:54px;height:54px}
+  .fa-product button{min-height:42px}
+  .fa-selected-item .fa-row-actions button{min-height:42px}
+}
+@media(max-width:350px){.fa-product{grid-template-columns:48px minmax(0,1fr)}.fa-product img{width:48px;height:48px}.fa-product button{grid-column:1/-1}}

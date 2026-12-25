@@ -1,0 +1,15 @@
+index.html
+about-mieza.html
+admin-featured.html
+css/homepage-polish.css
+css/mieza-about.css
+css/featured-carousel.css
+css/admin-featured.css
+js/homepage-polish.js
+js/shops.js
+js/featured-carousel.js
+js/admin-featured.js
+seo/seo.test.mjs
+backend/tests/featured-products.test.js
+MIEZA-STOREFRONT-POLISH.md
+MIEZA-STOREFRONT-PATCH-FILES.txt

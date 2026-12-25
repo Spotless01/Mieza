@@ -57,17 +57,19 @@ test("mounted carousel advances, pauses, supports manual controls and hides unav
   append(e){this.children.push(e);}
   contains(e){return Object.values(elems).includes(e);}
  }
- const ids=["featuredCarousel","featuredSlide","featuredName","featuredVendor","featuredPrice","featuredDescription","featuredImage","featuredDots","featuredControls","featuredPrevious","featuredNext","featuredToggle","featuredStatus"];
+ const ids=["featuredCarousel","featuredSlide","featuredName","featuredVendor","featuredPrice","featuredDescription","featuredImage","featuredDots","featuredPosition","featuredControls","featuredPrevious","featuredNext","featuredToggle","featuredStatus"];
  const elems=Object.fromEntries(ids.map(id=>[id,new Elem()]));
  elems.featuredCarousel.hidden=true;
  const doc=new Elem();doc.getElementById=id=>elems[id];doc.createElement=()=>new Elem();
  let timer=null,updates=0;
  const items=[publicProduct(vendor(),product(B,"Rice")),publicProduct(vendor(),product(C,"Fufu"))];
- const win={fetch:async()=>({ok:true,json:async()=>({items})}),AbortSignal,matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:fn=>{timer=fn;return 1;},clearTimeout:()=>timer=null,MiezaSEO:{refreshLinks:()=>updates++}};
+ const win={fetch:async()=>({ok:true,json:async()=>({items})}),AbortSignal,matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:fn=>{timer=fn;return 1;},clearTimeout:()=>timer=null,MiezaSEO:{town:require("../../js/seo").town,refreshLinks:()=>updates++}};
  Carousel.mount(doc,win);await new Promise(r=>setImmediate(r));
  assert.equal(elems.featuredCarousel.hidden,false);assert.equal(elems.featuredName.textContent,"Rice");
+ assert.equal(elems.featuredVendor.textContent,"Local shop · Obuasi");
+ assert.equal(elems.featuredPosition.textContent,"1 / 2");
  assert.equal(elems.featuredDots.children.length,2);assert.ok(timer);
- timer();assert.equal(elems.featuredName.textContent,"Fufu");
+ timer();assert.equal(elems.featuredName.textContent,"Fufu");assert.equal(elems.featuredPosition.textContent,"2 / 2");
  elems.featuredPrevious.emit("click");assert.equal(elems.featuredName.textContent,"Rice");assert.equal(timer,null);
  assert.equal(elems.featuredToggle.textContent,"Play");elems.featuredToggle.emit("click");assert.ok(timer);
  elems.featuredCarousel.emit("pointerenter",{pointerType:"mouse"});assert.equal(timer,null);elems.featuredCarousel.emit("pointerleave");assert.ok(timer);

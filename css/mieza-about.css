@@ -1,0 +1,51 @@
+/* Shared editorial layout for the homepage and the indexable About Mieza page. */
+.mieza-about-section{--ma-green:#086b4a;--ma-deep:#064e3b;--ma-mint:#e8f6ef;--ma-line:#dce8e1;color:#183129}
+.mieza-homepage .mieza-about-section{max-width:1288px;width:calc(100% - clamp(24px,6vw,72px));margin:42px auto}
+.mieza-about-section .ma-intro{
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr);gap:clamp(18px,4vw,48px);
+  align-items:center;background:#064e3b;color:#fff;border-radius:20px;padding:clamp(21px,4vw,52px);overflow:hidden
+}
+.mieza-about-section .ma-intro :is(h1,h2,h3,p){color:inherit;margin:0;max-width:none}
+.mieza-about-section .ma-intro-copy > :is(h1,h2){font-size:1.05rem;font-weight:700;color:#cbe9d8;margin:0 0 10px}
+.mieza-about-section .ma-intro .ma-headline{font-size:clamp(1.8rem,4vw,3.15rem);font-weight:800;line-height:1.15;letter-spacing:-.035em;margin-bottom:14px}
+.mieza-about-section .ma-intro-copy > p:not(.ma-headline){font-size:clamp(.95rem,1.4vw,1.08rem);line-height:1.65;color:#e8f6ef;max-width:65ch}
+.ma-link{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border:1px solid #086b4a;border-radius:9px;background:#086b4a;color:#fff!important;text-decoration:none;font-size:.9rem;font-weight:700;line-height:1.35}
+.mieza-about-section .ma-link-light{background:#fff;color:#064e3b!important;border-color:#fff;margin-top:18px}
+.ma-link:hover{filter:brightness(.95)}
+.mieza-about-section .ma-intro-aside{display:grid;gap:12px}
+.mieza-about-section .ma-intro-aside > div{background:#ffffff10;border:1px solid #ffffff36;padding:17px;border-radius:12px}
+.mieza-about-section .ma-intro-aside :is(h2,h3){font-size:1.04rem;font-weight:750;margin-bottom:6px;color:#fff}
+.mieza-about-section .ma-intro-aside p{font-size:.9rem;color:#d7eee1;line-height:1.45}
+.mieza-about-section .ma-purpose-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.mieza-about-section .ma-purpose{background:white;border:1px solid var(--ma-line);border-radius:15px;padding:clamp(18px,3vw,32px);min-width:0}
+.mieza-about-section .ma-purpose:nth-child(2){background:#e8f6ef;border-color:#cde3d6}
+.mieza-about-section .ma-purpose :is(h2,h3){color:var(--ma-deep);font-size:1.25rem;line-height:1.25;margin:0 0 9px}
+.mieza-about-section .ma-purpose p{color:#344b40;font-size:1rem;line-height:1.65;margin:0}
+.mieza-about-page .seo-catalog-main{max-width:1180px;padding:24px clamp(12px,4vw,40px) 40px}
+.mieza-about-page .seo-catalog-header{padding:10px clamp(12px,4vw,40px);gap:10px}
+.mieza-about-page .seo-catalog-header img{display:block}
+.mieza-about-page .seo-catalog-header nav{font-size:.84rem;gap:6px 14px}
+.mieza-about-page .seo-catalog-header nav a{padding:5px 0}
+.mieza-about-page .ma-detail{margin-top:26px}
+.mieza-about-page .ma-detail > h2{margin:0 0 14px;font-size:1.45rem}
+.mieza-about-page .ma-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mieza-about-page .ma-detail-grid article,.mieza-about-page .ma-coverage{background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:20px}
+.mieza-about-page .ma-detail-grid h3{margin:0 0 8px;font-size:1.08rem;color:#064e3b}
+.mieza-about-page .ma-detail-grid p,.mieza-about-page .ma-coverage p{margin:0 0 10px;color:#465b52}
+.mieza-about-page .ma-detail-grid a{font-size:.88rem}
+.mieza-about-page .ma-partner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#e8f6ef;border-radius:14px;padding:22px;margin-top:18px}
+.mieza-about-page .ma-partner h2{margin:0 0 6px}
+.mieza-about-page .ma-partner p{margin:0}
+.mieza-about-page .ma-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mieza-about-page .ma-link-outline{background:white;color:#064e3b!important}
+.mieza-about-page .ma-coverage h2:not(:first-child){margin-top:20px}
+@media(max-width:680px){
+  .mieza-homepage .mieza-about-section{margin:26px auto}
+  .mieza-about-section .ma-intro,.mieza-about-section .ma-purpose-grid,.mieza-about-page .ma-detail-grid{grid-template-columns:minmax(0,1fr)}
+  .mieza-about-section .ma-intro{border-radius:15px;gap:18px}
+  .mieza-about-section .ma-intro-aside{gap:8px}
+  .mieza-about-section .ma-intro-aside>div{padding:12px}
+  .mieza-about-section .ma-purpose-grid{gap:9px;margin-top:9px}
+  .mieza-about-page .ma-detail-grid article,.mieza-about-page .ma-coverage{padding:16px}
+  .mieza-about-page .ma-partner{padding:16px}
+}

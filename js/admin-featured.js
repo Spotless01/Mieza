@@ -34,7 +34,8 @@
     if(item.available===false){
       box.append(make("small","", "Removed, unavailable or image missing. Remove it before publishing."));
     }else{
-      box.append(make("small","",item.shopName+(item.shopLocation?" · "+item.shopLocation:"")),make("strong","",money(item)));
+      const town=window.MiezaSEO?.town?.(item.shopLocation) || "";
+      box.append(make("small","",item.shopName+(town?" · "+town:"")),make("strong","",money(item)));
     }
     return box;
   }

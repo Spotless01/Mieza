@@ -5,6 +5,7 @@ const productsGrid = document.getElementById("shopsGrid");
 const vendorGrid = document.getElementById("vendorDirectoryGrid");
 const searchInput = document.getElementById("shopSearchInput");
 const suggestions = document.getElementById("searchSuggestions");
+const searchForm = document.getElementById("marketplaceSearchForm");
 const categoryContainer = document.getElementById("marketplaceCategories");
 const sortSelect = document.getElementById("marketplaceSort");
 
@@ -193,7 +194,7 @@ function renderProducts() {
   const title = document.getElementById("marketplaceResultsTitle");
   const count = document.getElementById("marketplaceResultsCount");
   const active = document.getElementById("marketplaceActiveFilters");
-  if (title) title.textContent = activeCategory === "All categories" ? "All products" : activeCategory;
+  if (title) title.textContent = searchTerm ? "Search results" : activeCategory === "All categories" ? "All products" : activeCategory;
   if (count) count.textContent = `${list.length} product${list.length === 1 ? "" : "s"} available`;
   if (active) active.innerHTML = [
     activeCategory !== "All categories" ? `<span>${safeText(activeCategory)} <button data-clear-category aria-label="Clear category">×</button></span>` : "",
@@ -259,9 +260,9 @@ function renderSuggestions() {
   if (!suggestions) return;
   const q = searchTerm;
   if (q.length < 2) { suggestions.hidden = true; suggestions.innerHTML = ""; return; }
-  const matches = allProducts.filter(p => matchesLocation(p) &&
-    [p.name,p.description,p.category,p.subcategory,p.shopName].join(" ").toLowerCase().includes(q)
-  ).slice(0,6);
+  // Suggestions and results use the same search, category and location filters.
+  if (searchForm && !searchForm.contains(document.activeElement)) { suggestions.hidden = true; return; }
+  const matches = filteredProducts().slice(0,6);
   suggestions.innerHTML = matches.length ? matches.map(p => `
     <a class="search-suggestion-item" href="product.html?shopId=${encodeURIComponent(p.shopId || "")}&productId=${encodeURIComponent(p._id)}">
       <img src="${safeText(imageUrl(p.image || p.images?.[0]))}" alt="">
@@ -284,6 +285,7 @@ async function loadMarketplace() {
     renderCategories();
     renderProducts();
     renderVendors();
+    renderSuggestions();
     updateMarketplaceCartCount();
   } catch (error) {
     console.error("Marketplace loading error:", error);
@@ -312,6 +314,18 @@ searchInput?.addEventListener("input", () => {
   searchTerm = searchInput.value.trim().toLowerCase();
   renderProducts();
   renderSuggestions();
+});
+searchInput?.addEventListener("focus", renderSuggestions);
+searchForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  searchTerm = searchInput.value.trim().toLowerCase();
+  renderProducts();
+  searchInput.blur();
+  if (suggestions) suggestions.hidden = true;
+  // Search remains accessible even from the footer; submit brings the filtered grid into view.
+  document.getElementById("marketplaceResultsTitle")?.scrollIntoView({
+    block:"start", behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+  });
 });
 sortSelect?.addEventListener("change", renderProducts);
 document.getElementById("clearMarketplaceFilters")?.addEventListener("click", clearFilters);

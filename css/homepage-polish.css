@@ -1,0 +1,97 @@
+/* Homepage only. Keep the search and compact navigation in a single sticky header. */
+html:has(body.mieza-homepage){scroll-padding-top:calc(var(--mieza-header-height,120px) + 12px)}
+.mieza-homepage .main-header{
+  display:block;position:sticky;top:0;z-index:1000;padding:0;
+  background:#fff;backdrop-filter:none;overflow:visible;
+  box-shadow:0 3px 14px #123a2c12
+}
+.mieza-homepage .main-header .nav{
+  position:static;width:100%;max-width:1360px;min-height:0;margin:auto;
+  padding:9px clamp(12px,3vw,36px) 6px;gap:10px;flex-wrap:nowrap;
+  justify-content:space-between;align-items:center;
+}
+.mieza-homepage .main-header .logo{flex:none;margin:0;line-height:1}
+.mieza-homepage .logo a{display:block}
+.mieza-homepage .logo .mieza-brand-logo{height:42px;width:auto;max-width:105px}
+.mieza-homepage .main-header .cart-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  flex:none;min-height:42px;margin:0;padding:7px 13px;border-radius:10px;
+  font-size:.87rem;line-height:1.25;
+}
+.mieza-homepage .mieza-header-actions{gap:7px;flex:none}
+.mieza-homepage .mieza-notification-toggle{width:42px;height:42px;font-size:18px;padding:0}
+.mieza-homepage .main-header .nav-links{
+  flex:1;justify-content:center;gap:3px 14px;align-items:center;
+  flex-wrap:wrap;position:static;width:auto;min-width:0;margin:0;
+}
+.mieza-homepage .main-header .nav-links a{font-size:.79rem;line-height:1.4;padding:5px 2px}
+.mieza-homepage .main-header .nav-menu-label{display:none}
+.mieza-homepage .main-header .hamburger{
+  display:none;flex:none;align-items:center;justify-content:center;
+  width:42px;height:42px;min-width:42px;padding:0;
+  background:#e8f6ef;color:#064e3b;border:1px solid #cce0d4;border-radius:10px;
+  font-size:1rem;line-height:1;box-shadow:none
+}
+.mieza-homepage .hamburger-lines{display:grid;gap:4px;width:20px}
+.mieza-homepage .hamburger-lines span{display:block;height:2px;border-radius:2px;background:currentColor}
+.mieza-homepage .hamburger[aria-expanded="true"]{background:#d9efe2}
+.mieza-homepage .hamburger[aria-expanded="true"] .hamburger-lines span:first-child{transform:translateY(6px) rotate(45deg)}
+.mieza-homepage .hamburger[aria-expanded="true"] .hamburger-lines span:nth-child(2){opacity:0}
+.mieza-homepage .hamburger[aria-expanded="true"] .hamburger-lines span:last-child{transform:translateY(-6px) rotate(-45deg)}
+
+.mieza-homepage .main-header .marketplace-search-row{display:block;max-width:1360px;width:100%;margin:0 auto;padding:0 clamp(12px,3vw,36px) 9px}
+.mieza-homepage .main-header .marketplace-search-wrap{min-height:44px;padding:3px 4px 3px 12px;gap:7px;border:1px solid #a9cdb9;border-radius:11px;box-shadow:none}
+.mieza-homepage .main-header .marketplace-search-wrap:focus-within{box-shadow:0 0 0 2px #086b4a20;border-color:#086b4a}
+.mieza-homepage .main-header #shopSearchInput{
+  flex:1;min-width:0;min-height:38px;width:auto;margin:0;
+  padding:7px 3px;font-size:16px;line-height:1.25;outline:none!important;
+}
+.mieza-homepage .marketplace-search-submit{
+  flex:none;border-radius:8px;background:#086b4a;color:white;
+  font-size:.83rem;min-height:38px;margin:0;padding:7px 13px;
+}
+.mieza-homepage .search-suggestions{
+  max-height:min(45vh,360px);max-height:min(45dvh,360px);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  -webkit-overflow-scrolling:touch
+}
+.mieza-homepage .search-suggestions[hidden]{display:none}
+.mieza-homepage .search-suggestion-item:hover,.mieza-homepage .search-suggestion-item:focus-visible{background:#e8f6ef}
+.mieza-homepage #shops-section.marketplace-section{margin-top:0;padding-top:10px!important}
+.mieza-homepage #marketplaceResultsTitle{scroll-margin-top:0}
+.mieza-homepage #footerSocial{scroll-margin-top:3px}
+.mieza-homepage .footer-social h3{margin:0 0 10px}
+
+@media(max-width:1199px){
+  .mieza-homepage .main-header .logo{margin-right:auto}
+  .mieza-homepage .main-header .hamburger{display:inline-flex}
+  .mieza-homepage .main-header .nav-links{
+    position:absolute;top:calc(100% + 5px);right:clamp(12px,3vw,36px);left:auto;
+    width:min(320px,calc(100% - 24px));max-height:min(55vh,400px);max-height:min(55dvh,400px);
+    max-block-size:min(55dvh,400px,calc(100dvh - var(--mieza-header-height,120px) - 12px));
+    display:none;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;
+    gap:0;padding:6px;background:#fff;border:1px solid #dce8e1;border-radius:13px;
+    overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+    box-shadow:0 14px 30px #123a2c24;z-index:1100;
+    opacity:1;visibility:visible;transform:none;
+  }
+  .mieza-homepage .main-header .nav-links.active{display:flex}
+  .mieza-homepage .main-header .nav-links a{flex:0 0 auto;display:flex;align-items:center;min-height:43px;padding:9px 12px;border-radius:8px;font-size:.9rem!important;overflow-wrap:anywhere}
+  .mieza-homepage .main-header .nav-links a:is(:hover,:focus-visible){background:#e8f6ef}
+  .mieza-homepage .main-header .nav-menu-label{display:block;flex:0 0 auto;padding:10px 12px 5px}
+}
+@media(max-width:760px){
+  .mieza-homepage .main-header .nav{gap:7px;padding-top:6px;padding-bottom:5px}
+  .mieza-homepage .logo .mieza-brand-logo{height:40px;max-width:85px}
+  .mieza-homepage .main-header .hamburger,.mieza-homepage .mieza-notification-toggle{width:40px;height:40px;min-width:40px}
+  .mieza-homepage .main-header .cart-btn{min-height:40px;padding:7px 11px}
+  .mieza-homepage .main-header .marketplace-search-row{padding-bottom:7px}
+  .mieza-homepage .marketplace-search-submit{padding-inline:10px}
+}
+@media(max-width:350px){
+  .mieza-homepage .main-header .nav{gap:5px}
+  .mieza-homepage .mieza-header-actions{gap:5px}
+  .mieza-homepage .main-header .cart-btn{padding-inline:8px}
+  .mieza-homepage .main-header .marketplace-search-wrap{gap:4px;padding-left:8px}
+}
+@media(prefers-reduced-motion:reduce){html:has(body.mieza-homepage){scroll-behavior:auto}}

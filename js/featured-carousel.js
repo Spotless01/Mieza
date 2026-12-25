@@ -39,7 +39,7 @@
     const el=id=>doc.getElementById(id);
     const link=el("featuredSlide"), name=el("featuredName"), vendor=el("featuredVendor"), price=el("featuredPrice"),
       description=el("featuredDescription"), image=el("featuredImage"), dots=el("featuredDots"),
-      controls=el("featuredControls"), previous=el("featuredPrevious"), next=el("featuredNext"), toggle=el("featuredToggle"), status=el("featuredStatus");
+      controls=el("featuredControls"), position=el("featuredPosition"), previous=el("featuredPrevious"), next=el("featuredNext"), toggle=el("featuredToggle"), status=el("featuredStatus");
     let slides=[], current=0, timer=null, hover=false, focused=false, swipe=null, suppressClickUntil=0;
     const motion=win.matchMedia("(prefers-reduced-motion: reduce)");
     let paused=motion.matches;
@@ -70,7 +70,9 @@
       root.hidden=false;current=nextIndex(index,0,slides.length);
       const item=slides[current];
       name.textContent=item.name;
-      vendor.textContent=item.shopName + (item.shopLocation ? " · "+item.shopLocation : "");
+      const town=win.MiezaSEO?.town?.(item.shopLocation) || "";
+      vendor.textContent=item.shopName + (town ? " · "+town : "");
+      if(position)position.textContent=(current+1)+" / "+slides.length;
       price.textContent=priceLabel(item);
       description.textContent=item.description || "";
       description.hidden=!item.description;

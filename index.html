@@ -21,60 +21,47 @@
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261218-trust">
-<link rel="stylesheet" href="css/featured-carousel.css?v=20261224">
+<link rel="stylesheet" href="css/featured-carousel.css?v=20261224-ui2">
+<link rel="stylesheet" href="css/homepage-polish.css?v=20261224-ui2">
+<link rel="stylesheet" href="css/mieza-about.css?v=20261224-ui2">
 </head>
-  <body class="mieza-storefront">
+  <body class="mieza-storefront mieza-homepage">
 
-    <!-- HEADER -->
-    <header class="main-header">
-
+    <!-- Sticky header: one search field, available throughout the homepage. -->
+    <header class="main-header" id="storefrontHeader">
       <div class="nav">
-
-        <h1 class="logo"><img src="/icons/mieza-logo.png?v=2" alt="Mieza – local online marketplace" class="mieza-brand-logo"></h1>
-
-        <!-- HAMBURGER -->
-        <button class="hamburger" id="hamburger">
-          ☰
+        <h1 class="logo"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png?v=2" alt="Mieza – local online marketplace" class="mieza-brand-logo"></a></h1>
+        <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navLinks">
+          <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
-
-        <!-- NAV LINKS -->
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
-          <a class="nav-primary-link" href="#shops-section">Shop & Discover</a>
+          <a class="nav-primary-link" href="#shops-section">Shop &amp; Discover</a>
           <a href="#vendor-directory">Browse Vendors</a>
           <a href="#mieza-services">Services</a>
           <a href="track-order.html">Track an Order</a>
-          <span class="nav-menu-label">ACCOUNT ACCESS</span>
+          <a href="about-mieza.html">About Us</a>
+          <a href="#footerSocial">Media Handles</a>
+          <a href="#contact">Contact Mieza</a>
+          <span class="nav-menu-label">PARTNER ACCESS</span>
           <a href="shop-register.html">Become a Vendor</a>
           <a href="shop-login.html">Vendor Login</a>
-          <a href="rider-register.html">Become a Delivery Rider</a><a href="rider-login.html">Delivery Rider Login</a>
-          <a href="#contact">Contact Mieza</a>
+          <a href="rider-register.html">Become a Delivery Rider</a>
+          <a href="rider-login.html">Delivery Rider Login</a>
         </nav>
-
-        <!-- CART -->
-        <a href="cart.html" class="cart-btn">
-          Cart <span id="cartCount">0</span>
-        </a>
-
+        <!-- The push script inserts the notification button next to this cart. -->
+        <a href="cart.html" class="cart-btn">Cart <span id="cartCount">0</span></a>
       </div>
-
+      <form class="marketplace-search-row" id="marketplaceSearchForm" role="search" aria-label="Search Mieza">
+        <div class="marketplace-search-wrap">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input type="search" id="shopSearchInput" placeholder="Search products, food or shops" autocomplete="off" aria-label="Search marketplace products, brands or shops" enterkeyhint="search" aria-controls="searchSuggestions">
+          <button type="submit" class="marketplace-search-submit">Search</button>
+          <div id="searchSuggestions" class="search-suggestions" aria-label="Suggested products" hidden></div>
+        </div>
+      </form>
     </header>
 
-
-    <!-- HERO -->
-
-
-
-      <!-- PRODUCT-FIRST MARKETPLACE -->
     <section id="shops-section" class="marketplace-section">
-      <div class="marketplace-search-row">
-        <div class="marketplace-search-wrap">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input type="search" id="shopSearchInput" placeholder="Search products, brands, food or shops..." autocomplete="off" aria-label="Search marketplace products">
-          <div id="searchSuggestions" class="search-suggestions" role="listbox" hidden></div>
-        </div>
-
-      </div>
-
       <section id="featuredCarousel" class="featured-carousel" aria-roledescription="carousel" aria-label="Featured products" hidden>
         <a id="featuredSlide" class="featured-slide" href="#marketplaceResultsTitle">
           <div class="featured-copy">
@@ -90,6 +77,7 @@
         <div class="featured-controls" id="featuredControls" hidden>
           <button id="featuredPrevious" class="featured-control" type="button" aria-label="Previous featured product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
           <div class="featured-dots" id="featuredDots" aria-label="Choose a featured product"></div>
+          <span id="featuredPosition" class="featured-position" aria-hidden="true"></span>
           <button id="featuredNext" class="featured-control" type="button" aria-label="Next featured product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           <button id="featuredToggle" class="featured-control featured-toggle" type="button" aria-label="Pause automatic slides">Pause</button>
         </div>
@@ -370,60 +358,43 @@
     </section>
 
 
-      <!-- ABOUT US SECTION -->
-    <section id="about" class="about-section reveal">
-
-      <div class="about-container">
-        <h2>About Mieza</h2>
-
-        <p class="about-intro">
-          Mieza connects customers in Ghana, including Obuasi, with approved local vendors.
-          Shop food, groceries and other products, follow your order and arrange delivery to your doorstep.
-        </p>
-
-        <!-- MISSION & VISION -->
-        <div class="mission-vision">
-
-          <div class="mv-card reveal fade-right">
-
-            <h3>Our Mission</h3>
-
-            <p>
-              To empower local businesses by connecting them to more new customers 
-              while providing a seamless and reliable shopping experience for
-              everyone.
-            </p>
-
-          </div>
-
-          <div class="mv-card reveal fade-right">
-
-            <h3>Our Vision</h3>
-
-            <p>
-              To become Africa's most trusted local marketplace, where communities
-              thrive through technology, convenience, and fair trade.
-            </p>
-
-          </div>
-
+    <!-- About Mieza is also available as a dedicated, indexable page. -->
+    <section id="about" class="mieza-about-section" aria-labelledby="aboutTitle">
+      <div class="ma-intro">
+        <div class="ma-intro-copy">
+          <h2 id="aboutTitle">About Mieza</h2>
+          <p class="ma-headline">Local shopping, made easier.</p>
+          <p>Mieza is a Ghanaian online marketplace built to bring local shops closer to the people who need them. We help customers discover and buy products from shops in their communities and have their purchases delivered to their doorstep. At the same time, we give local businesses greater visibility and an opportunity to reach new customers.</p>
+          <a class="ma-link ma-link-light" href="about-mieza.html">More about Mieza <span aria-hidden="true">→</span></a>
         </div>
-
+        <div class="ma-intro-aside">
+          <div><h3>For customers</h3><p>Find what you need nearby and shop with convenience.</p></div>
+          <div><h3>For local shops</h3><p>Be discovered, reach more customers and grow your business.</p></div>
+        </div>
       </div>
-
+      <div class="ma-purpose-grid">
+        <article class="ma-purpose"><h3>Our Mission</h3><p>To make everyday shopping easy and accessible by connecting people with local shops and convenient doorstep delivery, while helping local businesses gain visibility, reach new customers and grow.</p></article>
+        <article class="ma-purpose"><h3>Our Vision</h3><p>To build a trusted marketplace where anyone can easily buy what they need from shops around them, and where local businesses have the opportunity to thrive.</p></article>
+      </div>
     </section>
 
     <footer class="footer">
-      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="about-mieza.html">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse product catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><div class="footer-social" id="footerSocial" hidden><h3>Follow Mieza</h3><div id="footerSocialLinks"></div></div><p class="mieza-footer-bottom">© 2026 Mieza. All rights reserved.</p>
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="about-mieza.html">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse product catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
+        <a href="https://www.tiktok.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♪</span>TikTok</a>
+        <a href="https://www.instagram.com/miezamarketplace/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◎</span>Instagram</a>
+        <a href="https://www.threads.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">@</span>Threads</a>
+        <a href="https://www.facebook.com/share/1EDVEzpDuy/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">f</span>Facebook</a>
+        <a href="https://x.com/miezaghana" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span>X</a>
+      </div></section><p class="mieza-footer-bottom">© 2026 Mieza. All rights reserved.</p>
     </footer>
 
 
       <!-- SCRIPTS -->
-    <script src="js/storefront-refresh.js" defer></script>
+    <script src="js/homepage-polish.js?v=20261224-ui2" defer></script>
     <script src="js/cart.js"></script>
     <script src="js/seo.js?v=20261224"></script>
-    <script src="js/featured-carousel.js?v=20261224" defer></script>
-    <script src="js/shops.js?v=20261224-seo"></script> 
+    <script src="js/featured-carousel.js?v=20261224-ui2" defer></script>
+    <script src="js/shops.js?v=20261224-ui2"></script> 
 
 
       <!-- INITIALIZE CART COUNTS -->
@@ -451,54 +422,6 @@
         window.addEventListener("scroll", revealOnScroll);
         revealOnScroll();
       });
-    </script>
-
-    <script>
-
-      document.addEventListener("DOMContentLoaded", () => {
-
-        const hamburger =
-          document.getElementById("hamburger");
-
-        const navLinks =
-          document.getElementById("navLinks");
-
-        // TOGGLE MENU
-        hamburger.addEventListener("click", (e) => {
-
-          e.stopPropagation();
-
-          navLinks.classList.toggle("active");
-
-        });
-
-        // CLOSE WHEN CLICKING LINK
-        navLinks.querySelectorAll("a").forEach(link => {
-
-          link.addEventListener("click", () => {
-
-            navLinks.classList.remove("active");
-
-          });
-
-        });
-
-        // CLOSE WHEN CLICKING OUTSIDE
-        document.addEventListener("click", (e) => {
-
-          if (
-            !navLinks.contains(e.target) &&
-            !hamburger.contains(e.target)
-          ) {
-
-            navLinks.classList.remove("active");
-
-          }
-
-        });
-
-      });
-
     </script>
 
     <script>
