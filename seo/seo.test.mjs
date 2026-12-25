@@ -6,7 +6,7 @@ import SEO from "../js/seo.js";
 import {buildCatalogue,normalizeCatalogue,build,sitemap} from "./build.mjs";
 import {changed} from "./indexnow.mjs";
 const a="aaaaaaaaaaaaaaaaaaaaaaaa", b="bbbbbbbbbbbbbbbbbbbbbbbb", c="cccccccccccccccccccccccc", d="dddddddddddddddddddddddd", e="eeeeeeeeeeeeeeeeeeeeeeee";
-const sample=[{_id:a,shopName:"Local <Shop>",shopLocation:"Nyameso, Obuasi, Ashanti Region, Ghana",thumbnail:"https://media.miezadelivery.com/shop.jpg",email:"private@example.com",phone:"SECRET PHONE",momoNumber:"SECRET MOMO",products:[{_id:b,name:"Rice & Chicken",description:'Good food </script><script>alert(1)</script>',category:"Food & Beverages",price:40,inStock:true,image:"https://media.miezadelivery.com/rice.jpg",privateField:"SECRET PRIVATE"},{_id:c,name:"Fufu",category:"Food & Beverages",price:50,inStock:false},{_id:d,name:"Custom meal",price:10,category:"Food & Beverages",customPriceEnabled:true,inStock:true}]}];
+const sample=[{_id:a,shopName:"Local <Shop>",openingHours:{days:[0,1,2,3,4,5,6],open:"08:00",close:"22:00"},shopLocation:"Nyameso, Obuasi, Ashanti Region, Ghana",thumbnail:"https://media.miezadelivery.com/shop.jpg",email:"private@example.com",phone:"SECRET PHONE",momoNumber:"SECRET MOMO",products:[{_id:b,name:"Rice & Chicken",description:'Good food </script><script>alert(1)</script>',category:"Food & Beverages",price:40,inStock:true,image:"https://media.miezadelivery.com/rice.jpg",privateField:"SECRET PRIVATE"},{_id:c,name:"Fufu",category:"Food & Beverages",price:50,inStock:false},{_id:d,name:"Custom meal",price:10,category:"Food & Beverages",customPriceEnabled:true,inStock:true}]}];
 const services=[{_id:e,title:"Phone repair",category:"Repair",description:"Repair your phone",providerName:"Local repair",location:"Obuasi, Ghana",image:"javascript:alert(1)",createdBy:"SECRET ADMIN"}];
 const templates={product:await fs.readFile(new URL("../product.html",import.meta.url),"utf8"),shop:await fs.readFile(new URL("../shop.html",import.meta.url),"utf8")};
 const {pages,counts}=buildCatalogue(sample,services,templates);
@@ -59,7 +59,7 @@ test("real build preserves public app files; publishes no production secrets",as
  const root=path.resolve("seo-test-output");
  try{
    assert.equal(status.counts.products,3);
-   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
+   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
    for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css"])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
@@ -70,6 +70,8 @@ test("real build preserves public app files; publishes no production secrets",as
    assert.match(homepage,/href="#footerSocial">Media Handles/);
    assert.match(homepage,/<button type="submit" class="marketplace-search-submit" aria-label="Search products">/);
    assert.match(homepage,/id="footerSocial" aria-labelledby/);
+   assert.doesNotMatch(homepage,/Browse product catalogue/i);
+   assert.ok(Object.hasOwn(status.pages,"/catalog/"));
    assert.ok(!Object.hasOwn(status.pages,"/about-mieza.html"));
    assert.doesNotMatch(await fs.readFile(path.join(root,"catalog","index.html"),"utf8"),/about-mieza\.html/);
    const builtShop=await fs.readFile(path.join(root,sp.slice(1)),"utf8");
@@ -325,7 +327,9 @@ test("shop SEO pages retain their crawlable catalogue and hide the snapshot befo
    assert.match(source,/html\.mieza-shop-js #shop-container > \.shop-loading \{\s*display: grid/);
    assert.match(source,/<main id="shop-container">[\s\S]*?id="shopLoading"[\s\S]*?Loading shop…[\s\S]*?<\/main>/);
    assert.equal((source.match(/id="shopLoading"/g)||[]).length,1);
-   assert.match(source,/js\/shop-page\.js\?v=20261225-loading/);
+   assert.match(source,/js\/shop-page\.js\?v=20261225-shop/);
+   assert.match(source,/css\/shop-storefront\.css/);
+   assert.match(source,/id="floatingCart" class="floating-cart hidden"/);
  }
  assert.match(html,/<main id="shop-container"><section class="seo-snapshot">/);
  assert.match(html,/<h1>Local &lt;Shop&gt;<\/h1>/);
@@ -354,7 +358,8 @@ async function setupShopLoadMock(generated,legacySearch="?id="+a){
    addEventListener:(name,fn)=>{events[name]=fn;}
  };
  const window={location:{search:generated?"":legacySearch},MiezaSEO:{esc:SEO.esc,image:SEO.image,liveShop:(...args)=>liveCalls.push(args),noindex:()=>noindex.push(true)}};
- const context=vm.createContext({document,window,URLSearchParams,AbortController,Date,console:{error(){},log(){}},addToCart:(...args)=>cartCalls.push(args),setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearTimeout:id=>timers.delete(id)});
+ class NoonDate extends Date { constructor(...args){super(...(args.length?args:["2026-12-25T12:00:00Z"]));} }
+ const context=vm.createContext({document,window,URLSearchParams,AbortController,Date:NoonDate,console:{error(){},log(){}},addToCart:(...args)=>{cartCalls.push(args);return true;},getCart:()=>[{qty:cartCalls.length}],setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearTimeout:id=>timers.delete(id)});
  vm.runInContext(bootstrap,context);
  return {context,source,run:()=>vm.runInContext(source,context),container,loading,rootClasses,timers,requests,liveCalls,noindex,cartCalls,events};
 }
@@ -398,12 +403,21 @@ test("shop loader remains during slow shop requests and then renders live produc
    assert.doesNotMatch(m.container.innerHTML,/seo-snapshot|shopLoading|Open live shop/);
    assert.equal(m.liveCalls.length,1);
    const product=sample[0].products[0];
-   const button={classList:{contains:v=>v==="add-to-cart-btn"},dataset:{shop:a,product:JSON.stringify(product)}};
-   m.events.click({target:button,stopPropagation(){}});
+   assert.match(m.container.innerHTML,/GH₵40\.00/);
+   assert.match(m.container.innerHTML,/From GH₵10\.00/);
+   assert.match(m.container.innerHTML,/Choose amount/);
+   assert.match(m.container.innerHTML,/Customer reviews/);
+   assert.match(m.container.innerHTML,/<h2 id="shopProductsTitle">Menu<\/h2>/);
+   const button={classList:{add(){},remove(){}},dataset:{productId:product._id},closest:selector=>selector===".shop-add-button"?button:null};
+   m.events.click({target:button,preventDefault(){}});
    assert.equal(m.cartCalls.length,1);
    assert.equal(m.cartCalls[0][0],a);
    assert.equal(m.cartCalls[0][1]._id,b);
-   assert.equal(m.timers.size,0);
+   assert.equal(m.cartCalls[0][1].shopName,sample[0].shopName);
+   assert.equal(button.textContent,"✓ Added to cart");
+   assert.equal(m.timers.size,1);
+   [...m.timers.values()].find(x=>x.ms===1800).fn();
+   assert.equal(button.textContent,"Add to Cart");
  }
 });
 
@@ -455,4 +469,97 @@ test("shop failures offer retry, missing shops are handled and unavailable revie
    }
    assert.equal(m.timers.size,0);
  }
+});
+
+test("shop actions enforce opening hours and stock, and distinguish food from other shops",async()=>{
+ const m=await setupShopLoadMock(false);
+ m.context.fetch=async url=>url.endsWith("/shops")?{ok:true,json:async()=>[{...sample[0],products:[{...sample[0].products[0],category:"Electronics"}]}]}:{ok:true,json:async()=>url.includes("shop-rating")?{average:0,total:0}:[]};
+ await m.run();
+ assert.match(m.container.innerHTML,/<h2 id="shopProductsTitle">Products<\/h2>/);
+ const vm=await import("node:vm");
+ assert.equal(vm.runInContext('shopOpenStatus(currentShop.openingHours,new Date("2026-12-25T01:00:00Z"))',m.context),false);
+ assert.equal(vm.runInContext('shopOpenStatus(currentShop.openingHours,new Date("2026-12-25T12:00:00Z"))',m.context),true);
+ assert.equal(vm.runInContext('shopOpenStatus({})',m.context),null);
+ assert.equal(vm.runInContext('shopOpenStatus({days:[4],open:"00:00",close:"23:59"})',m.context),false);
+ assert.equal(vm.runInContext('shopProductAction({inStock:false},true)',m.context),"Out of stock");
+ assert.equal(vm.runInContext('shopProductAction({customPriceEnabled:true},true)',m.context),"Choose amount");
+ vm.runInContext('currentShop.openingHours={open:"01:00",close:"02:00"}',m.context);
+ const button={classList:{add(){},remove(){}},dataset:{productId:b},closest:selector=>selector===".shop-add-button"?button:null};
+ m.events.click({target:button,preventDefault(){}});
+ assert.equal(button.disabled,true);assert.equal(button.textContent,"Shop closed");
+ assert.equal(m.cartCalls.length,0);
+});
+
+test("live shop uses real cart storage, confirms success only, updates floating counts and filters without touching other shops",async()=>{
+ const vm=await import("node:vm");
+ const m=await setupShopLoadMock(false);
+ const ids={};
+ const makeNode=()=>{
+   const classes=new Set();
+   return {textContent:"",innerHTML:"",hidden:false,value:"",disabled:false,
+     classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v),toggle(v,on){if(on)classes.add(v);else classes.delete(v);}},
+     events:{},addEventListener(name,fn){this.events[name]=fn;},focus(){this.focused=true;},blur(){this.blurred=true;},scrollIntoView(){this.scrolled=true;}};
+ };
+ for(const id of ["cartCount","cartCountFloat","floatingCart","shopSearchForm","shopProductSearch","shopProductGrid","shopProductsCount","shopResultsHeading","shopClearSearch","shopCartFeedback","shopOpenStatus"]) ids[id]=makeNode();
+ ids.floatingCart.classList.add("hidden");
+ const doc=m.context.document;
+ const originalGet=doc.getElementById;
+ doc.getElementById=id=>ids[id]||originalGet(id);
+ doc.querySelectorAll=sel=>sel.startsWith("#")&&ids[sel.slice(1)]?[ids[sel.slice(1)]]:[];
+ const data=new Map();
+ let failStorage=false;
+ m.context.localStorage={getItem:key=>data.get(key)||null,setItem(key,value){if(failStorage)throw Error("Storage unavailable");data.set(key,value);}};
+ const otherShop={...sample[0],_id:e,products:[{...sample[0].products[0],name:"Other vendor exclusive product"}]};
+ m.context.fetch=async url=>url.endsWith("/shops")?{ok:true,json:async()=>[sample[0],otherShop]}:{ok:true,json:async()=>url.includes("shop-rating")?{average:0,total:0}:[]};
+ // Remove stubs before loading the real shared cart implementation.
+ delete m.context.addToCart;delete m.context.getCart;
+ vm.runInContext(await fs.readFile(new URL("../js/cart.js",import.meta.url),"utf8"),m.context);
+ await m.run();
+ m.events.DOMContentLoaded();
+ assert.equal(ids.cartCount.textContent,0);
+ assert.ok(ids.floatingCart.classList.contains("hidden"));
+ assert.equal(ids.shopSearchForm.hidden,false);
+ const btn=makeNode();
+ btn.dataset={productId:b};
+ btn.closest=selector=>selector===".shop-add-button"?btn:null;
+ const click=()=>m.events.click({target:btn,preventDefault(){}});
+ click();
+ assert.equal(JSON.parse(data.get("miezaCart"))[0].qty,1);
+ assert.equal(ids.cartCount.textContent,1);
+ assert.equal(ids.cartCountFloat.textContent,"1 item");
+ assert.ok(ids.floatingCart.classList.contains("show"));
+ assert.equal(btn.textContent,"✓ Added to cart");
+ assert.match(ids.shopCartFeedback.textContent,/Rice & Chicken added · 1 item in cart/);
+ click();
+ assert.equal(ids.cartCount.textContent,2);
+ assert.match(ids.shopCartFeedback.textContent,/2 items in cart/);
+ // Search input is non-disruptive until explicitly submitted.
+ assert.equal(ids.shopResultsHeading.scrolled,undefined);
+ ids.shopProductSearch.value="rice";
+ ids.shopSearchForm.events.submit({preventDefault(){}});
+ assert.match(ids.shopProductGrid.innerHTML,/Rice &amp; Chicken/);
+ assert.doesNotMatch(ids.shopProductGrid.innerHTML,/Fufu|Other vendor/);
+ assert.equal(ids.shopProductsCount.textContent,"1 product found");
+ assert.ok(ids.shopResultsHeading.scrolled);
+ assert.equal(ids.shopProductSearch.blurred,true);
+ ids.shopProductSearch.value="other vendor exclusive";
+ ids.shopSearchForm.events.submit({preventDefault(){}});
+ assert.match(ids.shopProductGrid.innerHTML,/No matching products/);
+ m.events.click({target:{closest:sel=>sel==="#shopClearSearch"?ids.shopClearSearch:null}});
+ assert.equal(ids.shopProductSearch.value,"");
+ assert.match(ids.shopProductGrid.innerHTML,/Fufu/);
+ assert.equal(ids.shopClearSearch.hidden,true);
+ // A rejected add must not announce that it was saved.
+ const item=JSON.parse(data.get("miezaCart"))[0];
+ item.qty=100;data.set("miezaCart",JSON.stringify([item]));
+ const rejected=makeNode();rejected.dataset={productId:b};
+ rejected.closest=selector=>selector===".shop-add-button"?rejected:null;
+ m.events.click({target:rejected,preventDefault(){}});
+ assert.match(ids.shopCartFeedback.textContent,/Could not add another item/);
+ assert.equal(rejected.classList.contains("added"),false);
+ item.qty=1;data.set("miezaCart",JSON.stringify([item]));failStorage=true;
+ m.events.click({target:rejected,preventDefault(){}});
+ assert.match(ids.shopCartFeedback.textContent,/Could not update your cart/);
+ assert.equal(rejected.classList.contains("added"),false);
+ assert.equal(JSON.parse(data.get("miezaCart"))[0].qty,1);
 });

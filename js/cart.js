@@ -20,7 +20,7 @@ function saveCart(cart) {
 
 // ---------- ADD TO CART ----------
 function addToCart(shopId, product, btn) {
-  if (product.inStock === false || (product.openingHours?.days && !product.openingHours.days.includes(new Date().getUTCDay()))) return;
+  if (product.inStock === false || (product.openingHours?.days && !product.openingHours.days.includes(new Date().getUTCDay()))) return false;
   const cart = getCart();
 
   const existing = cart.find(
@@ -28,7 +28,7 @@ function addToCart(shopId, product, btn) {
   );
 
   if (existing) {
-    if (existing.qty >= 100) return;
+    if (existing.qty >= 100) return false;
     existing.qty += 1;
   } else {
     cart.push({
@@ -59,6 +59,7 @@ animateFloatingCart();
       btn.classList.remove("added");
     }, 1000);
   }
+  return true;
 }
 
 // ---------- UPDATE CART COUNTS ----------

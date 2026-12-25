@@ -81,102 +81,206 @@ function renderStars(rating) {
 }
 
 const escShop = v => window.MiezaSEO ? window.MiezaSEO.esc(v) : String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function renderShop(shop, rating, reviews) {
-  container.innerHTML = `
-    <section class="shop-products">
+let currentShop = null;
+let shopProducts = [];
+let shopQuery = "";
+let feedbackTimer;
+const addedTimers = new WeakMap();
 
-      <div class="shop-header upgraded-shop-header">
-        <h2>${escShop(shop.shopName)}</h2>
-
-        <div class="shop-rating-summary">
-          <span class="rating-stars">
-            ${rating?.total > 0 ? renderStars(rating.average) : "☆☆☆☆☆"}
-          </span>
-
-          <span>
-            ${rating?.total > 0
-              ? `${escShop(rating.average)} (${escShop(rating.total)} review${rating.total > 1 ? "s" : ""})`
-              : rating ? "New shop" : "Rating unavailable"}
-          </span>
-        </div>
-      </div>
-
-      <div class="shop-reviews-section">
-        <h3>Customer Reviews</h3>
-
-        ${
-          reviews?.length
-            ? reviews.slice(0, 3).map(review => `
-              <div class="shop-review-card">
-                <div class="review-stars">
-                  ${renderStars(review.shopRating)}
-                </div>
-
-                <p>
-                  ${escShop(review.shopReview || "No written review.")}
-                </p>
-
-                <small>
-                  — ${escShop(review.customerName || "Customer")}
-                </small>
-              </div>
-            `).join("")
-            : `<p class="no-reviews">${reviews ? "No reviews yet." : "Reviews are temporarily unavailable."}</p>`
-        }
-      </div>
-
-      <h3 class="products-title">Menu</h3>
-
-      <div class="products-grid">
-        ${(shop.products || []).map(product => `
-          <div
-            class="product-card"
-            data-product-link="product.html?shopId=${encodeURIComponent(shop._id)}&amp;productId=${encodeURIComponent(product._id)}"
-          >
-            <div class="product-image-wrapper">
-              <img
-                src="${escShop(window.MiezaSEO?.image(product.image) || 'images/default-product.png')}"
-                alt="${escShop(product.name)}"
-              >
-            </div>
-
-            <div class="product-info">
-              <h3><a href="product.html?shopId=${encodeURIComponent(shop._id)}&amp;productId=${encodeURIComponent(product._id)}">${escShop(product.name)}</a></h3>
-
-              <p>${escShop(product.description || "")}</p>
-
-              <p class="price">₵${escShop(product.price)}</p>
-
-              <button
-                class="add-to-cart-btn" ${product.inStock === false || !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "disabled" : ""}
-                data-shop="${escShop(shop._id)}"
-                data-product='${escShop(JSON.stringify(product))}'
-              >
-                ${product.inStock === false ? "Out of stock" : !(shop.openingHours?.days ?? [0,1,2,3,4,5,6]).includes(new Date().getUTCDay()) ? "Shop closed today" : "Add to Cart"}
-              </button>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-
-    </section>
-  `;
+// Same Ghana opening-hours rules as the marketplace and product page.
+// Ghana uses UTC year-round. Unknown hours are not treated as open.
+function shopOpenStatus(hours, now = new Date()) {
+  const days = hours?.days ?? [0, 1, 2, 3, 4, 5, 6];
+  if (!Array.isArray(days) || !days.includes(now.getUTCDay())) return false;
+  const parse = value => {
+    const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+    return Number(match[1]) * 60 + Number(match[2]);
+  };
+  const open = parse(hours?.open), close = parse(hours?.close);
+  if (open === null || close === null) return null;
+  const time = now.getUTCHours() * 60 + now.getUTCMinutes();
+  return open === close ? false : open < close ? time >= open && time < close : time >= open || time < close;
 }
 
-document.addEventListener("click", e => {
-  if (!e.target.classList.contains("add-to-cart-btn")) {
-    const card=e.target.closest("[data-product-link]");
-    if(card && !e.target.closest("a,button")) location.href=card.dataset.productLink;
+function shopStatusLabel(status) {
+  return status === true ? "Shop open" : status === false ? "Shop closed" : "Hours unavailable";
+}
+
+function shopProductAction(product, status) {
+  if (product.inStock === false) return "Out of stock";
+  if (status !== true) return shopStatusLabel(status);
+  return product.customPriceEnabled ? "Choose amount" : "Add to Cart";
+}
+
+function shopImage(values) {
+  return values.map(value => window.MiezaSEO?.image(value)).find(Boolean) || "";
+}
+
+function renderShop(shop, rating, reviews) {
+  currentShop = shop;
+  shopProducts = Array.isArray(shop.products) ? shop.products.filter(p => p && p._id && p.name) : [];
+  const title = shopProducts.length && shopProducts.every(p => /^(food|food\s*(?:&|and)\s*beverages?|beverages?)$/i.test(String(p.category || "").trim())) ? "Menu" : "Products";
+  const status = shopOpenStatus(shop.openingHours);
+  const image = shopImage([shop.thumbnail]);
+  const ratingLabel = rating?.total > 0
+    ? `${escShop(rating.average)} (${escShop(rating.total)} review${rating.total > 1 ? "s" : ""})`
+    : rating ? "New shop" : "Rating unavailable";
+
+  container.innerHTML = `
+    <section class="shop-products">
+      <div class="shop-profile">
+        <div class="shop-profile-row">
+          <div class="shop-avatar" aria-hidden="true">
+            <span>${escShop(String(shop.shopName || "M").trim().charAt(0).toUpperCase() || "M")}</span>
+            ${image ? `<img src="${escShop(image)}" alt="" onerror="this.hidden=true">` : ""}
+          </div>
+          <div class="shop-profile-copy">
+            <h1>${escShop(shop.shopName)}</h1>
+            ${shop.shopLocation ? `<p>${escShop(shop.shopLocation)}</p>` : ""}
+            <span class="shop-open-status ${status === true ? "is-open" : "is-closed"}" id="shopOpenStatus">${shopStatusLabel(status)}</span>
+          </div>
+        </div>
+        <details class="shop-review-panel">
+          <summary><span class="shop-review-heading">Customer reviews</span><span class="shop-review-rating">
+            ${rating?.total > 0 ? `<span class="shop-rating-stars" aria-hidden="true">${renderStars(rating.average)}</span>` : ""}
+            <span>${ratingLabel}</span></span></summary>
+          <div class="shop-review-content">
+            ${reviews?.length ? reviews.slice(0, 3).map(review => `
+              <article class="shop-review-entry">
+                <span class="shop-rating-stars" aria-label="${Math.max(0, Math.min(5, Number(review.shopRating) || 0))} out of 5 stars">${renderStars(review.shopRating)}</span>
+                <p>${escShop(review.shopReview || "No written review.")}</p>
+                <small>— ${escShop(review.customerName || "Customer")}</small>
+              </article>`).join("") : `<p>${reviews ? "No reviews yet." : "Reviews are temporarily unavailable."}</p>`}
+          </div>
+        </details>
+      </div>
+      <div class="shop-results-heading" id="shopResultsHeading">
+        <div><h2 id="shopProductsTitle">${title}</h2><p id="shopProductsCount" aria-live="polite">${shopProducts.length} product${shopProducts.length === 1 ? "" : "s"}</p></div>
+        <button type="button" id="shopClearSearch" class="shop-clear-search" hidden>Clear search</button>
+      </div>
+      <div class="shop-product-grid" id="shopProductGrid">${shopProductCards(shopProducts, status)}</div>
+    </section>`;
+  const form = document.getElementById("shopSearchForm");
+  if (form) {
+    form.hidden = false;
+    document.getElementById("shopProductSearch").disabled = false;
+  }
+}
+
+function shopProductCards(products, status) {
+  if (!products.length) return `<div class="shop-empty"><h3>${shopQuery ? "No matching products" : "No products listed yet"}</h3><p>${shopQuery ? "Try another search or clear your search." : "Check this shop again later."}</p></div>`;
+  return products.map(product => {
+    const image = shopImage([product.image, ...(Array.isArray(product.images) ? product.images : []), product.thumbnail]);
+    const href = `product.html?shopId=${encodeURIComponent(currentShop._id)}&amp;productId=${encodeURIComponent(product._id)}`;
+    const action = shopProductAction(product, status);
+    const disabled = product.inStock === false || status !== true;
+    const price = Number(product.price);
+    const displayPrice = Number.isFinite(price) && price >= 0 ? `${product.customPriceEnabled ? "From " : ""}GH₵${price.toFixed(2)}` : "View price";
+    return `<article class="shop-product-card">
+      <a class="shop-product-link" href="${href}" aria-label="View ${escShop(product.name)}">
+        <div class="shop-product-image">
+          <span class="shop-photo-placeholder" aria-hidden="true">Photo unavailable</span>
+          ${image ? `<img src="${escShop(image)}" alt="${escShop(product.name)}" loading="lazy" decoding="async" onerror="this.hidden=true">` : ""}
+        </div>
+        <div class="shop-product-copy">
+          <h3>${escShop(product.name)}</h3>
+          ${product.description ? `<p>${escShop(product.description)}</p>` : ""}
+          <strong class="shop-product-price">${displayPrice}</strong>
+        </div>
+      </a>
+      <div class="shop-product-actions">
+        ${product.customPriceEnabled && !disabled
+          ? `<a class="shop-choose-amount" href="${href}">Choose amount</a>`
+          : `<button type="button" class="shop-add-button add-to-cart-btn" data-product-id="${escShop(product._id)}" ${disabled ? "disabled" : ""}>${action}</button>`}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function refreshShopSearch(query, scroll = true) {
+  if (!currentShop) return;
+  shopQuery = String(query || "").trim().toLowerCase();
+  const matches = shopProducts.filter(product =>
+    [product.name, product.description, product.category, product.subcategory].join(" ").toLowerCase().includes(shopQuery));
+  document.getElementById("shopProductGrid").innerHTML = shopProductCards(matches, shopOpenStatus(currentShop.openingHours));
+  document.getElementById("shopProductsCount").textContent =
+    `${matches.length} product${matches.length === 1 ? "" : "s"}${shopQuery ? " found" : ""}`;
+  document.getElementById("shopClearSearch").hidden = !shopQuery;
+  window.MiezaSEO?.refreshLinks?.();
+  if (scroll) document.getElementById("shopResultsHeading").scrollIntoView({block:"start", behavior:"instant"});
+}
+
+function showShopCartFeedback(message, success) {
+  const feedback = document.getElementById("shopCartFeedback");
+  if (!feedback) return;
+  clearTimeout(feedbackTimer);
+  feedback.classList.toggle("is-error", !success);
+  feedback.textContent = message;
+  feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 3000);
+}
+
+function addShopProduct(btn) {
+  if (btn.disabled || !currentShop) return;
+  const product = shopProducts.find(p => String(p._id) === btn.dataset.productId);
+  if (!product) return;
+  const status = shopOpenStatus(currentShop.openingHours);
+  if (product.inStock === false || status !== true) {
+    btn.disabled = true;
+    btn.textContent = shopProductAction(product, status);
+    const badge = document.getElementById("shopOpenStatus");
+    if (badge) { badge.textContent = shopStatusLabel(status); badge.classList.toggle("is-open", false); badge.classList.toggle("is-closed", true); }
+    showShopCartFeedback(product.inStock === false ? "This product is out of stock." : "This shop is not currently open.", false);
     return;
   }
+  // Flexible-price products must use the product page's amount selector.
+  if (product.customPriceEnabled) return;
+  try {
+    const saved = addToCart(currentShop._id, {...product, shopName:currentShop.shopName,
+      image:shopImage([product.image, ...(Array.isArray(product.images) ? product.images : []), product.thumbnail]) || product.image || ""});
+    if (!saved) {
+      showShopCartFeedback("Could not add another item. Check your cart.", false);
+      return;
+    }
+    clearTimeout(addedTimers.get(btn));
+    btn.classList.add("added");
+    btn.textContent = "✓ Added to cart";
+    addedTimers.set(btn, setTimeout(() => {
+      btn.classList.remove("added");
+      btn.textContent = "Add to Cart";
+      addedTimers.delete(btn);
+    }, 1800));
+    const count = getCart().reduce((sum, item) => sum + Number(item.qty || 0), 0);
+    const label = String(product.name).length > 100 ? String(product.name).slice(0, 99) + "…" : product.name;
+    showShopCartFeedback(`${label} added · ${count} item${count === 1 ? "" : "s"} in cart`, true);
+  } catch (err) {
+    console.error("Could not update cart:", err);
+    showShopCartFeedback("Could not update your cart. Please try again.", false);
+  }
+}
 
-  e.stopPropagation();
+document.getElementById("shopSearchForm")?.addEventListener("submit", event => {
+  event.preventDefault();
+  const input = document.getElementById("shopProductSearch");
+  const query = input.value.trim();
+  if (!query && !shopQuery) { input.focus({preventScroll:true}); return; }
+  input.blur();
+  refreshShopSearch(query);
+});
 
-  const btn = e.target;
-  const product = JSON.parse(btn.dataset.product);
-  const shopId = btn.dataset.shop;
+document.addEventListener("click", event => {
+  const btn = event.target.closest(".shop-add-button");
+  if (btn) { event.preventDefault(); addShopProduct(btn); }
+  else if (event.target.closest("#shopClearSearch")) {
+    document.getElementById("shopProductSearch").value = "";
+    refreshShopSearch("");
+  }
+});
 
-  addToCart(shopId, product, btn);
+// A return from the cart (including the browser back cache) must show its real count.
+window.addEventListener?.("pageshow", () => updateAllCartCounts());
+window.addEventListener?.("storage", event => {
+  if (event.key === "miezaCart" || event.key === null) updateAllCartCounts();
 });
 
 loadShop();

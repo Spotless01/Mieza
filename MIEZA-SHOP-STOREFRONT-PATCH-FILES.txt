@@ -1,0 +1,9 @@
+index.html
+shop.html
+css/shop-storefront.css
+js/shop-page.js
+js/cart.js
+seo/seo.test.mjs
+seo/shop-storefront-check.mjs
+MIEZA-SHOP-STOREFRONT-POLISH.md
+MIEZA-SHOP-STOREFRONT-PATCH-FILES.txt

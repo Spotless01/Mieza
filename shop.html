@@ -59,15 +59,26 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261217">
 <link rel="stylesheet" href="css/seo-catalog.css">
+<link rel="stylesheet" href="css/shop-storefront.css?v=20261225-shop">
 </head>
-<body class="mieza-storefront">
+<body class="mieza-storefront mieza-shop-storefront">
 
-<header>
-  <h1>Mieza</h1>
-
-  <a href="cart.html">
-    Cart <span id="cartCount">0</span>
-  </a>
+<header class="shop-storefront-header" id="shopStorefrontHeader">
+  <div class="shop-nav">
+    <a class="shop-brand" href="index.html" aria-label="Mieza home">
+      <img src="icons/mieza-logo.png" alt="Mieza" width="86" height="44">
+    </a>
+    <a class="shop-back" href="index.html#vendor-directory">← Marketplace</a>
+    <a class="shop-cart-link" href="cart.html">Cart <span id="cartCount">0</span></a>
+  </div>
+  <form id="shopSearchForm" class="shop-search-form" role="search" hidden>
+    <div class="shop-search-wrap">
+      <input type="search" id="shopProductSearch" aria-label="Search products in this shop" placeholder="Search this shop" autocomplete="off" enterkeyhint="search">
+      <button type="submit" aria-label="Search this shop">
+        <span aria-hidden="true" class="shop-search-icon"></span>
+      </button>
+    </div>
+  </form>
 </header>
 
 <!-- SHOP CONTENT -->
@@ -79,15 +90,20 @@
   </div>
 </main>
 
-<!-- FLOATING CART -->
-<a href="cart.html" class="floating-cart">
-  Cart <span id="cartCountFloat">0</span>
+<!-- FLOATING CART: use the same count and visibility hooks as product.html. -->
+<div id="shopCartFeedback" class="shop-cart-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+<a href="cart.html" id="floatingCart" class="floating-cart hidden">
+  <div class="cart-left">
+    <span aria-hidden="true" class="shop-bag-icon">🛒</span>
+    <div><strong id="cartCountFloat">0 items</strong><small>View Order</small></div>
+  </div>
+  <span class="cart-arrow" aria-hidden="true">→</span>
 </a>
 
 <!-- SCRIPTS -->
-<script src="js/cart.js"></script>
+<script src="js/cart.js?v=20261225-shop"></script>
 <script src="js/seo.js?v=20261224"></script>
-<script src="js/shop-page.js?v=20261225-loading"></script>
+<script src="js/shop-page.js?v=20261225-shop"></script>
 
 
 <script src="js/analytics.js" defer></script>
