@@ -1,0 +1,5 @@
+shop.html
+js/shop-page.js
+seo/seo.test.mjs
+MIEZA-SHOP-LOADING-FIX.md
+MIEZA-SHOP-LOADING-PATCH-FILES.txt

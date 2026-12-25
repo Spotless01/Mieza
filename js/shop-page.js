@@ -5,58 +5,73 @@ const shopId = document.body.dataset.seoShop || params.get("id");
 
 const container = document.getElementById("shop-container");
 
-async function loadShop() {
-  try {
-    if (!shopId) { window.MiezaSEO?.noindex(); throw new Error("Missing shop ID"); }
-    const res = await fetch(`${API_URL}/shops`, {cache:"no-store"});
-    if (!res.ok) throw new Error("Shop lookup failed");
-    const shops = await res.json();
-
-    const shop = shops.find(s => s._id === shopId);
-
-    if (!shop) {
-      window.MiezaSEO?.noindex();
-      container.innerHTML = '<h2>Shop not found</h2><a href="/catalog/">Browse other vendors</a>';
-      return;
+// Reviews are optional. Load both concurrently with a short deadline so a
+// malfunctioning reviews endpoint cannot leave the entire shop loading forever.
+async function loadShopReviews(shopId) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  const get = async (path, fallback, isValid) => {
+    try {
+      const res = await fetch(API_URL + path + encodeURIComponent(shopId), {
+        signal: controller.signal
+      });
+      if (!res.ok) return fallback;
+      const data = await res.json();
+      return isValid(data) ? data : fallback;
+    } catch (err) {
+      console.log("Reviews not available yet:", err);
+      return fallback;
     }
-
-    let rating = {
-  average: 0,
-  total: 0
-};
-
-let reviews = [];
-
-try {
-  const ratingRes =
-    await fetch(`${API_URL}/reviews/shop-rating/${shopId}`);
-
-  if (ratingRes.ok) {
-    rating = await ratingRes.json();
+  };
+  try {
+    return await Promise.all([
+      get("/reviews/shop-rating/", null, data =>
+        data && data.average != null && Number.isFinite(Number(data.average)) && Number.isInteger(data.total) && data.total >= 0),
+      get("/reviews/shop/", null, Array.isArray)
+    ]);
+  } finally {
+    clearTimeout(timeout);
   }
-
-  const reviewsRes =
-    await fetch(`${API_URL}/reviews/shop/${shopId}`);
-
-  if (reviewsRes.ok) {
-    reviews = await reviewsRes.json();
-  }
-
-} catch (err) {
-  console.log("Reviews not available yet:", err);
 }
 
-    renderShop(shop, rating, reviews);
-    window.MiezaSEO?.liveShop(shop);
-
-  } catch (err) {
-    console.error(err);
-    if (document.body.dataset.seoSnapshot === "true" && container.querySelector(".seo-snapshot")) {
-      const note = container.querySelector(".seo-note");
-      if (note) note.textContent = "Live shop information could not be loaded. Retry before ordering.";
+async function loadShop() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
+  try {
+    if (!shopId) {
+      window.MiezaSEO?.noindex();
+      container.innerHTML = '<div class="shop-load-error"><h2>Shop not found</h2><a href="index.html#shops-section">Browse other shops</a></div>';
       return;
     }
-    container.innerHTML = `<h2>Failed to load shop</h2><a href="/catalog/">Browse catalogue</a>`;
+    let shops;
+    try {
+      const res = await fetch(`${API_URL}/shops`, {
+        cache: "no-store", signal: controller.signal
+      });
+      if (!res.ok) throw new Error("Shop lookup failed");
+      shops = await res.json();
+      if (!Array.isArray(shops)) throw new Error("Invalid shop response");
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    const shop = shops.find(s => String(s._id) === String(shopId));
+    if (!shop) {
+      window.MiezaSEO?.noindex();
+      container.innerHTML = '<div class="shop-load-error"><h2>Shop no longer available</h2><a href="index.html#shops-section">Browse other shops</a></div>';
+      return;
+    }
+
+    const [rating, reviews] = await loadShopReviews(shopId);
+    renderShop(shop, rating, reviews);
+    window.MiezaSEO?.liveShop(shop);
+  } catch (err) {
+    console.error("Shop loading error:", err);
+    // Never expose the stale SEO snapshot to interactive customers on failure.
+    container.innerHTML = `<div class="shop-load-error"><h2>We couldn't load this shop</h2><p>This may be a temporary connection issue.</p><button class="shop-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="index.html#shops-section">Continue shopping</a></p></div>`;
+  } finally {
+    clearTimeout(timeout);
+    clearTimeout(window.miezaShopLoadingWatchdog);
   }
 }
 
@@ -75,13 +90,13 @@ function renderShop(shop, rating, reviews) {
 
         <div class="shop-rating-summary">
           <span class="rating-stars">
-            ${rating.total > 0 ? renderStars(rating.average) : "☆☆☆☆☆"}
+            ${rating?.total > 0 ? renderStars(rating.average) : "☆☆☆☆☆"}
           </span>
 
           <span>
-            ${rating.total > 0
+            ${rating?.total > 0
               ? `${escShop(rating.average)} (${escShop(rating.total)} review${rating.total > 1 ? "s" : ""})`
-              : "New shop"}
+              : rating ? "New shop" : "Rating unavailable"}
           </span>
         </div>
       </div>
@@ -90,7 +105,7 @@ function renderShop(shop, rating, reviews) {
         <h3>Customer Reviews</h3>
 
         ${
-          reviews.length
+          reviews?.length
             ? reviews.slice(0, 3).map(review => `
               <div class="shop-review-card">
                 <div class="review-stars">
@@ -106,7 +121,7 @@ function renderShop(shop, rating, reviews) {
                 </small>
               </div>
             `).join("")
-            : `<p class="no-reviews">No reviews yet.</p>`
+            : `<p class="no-reviews">${reviews ? "No reviews yet." : "Reviews are temporarily unavailable."}</p>`
         }
       </div>
 

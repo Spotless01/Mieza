@@ -4,6 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mieza Shop</title>
+  <!-- Set the enhanced state before the first paint, including on generated SEO URLs. -->
+  <style>
+    #shop-container > .shop-loading { display: none; }
+    html.mieza-shop-js #shop-container > .seo-snapshot { display: none !important; }
+    html.mieza-shop-js #shop-container > .shop-loading {
+      display: grid; justify-items: center; align-content: center; gap: 12px;
+      min-height: 50vh; padding: 24px; text-align: center; color: #064e3b;
+      box-sizing: border-box;
+    }
+    #shop-container > .shop-loading [hidden] { display: none !important; }
+    .shop-loading .shop-loading-spinner {
+      width: 30px; height: 30px; border: 3px solid #dce8e2;
+      border-top-color: #086b4a; border-radius: 50%;
+      animation: shop-loading-spin .8s linear infinite;
+    }
+    .shop-loading .shop-loading-message { margin: 0; font-weight: 600; }
+    #shop-container .shop-loading-retry {
+      width: auto; min-height: 44px; padding: 10px 22px;
+      border: 0; border-radius: 10px; background: #086b4a; color: white;
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    #shop-container > .shop-load-error {
+      min-height: 40vh; display: grid; align-content: center; justify-items: center;
+      gap: 12px; padding: 24px; text-align: center; color: #064e3b;
+    }
+    #shop-container > .shop-load-error p { margin: 0; }
+    @keyframes shop-loading-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .shop-loading .shop-loading-spinner { animation: none; }
+    }
+  </style>
+  <script>
+    document.documentElement.classList.add("mieza-shop-js");
+    // If the external shop script cannot start, offer a retry instead of
+    // leaving a spinner on screen or flashing stale catalogue content.
+    window.miezaShopLoadingWatchdog = setTimeout(function () {
+      var loading = document.getElementById("shopLoading");
+      if (!loading) return;
+      loading.querySelector(".shop-loading-spinner").hidden = true;
+      loading.querySelector(".shop-loading-message").textContent =
+        "We couldn't load this shop. Please try again.";
+      loading.querySelector(".shop-loading-retry").hidden = false;
+    }, 25000);
+  </script>
   <link rel="stylesheet" href="css/style.css">
 
 
@@ -27,7 +71,13 @@
 </header>
 
 <!-- SHOP CONTENT -->
-<main id="shop-container"></main>
+<main id="shop-container">
+  <div class="shop-loading" id="shopLoading">
+    <span class="shop-loading-spinner" aria-hidden="true"></span>
+    <p class="shop-loading-message" role="status">Loading shop…</p>
+    <button class="shop-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
+  </div>
+</main>
 
 <!-- FLOATING CART -->
 <a href="cart.html" class="floating-cart">
@@ -37,7 +87,7 @@
 <!-- SCRIPTS -->
 <script src="js/cart.js"></script>
 <script src="js/seo.js?v=20261224"></script>
-<script src="js/shop-page.js?v=20261224-seo"></script>
+<script src="js/shop-page.js?v=20261225-loading"></script>
 
 
 <script src="js/analytics.js" defer></script>
