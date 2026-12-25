@@ -39,17 +39,34 @@ html:has(body.mieza-homepage){scroll-padding-top:calc(var(--mieza-header-height,
 .mieza-homepage .hamburger[aria-expanded="true"] .hamburger-lines span:nth-child(2){opacity:0}
 .mieza-homepage .hamburger[aria-expanded="true"] .hamburger-lines span:last-child{transform:translateY(-6px) rotate(-45deg)}
 
-.mieza-homepage .main-header .marketplace-search-row{display:block;max-width:1360px;width:100%;margin:0 auto;padding:0 clamp(12px,3vw,36px) 9px}
-.mieza-homepage .main-header .marketplace-search-wrap{min-height:44px;padding:3px 4px 3px 12px;gap:7px;border:1px solid #a9cdb9;border-radius:11px;box-shadow:none}
+/* The checkout stylesheet applies full-width controls and cards to ALL forms.
+   Explicitly isolate the header form and give the input its own flexible track. */
+.mieza-homepage .main-header #marketplaceSearchForm{
+  display:block;max-width:1360px;width:100%;min-width:0;margin:0 auto;
+  padding:0 clamp(12px,3vw,36px) 9px;background:transparent;border:0;
+  border-radius:0;box-shadow:none;box-sizing:border-box;
+}
+.mieza-homepage .main-header .marketplace-search-wrap{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;
+  width:100%;min-width:0;min-height:48px;padding:2px 3px 2px 10px;gap:5px;
+  border:1px solid #a9cdb9;border-radius:11px;box-shadow:none;
+}
 .mieza-homepage .main-header .marketplace-search-wrap:focus-within{box-shadow:0 0 0 2px #086b4a20;border-color:#086b4a}
 .mieza-homepage .main-header #shopSearchInput{
-  flex:1;min-width:0;min-height:38px;width:auto;margin:0;
-  padding:7px 3px;font-size:16px;line-height:1.25;outline:none!important;
+  display:block;grid-column:1;min-width:0;min-height:44px;width:100%;max-width:100%;margin:0;
+  padding:7px 3px;font-size:16px;line-height:1.25;color:#152b24;
+  border:0!important;background:transparent;outline:none!important;
+  box-sizing:border-box;pointer-events:auto;
+  text-overflow:ellipsis;
 }
-.mieza-homepage .marketplace-search-submit{
-  flex:none;border-radius:8px;background:#086b4a;color:white;
-  font-size:.83rem;min-height:38px;margin:0;padding:7px 13px;
+.mieza-homepage .main-header #marketplaceSearchForm .marketplace-search-submit{
+  grid-column:2;display:grid;place-items:center;flex:none;
+  width:44px;max-width:44px;min-width:44px;height:44px;min-height:44px;
+  margin:0;padding:0;border:0;border-radius:8px;
+  background:#086b4a;color:white;box-sizing:border-box;
 }
+.mieza-homepage .main-header #marketplaceSearchForm .marketplace-search-submit svg{color:inherit;display:block}
+.mieza-homepage .main-header #marketplaceSearchForm .marketplace-search-submit:hover{background:#064e3b}
 .mieza-homepage .search-suggestions{
   max-height:min(45vh,360px);max-height:min(45dvh,360px);
   overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
@@ -85,8 +102,7 @@ html:has(body.mieza-homepage){scroll-padding-top:calc(var(--mieza-header-height,
   .mieza-homepage .logo .mieza-brand-logo{height:40px;max-width:85px}
   .mieza-homepage .main-header .hamburger,.mieza-homepage .mieza-notification-toggle{width:40px;height:40px;min-width:40px}
   .mieza-homepage .main-header .cart-btn{min-height:40px;padding:7px 11px}
-  .mieza-homepage .main-header .marketplace-search-row{padding-bottom:7px}
-  .mieza-homepage .marketplace-search-submit{padding-inline:10px}
+  .mieza-homepage .main-header #marketplaceSearchForm{padding-bottom:7px}
 }
 @media(max-width:350px){
   .mieza-homepage .main-header .nav{gap:5px}

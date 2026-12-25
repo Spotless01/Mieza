@@ -1,0 +1,12 @@
+index.html
+css/homepage-polish.css
+js/shops.js
+js/featured-carousel.js
+seo/build.mjs
+seo/seo.test.mjs
+seo/storefront-layout-check.mjs
+backend/tests/featured-products.test.js
+catalog/index.html
+sitemap.xml
+MIEZA-SEARCH-REPAIR.md
+MIEZA-SEARCH-REPAIR-PATCH-FILES.txt

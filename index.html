@@ -22,8 +22,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261218-trust">
 <link rel="stylesheet" href="css/featured-carousel.css?v=20261224-ui2">
-<link rel="stylesheet" href="css/homepage-polish.css?v=20261224-ui2">
-<link rel="stylesheet" href="css/mieza-about.css?v=20261224-ui2">
+<link rel="stylesheet" href="css/homepage-polish.css?v=20261225-searchfix">
 </head>
   <body class="mieza-storefront mieza-homepage">
 
@@ -39,7 +38,6 @@
           <a href="#vendor-directory">Browse Vendors</a>
           <a href="#mieza-services">Services</a>
           <a href="track-order.html">Track an Order</a>
-          <a href="about-mieza.html">About Us</a>
           <a href="#footerSocial">Media Handles</a>
           <a href="#contact">Contact Mieza</a>
           <span class="nav-menu-label">PARTNER ACCESS</span>
@@ -53,9 +51,8 @@
       </div>
       <form class="marketplace-search-row" id="marketplaceSearchForm" role="search" aria-label="Search Mieza">
         <div class="marketplace-search-wrap">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input type="search" id="shopSearchInput" placeholder="Search products, food or shops" autocomplete="off" aria-label="Search marketplace products, brands or shops" enterkeyhint="search" aria-controls="searchSuggestions">
-          <button type="submit" class="marketplace-search-submit">Search</button>
+          <input type="search" id="shopSearchInput" placeholder="Search products or shops" autocomplete="off" aria-label="Search marketplace products, brands or shops" enterkeyhint="search" aria-controls="searchSuggestions">
+          <button type="submit" class="marketplace-search-submit" aria-label="Search products"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
           <div id="searchSuggestions" class="search-suggestions" aria-label="Suggested products" hidden></div>
         </div>
       </form>
@@ -358,28 +355,8 @@
     </section>
 
 
-    <!-- About Mieza is also available as a dedicated, indexable page. -->
-    <section id="about" class="mieza-about-section" aria-labelledby="aboutTitle">
-      <div class="ma-intro">
-        <div class="ma-intro-copy">
-          <h2 id="aboutTitle">About Mieza</h2>
-          <p class="ma-headline">Local shopping, made easier.</p>
-          <p>Mieza is a Ghanaian online marketplace built to bring local shops closer to the people who need them. We help customers discover and buy products from shops in their communities and have their purchases delivered to their doorstep. At the same time, we give local businesses greater visibility and an opportunity to reach new customers.</p>
-          <a class="ma-link ma-link-light" href="about-mieza.html">More about Mieza <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="ma-intro-aside">
-          <div><h3>For customers</h3><p>Find what you need nearby and shop with convenience.</p></div>
-          <div><h3>For local shops</h3><p>Be discovered, reach more customers and grow your business.</p></div>
-        </div>
-      </div>
-      <div class="ma-purpose-grid">
-        <article class="ma-purpose"><h3>Our Mission</h3><p>To make everyday shopping easy and accessible by connecting people with local shops and convenient doorstep delivery, while helping local businesses gain visibility, reach new customers and grow.</p></article>
-        <article class="ma-purpose"><h3>Our Vision</h3><p>To build a trusted marketplace where anyone can easily buy what they need from shops around them, and where local businesses have the opportunity to thrive.</p></article>
-      </div>
-    </section>
-
     <footer class="footer">
-      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p><a href="about-mieza.html">About Mieza</a></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse product catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse product catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
         <a href="https://www.tiktok.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♪</span>TikTok</a>
         <a href="https://www.instagram.com/miezamarketplace/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◎</span>Instagram</a>
         <a href="https://www.threads.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">@</span>Threads</a>
@@ -393,8 +370,8 @@
     <script src="js/homepage-polish.js?v=20261224-ui2" defer></script>
     <script src="js/cart.js"></script>
     <script src="js/seo.js?v=20261224"></script>
-    <script src="js/featured-carousel.js?v=20261224-ui2" defer></script>
-    <script src="js/shops.js?v=20261224-ui2"></script> 
+    <script src="js/featured-carousel.js?v=20261225-searchfix" defer></script>
+    <script src="js/shops.js?v=20261225-searchfix"></script> 
 
 
       <!-- INITIALIZE CART COUNTS -->

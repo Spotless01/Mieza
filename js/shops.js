@@ -20,6 +20,7 @@ let allProducts = [];
 let allShops = [];
 let activeCategory = "All categories";
 let searchTerm = "";
+let submittedSearch = "";
 
 const CATEGORY_ALIASES = {
   "food": "Food & Beverages", "food and beverages": "Food & Beverages",
@@ -166,17 +167,17 @@ radiusInput?.addEventListener("change", () => { if (radiusInput.value !== "all" 
 document.getElementById("marketLocate")?.addEventListener("click", requestLocation);
 document.getElementById("marketLocationReset")?.addEventListener("click", resetLocation);
 
-function filteredProducts() {
+function filteredProducts(query = searchTerm) {
   let list = allProducts.filter(product => {
     if (!matchesLocation(product)) return false;
     const category = normalizeCategory(product.category);
     if (activeCategory !== "All categories" && category !== activeCategory) return false;
-    if (!searchTerm) return true;
+    if (!query) return true;
     const haystack = [
       product.name, product.description, product.category, product.subcategory,
       product.shopName, product.shopLocation
     ].join(" ").toLowerCase();
-    return haystack.includes(searchTerm);
+    return haystack.includes(query);
   });
 
   const sort = sortSelect?.value || "recommended";
@@ -198,7 +199,7 @@ function renderProducts() {
   if (count) count.textContent = `${list.length} product${list.length === 1 ? "" : "s"} available`;
   if (active) active.innerHTML = [
     activeCategory !== "All categories" ? `<span>${safeText(activeCategory)} <button data-clear-category aria-label="Clear category">×</button></span>` : "",
-    searchTerm ? `<span>Search: ${safeText(searchInput.value.trim())} <button data-clear-search aria-label="Clear search">×</button></span>` : ""
+    searchTerm ? `<span>Search: ${safeText(submittedSearch)} <button data-clear-search aria-label="Clear search">×</button></span>` : ""
   ].filter(Boolean).join("");
 
   if (!list.length) {
@@ -258,11 +259,11 @@ function renderVendors() {
 
 function renderSuggestions() {
   if (!suggestions) return;
-  const q = searchTerm;
+  const q = (searchInput?.value || "").trim().toLowerCase();
   if (q.length < 2) { suggestions.hidden = true; suggestions.innerHTML = ""; return; }
   // Suggestions and results use the same search, category and location filters.
   if (searchForm && !searchForm.contains(document.activeElement)) { suggestions.hidden = true; return; }
-  const matches = filteredProducts().slice(0,6);
+  const matches = filteredProducts(q).slice(0,6);
   suggestions.innerHTML = matches.length ? matches.map(p => `
     <a class="search-suggestion-item" href="product.html?shopId=${encodeURIComponent(p.shopId || "")}&productId=${encodeURIComponent(p._id)}">
       <img src="${safeText(imageUrl(p.image || p.images?.[0]))}" alt="">
@@ -310,15 +311,19 @@ categoryContainer?.addEventListener("click", event => {
   renderProducts();
   document.getElementById("marketplaceResultsTitle")?.scrollIntoView({block:"start",behavior:"smooth"});
 });
-searchInput?.addEventListener("input", () => {
-  searchTerm = searchInput.value.trim().toLowerCase();
-  renderProducts();
-  renderSuggestions();
-});
+// Preview the draft query without rebuilding the tall product grid. This keeps
+// the current scroll position stable even when searching from the footer.
+searchInput?.addEventListener("input", renderSuggestions);
 searchInput?.addEventListener("focus", renderSuggestions);
 searchForm?.addEventListener("submit", event => {
   event.preventDefault();
-  searchTerm = searchInput.value.trim().toLowerCase();
+  const draft = searchInput.value.trim();
+  if (!draft && !searchTerm) {
+    searchInput.focus({preventScroll:true});
+    return;
+  }
+  submittedSearch = draft;
+  searchTerm = draft.toLowerCase();
   renderProducts();
   searchInput.blur();
   if (suggestions) suggestions.hidden = true;
@@ -341,14 +346,14 @@ productsGrid?.addEventListener("click", event => {
 document.getElementById("marketplaceActiveFilters")?.addEventListener("click", event => {
   if (event.target.closest("[data-clear-category]")) activeCategory = "All categories";
   if (event.target.closest("[data-clear-search]")) {
-    searchTerm = "";
+    searchTerm = ""; submittedSearch = "";
     if (searchInput) searchInput.value = "";
   }
   renderCategories(); renderProducts(); renderSuggestions();
 });
 function clearFilters() {
   resetLocation();
-  activeCategory = "All categories"; searchTerm = "";
+  activeCategory = "All categories"; searchTerm = ""; submittedSearch = "";
   if (searchInput) searchInput.value = "";
   if (sortSelect) sortSelect.value = "recommended";
   renderCategories(); renderProducts(); renderSuggestions();

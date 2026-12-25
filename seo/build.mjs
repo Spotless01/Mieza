@@ -22,7 +22,7 @@ const serviceCard=s=>'<article class="seo-card">'+pic(image(s.image),s.title)+a(
 const grid=items=>'<div class="seo-grid">'+items.join("")+'</div>';
 const snapshotNote='<p class="seo-note" role="status">Catalogue snapshot. Current availability, price and delivery are checked before ordering.</p>';
 function layout(m,body) {
-  return '<!doctype html>\n<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#086b4a">'+head(m)+'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/css/seo-catalog.css"></head><body class="seo-catalog"><header class="seo-catalog-header"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png" alt="Mieza"></a><nav aria-label="Main navigation">'+a("/","Marketplace")+a("/catalog/","Catalogue")+a("/cart.html","Cart")+a("/about-mieza.html","About")+'</nav></header><main class="seo-catalog-main">'+body+'</main><footer class="seo-catalog-footer">'+a("/#contact","Contact Mieza")+a("/customer-terms.html","Customer terms")+a("/track-order.html","Track an order")+'</footer></body></html>\n';
+  return '<!doctype html>\n<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#086b4a">'+head(m)+'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/css/seo-catalog.css"></head><body class="seo-catalog"><header class="seo-catalog-header"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png" alt="Mieza"></a><nav aria-label="Main navigation">'+a("/","Marketplace")+a("/catalog/","Catalogue")+a("/cart.html","Cart")+'</nav></header><main class="seo-catalog-main">'+body+'</main><footer class="seo-catalog-footer">'+a("/#contact","Contact Mieza")+a("/customer-terms.html","Customer terms")+a("/track-order.html","Track an order")+'</footer></body></html>\n';
 }
 function shell(template,m,body,attributes,mainId) {
   // Reuse the existing storefront, including live add-to-cart and reviews.
@@ -133,7 +133,7 @@ export async function build(out, {shops,services}={}){
     try{await fs.cp(path.join(ROOT,name),path.join(target,name),{recursive:true,filter:(src)=>!path.basename(src).startsWith(".")||path.basename(src)===".well-known"});}catch(e){if(e.code!=="ENOENT")throw e;}
   }
   await fs.writeFile(path.join(target,".nojekyll"),"");
-  const fixed=["/","/about-mieza.html","/customer-terms.html","/shop-register.html","/rider-register.html"];
+  const fixed=["/","/customer-terms.html","/shop-register.html","/rider-register.html"];
   const hashes={};
   for(const p of fixed){const file=p==="/"?"index.html":p.slice(1);hashes[p]=hash(await fs.readFile(path.join(target,file)));}
   for(const [p,html] of catalog.pages){

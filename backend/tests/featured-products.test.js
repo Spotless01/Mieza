@@ -47,7 +47,7 @@ test("frontend slideshow rejects invalid entries, formats price and wraps naviga
  assert.equal(Carousel.nextIndex(0,-1,3),2);assert.equal(Carousel.nextIndex(2,1,3),0);assert.equal(Carousel.nextIndex(0,1,0),0);
  assert.equal(Carousel.INTERVAL,6000);
 });
-test("mounted carousel advances, pauses, supports manual controls and hides unavailable images",async()=>{
+function carouselMock(items){
  class Elem{
   constructor(){this.children=[];this.events={};this.attrs={};this.hidden=false;this.textContent="";this.href="";this.src="";}
   addEventListener(name,fn){(this.events[name]??=[]).push(fn);}
@@ -56,25 +56,66 @@ test("mounted carousel advances, pauses, supports manual controls and hides unav
   replaceChildren(){this.children=[];}
   append(e){this.children.push(e);}
   contains(e){return Object.values(elems).includes(e);}
+  replaceWith(replacement){elems.featuredImage=replacement;}
  }
  const ids=["featuredCarousel","featuredSlide","featuredName","featuredVendor","featuredPrice","featuredDescription","featuredImage","featuredDots","featuredPosition","featuredControls","featuredPrevious","featuredNext","featuredToggle","featuredStatus"];
  const elems=Object.fromEntries(ids.map(id=>[id,new Elem()]));
  elems.featuredCarousel.hidden=true;
  const doc=new Elem();doc.getElementById=id=>elems[id];doc.createElement=()=>new Elem();
- let timer=null,updates=0;
- const items=[publicProduct(vendor(),product(B,"Rice")),publicProduct(vendor(),product(C,"Fufu"))];
- const win={fetch:async()=>({ok:true,json:async()=>({items})}),AbortSignal,matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:fn=>{timer=fn;return 1;},clearTimeout:()=>timer=null,MiezaSEO:{town:require("../../js/seo").town,refreshLinks:()=>updates++}};
- Carousel.mount(doc,win);await new Promise(r=>setImmediate(r));
+ let seq=0,updates=0;
+ const timers=new Map(),pictures=[];
+ class Image extends Elem{
+  constructor(){super();pictures.push(this);this.naturalWidth=0;}
+  decode(){return Promise.resolve();}
+  ready(){this.naturalWidth=120;this.onload?.();}
+  fail(){this.onerror?.();}
+ }
+ const win={Image,fetch:async()=>({ok:true,json:async()=>({items})}),AbortSignal,matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:(fn,ms)=>{timers.set(++seq,{fn,ms});return seq;},clearTimeout:id=>timers.delete(id),MiezaSEO:{town:require("../../js/seo").town,refreshLinks:()=>updates++}};
+ const advance=()=>{const item=[...timers].find(([,x])=>x.ms===Carousel.INTERVAL);if(item){timers.delete(item[0]);item[1].fn();}};
+ const scheduled=()=>[...timers.values()].some(x=>x.ms===Carousel.INTERVAL);
+ const settle=()=>new Promise(r=>setImmediate(r));
+ Carousel.mount(doc,win);
+ return {elems,pictures,timers,advance,scheduled,settle,get updates(){return updates;}};
+}
+const carouselItems=[
+ publicProduct(vendor(),{...product(B,"Rice"),image:"https://media.miezadelivery.com/rice.jpg"}),
+ publicProduct(vendor(),{...product(C,"Fufu"),image:"https://media.miezadelivery.com/fufu.jpg"}),
+ publicProduct(vendor(),{...product(D,"Bag"),image:"https://media.miezadelivery.com/bag.jpg"})
+];
+test("mounted carousel waits for photos and keeps previous product through a slow transition",async()=>{
+ const mock=carouselMock(carouselItems.slice(0,2));
+ const {elems,pictures,advance,scheduled,settle}=mock;
+ await settle();
+ assert.equal(elems.featuredCarousel.hidden,true);
+ assert.equal(pictures.length,1);
+ pictures[0].ready();await settle();
  assert.equal(elems.featuredCarousel.hidden,false);assert.equal(elems.featuredName.textContent,"Rice");
- assert.equal(elems.featuredVendor.textContent,"Local shop · Obuasi");
+ assert.equal(elems.featuredImage,pictures[0]);assert.equal(elems.featuredVendor.textContent,"Local shop · Obuasi");
  assert.equal(elems.featuredPosition.textContent,"1 / 2");
- assert.equal(elems.featuredDots.children.length,2);assert.ok(timer);
- timer();assert.equal(elems.featuredName.textContent,"Fufu");assert.equal(elems.featuredPosition.textContent,"2 / 2");
- elems.featuredPrevious.emit("click");assert.equal(elems.featuredName.textContent,"Rice");assert.equal(timer,null);
- assert.equal(elems.featuredToggle.textContent,"Play");elems.featuredToggle.emit("click");assert.ok(timer);
- elems.featuredCarousel.emit("pointerenter",{pointerType:"mouse"});assert.equal(timer,null);elems.featuredCarousel.emit("pointerleave");assert.ok(timer);
+ assert.equal(elems.featuredDots.children.length,2);assert.ok(scheduled());
+ assert.equal(pictures.length,2); // just the next photo is preloaded
+ advance();await settle();assert.equal(elems.featuredName.textContent,"Rice");assert.equal(elems.featuredImage,pictures[0]);
+ pictures[1].ready();await settle();assert.equal(elems.featuredName.textContent,"Fufu");assert.equal(elems.featuredImage,pictures[1]);assert.equal(elems.featuredPosition.textContent,"2 / 2");
+ elems.featuredPrevious.emit("click");await settle();assert.equal(elems.featuredName.textContent,"Rice");assert.equal(scheduled(),false);
+ assert.equal(elems.featuredToggle.textContent,"Play");elems.featuredToggle.emit("click");assert.ok(scheduled());
+ elems.featuredCarousel.emit("pointerenter",{pointerType:"mouse"});assert.equal(scheduled(),false);elems.featuredCarousel.emit("pointerleave");assert.ok(scheduled());
  elems.featuredSlide.emit("touchstart",{touches:[{clientX:150,clientY:10}]});
- elems.featuredSlide.emit("touchend",{changedTouches:[{clientX:30,clientY:12}]});assert.equal(elems.featuredName.textContent,"Fufu");assert.equal(timer,null);
- elems.featuredImage.emit("error");assert.equal(elems.featuredName.textContent,"Rice");assert.equal(elems.featuredControls.hidden,true);
- elems.featuredImage.emit("error");assert.equal(elems.featuredCarousel.hidden,true);assert.ok(updates>=4);
+ elems.featuredSlide.emit("touchend",{changedTouches:[{clientX:30,clientY:12}]});await settle();assert.equal(elems.featuredName.textContent,"Fufu");assert.equal(scheduled(),false);
+ assert.equal(elems.featuredImage.alt,"Fufu");assert.equal(pictures.length,2);assert.ok(mock.updates>=4);
+});
+test("failed feature photos are skipped, and stale image requests cannot overwrite new navigation",async()=>{
+ const mock=carouselMock(carouselItems);
+ const {elems,pictures,settle}=mock;
+ await settle();pictures[0].fail();await settle();
+ assert.equal(elems.featuredCarousel.hidden,true);assert.equal(pictures.length,2);
+ pictures[1].ready();await settle();assert.equal(elems.featuredName.textContent,"Fufu");
+ elems.featuredNext.emit("click");await settle();
+ assert.equal(elems.featuredName.textContent,"Fufu");
+ elems.featuredPrevious.emit("click");await settle();
+ pictures[2].ready();await settle();assert.equal(elems.featuredName.textContent,"Fufu");
+ elems.featuredNext.emit("click");await settle();assert.equal(elems.featuredName.textContent,"Bag");
+ assert.equal(elems.featuredImage,pictures[2]);
+ const broken=carouselMock(carouselItems.slice(0,2));await broken.settle();
+ broken.pictures[0].fail();await broken.settle();broken.pictures[1].fail();await broken.settle();
+ assert.equal(broken.elems.featuredCarousel.hidden,true);
 });
