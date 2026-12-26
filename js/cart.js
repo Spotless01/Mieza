@@ -2,8 +2,10 @@
 // MIEZA — CART LOGIC (SAFE + IMPROVED)
 // ================================
 document.getElementById("checkoutBtn")?.addEventListener("click", () => {
-  document.getElementById("checkout-section").classList.remove("hidden");
-  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  const checkout = document.getElementById("checkout-section");
+  if (!checkout) return;
+  checkout.classList.remove("hidden");
+  checkout.scrollIntoView({ behavior: "instant", block: "start" });
 });
 
 const CART_KEY = "miezaCart";
