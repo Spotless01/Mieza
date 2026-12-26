@@ -72,7 +72,7 @@ test("product page loads current estimate and shows safe fallback on failure", a
   let successful = true;
   let payload = { minMinutes: 25, maxMinutes: 45 };
   const context = vm.createContext({
-    document: { getElementById: () => label },
+    document: { body: { dataset: {} }, getElementById: () => label },
     window: { location: { search: "" } },
     URLSearchParams, AbortController, setTimeout, clearTimeout, console,
     fetch: async (url, options) => {

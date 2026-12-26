@@ -1,5 +1,5 @@
 #broadcastHub[hidden],#broadcastHub [hidden]{display:none!important}
-#broadcastHub{padding:clamp(14px,3vw,24px);margin:16px 0;scroll-margin-top:80px}
+#broadcastHub{padding:clamp(14px,3vw,24px);margin:16px 0;scroll-margin-top:12px;overflow-anchor:none}
 #broadcastHub .broadcast-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #broadcastHub h2,#broadcastHub h3{margin:0;color:#064e3b}
 #broadcastHub .broadcast-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
@@ -24,3 +24,24 @@
 #customerSmsPanel button:disabled{opacity:.55;cursor:not-allowed}
 #smsHistoryList{display:grid;gap:10px;max-height:470px;overflow-y:auto}
 #smsHistoryList:empty::before{content:"No SMS campaigns yet.";color:#53665f}
+
+/* Broadcast is its own workspace while open. The existing selected dashboard view
+   is restored automatically on close, without destroying forms or drafts. */
+.admin-main.broadcast-open > :not(#broadcastHub){display:none!important}
+#broadcastHub .broadcast-tabs button:focus-visible{outline:3px solid #086b4a;outline-offset:2px}
+#broadcastHub .sms-audience{padding:14px;border:1px solid #dce8e1;border-radius:10px;background:#fff;overflow-wrap:anywhere}
+#broadcastHub .sms-audience a{color:#086b4a;font-weight:650;text-decoration:underline}
+#broadcastHub .sms-audience .sms-actions{margin:8px 0}
+
+html:has(.admin-main.broadcast-open) { scroll-padding-top: 0; }
+
+html:has(.admin-main.broadcast-open) {
+  scroll-padding-top: 0;
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
+
+.admin-main.broadcast-open {
+  min-height: 100vh;
+  overflow-anchor: none;
+}

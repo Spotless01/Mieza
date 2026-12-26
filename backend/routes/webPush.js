@@ -107,5 +107,51 @@ router.post('/image',admin,role('owner','cofounder'),(req,res)=>{
     res.json({image:req.file.path});
   });
 });
-router.post("/send",admin,role("owner","cofounder"),async(req,res)=>{if(!enabled())return res.status(503).json({message:"Configure VAPID first."});const {title,body,path,image=""}=req.body; if(typeof image!=="string" || image.length>1800) return res.status(400).json({message:"Invalid image URL"}); if(image){try{const u=new URL(image);if(u.protocol!=="https:"||u.username||u.password)throw Error();}catch{return res.status(400).json({message:"Use a public HTTPS image URL"});}} if(Buffer.byteLength(JSON.stringify({title,body,path,image}))>3500)return res.status(400).json({message:"Notification is too large"});if(typeof title!=="string"||!title.trim()||title.length>100||typeof body!=="string"||body.length>300||typeof path!=="string"||!/^\/(?:index\.html|product\.html(?:\?[^#]*)?)?$/.test(path))return res.sendStatus(400);const push=require("web-push");push.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);let sent=0,failed=0;for await(const sub of Subscription.find({customer:{$ne:false},$or:[{customer:true},{adminId:null}]}).cursor()){try{await push.sendNotification({endpoint:sub.endpoint,keys:sub.keys},JSON.stringify({title,body,path,image}),{TTL:86400,timeout:10000});sent++}catch(e){failed++;if([404,410].includes(e.statusCode))await Subscription.deleteOne({_id:sub._id})}}res.json({sent,failed})});
+// Keep customer broadcasts separate from operational admin notifications.
+const {normalizeDestination}=require("../utils/pushDestination");
+function createCustomerPushHandler({getPush=()=>require("web-push")}={}){return async(req,res)=>{
+  if(!enabled()) return res.status(503).json({message:"Push service is not configured. Check the backend VAPID settings."});
+  const {title,body,path:rawPath,image=""}=req.body || {};
+  if(typeof title!=="string" || !title.trim() || title.length>100 ||
+     typeof body!=="string" || !body.trim() || body.length>300)
+    return res.status(400).json({message:"Enter a title (up to 100 characters) and message (up to 300 characters)."});
+  const path=normalizeDestination(rawPath);
+  if(!path) return res.status(400).json({message:"Use a valid public Mieza link, such as /index.html, a product or shop link, or a published /catalog/ listing."});
+  if(typeof image!=="string" || image.length>1800) return res.status(400).json({message:"Invalid image URL."});
+  if(image){
+    try{const u=new URL(image);if(u.protocol!=="https:"||u.username||u.password)throw Error();}
+    catch{return res.status(400).json({message:"Use a public HTTPS image URL."});}
+  }
+  const payload=JSON.stringify({title:title.trim(),body:body.trim(),path,image});
+  if(Buffer.byteLength(payload)>3500) return res.status(400).json({message:"Notification is too large. Shorten the message or image URL."});
+  if(Subscription.db.readyState!==1) return res.status(503).json({message:"The notification database is temporarily unavailable. No notifications were sent."});
+  let push;
+  try{push=getPush();push.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);}
+  catch(e){console.error("Push configuration invalid:",e.name);return res.status(503).json({message:"Push service configuration is invalid. Check the backend VAPID settings."});}
+  let sent=0,failed=0;
+  const failures={expired:0,providerRejected:0,unconfirmed:0};
+  try{
+    for await(const sub of Subscription.find({customer:{$ne:false},$or:[{customer:true},{adminId:null}]}).cursor()){
+      try{
+        await push.sendNotification({endpoint:sub.endpoint,keys:sub.keys},payload,{TTL:86400,timeout:10000});
+        sent++;
+      }catch(e){
+        failed++;
+        if([404,410].includes(e.statusCode)){
+          failures.expired++;
+          // A stale device should not prevent processing other subscriptions.
+          try{await Subscription.deleteOne({_id:sub._id});}
+          catch(cleanup){console.error("Expired push cleanup failed:",cleanup.name);}
+        }else if(Number.isInteger(e.statusCode)) failures.providerRejected++;
+        else failures.unconfirmed++;
+      }
+    }
+    res.json({sent,failed,failures});
+  }catch(e){
+    console.error("Push broadcast interrupted:",e.name);
+    return res.status(503).json({message:"Broadcast was interrupted. Some notifications may have been submitted. Check the counts and provider logs before retrying.",sent,failed,failures});
+  }
+};}
+router.post("/send",admin,role("owner","cofounder"),createCustomerPushHandler());
 module.exports=router;
+module.exports.createCustomerPushHandler=createCustomerPushHandler;

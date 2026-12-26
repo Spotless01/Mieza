@@ -115,3 +115,24 @@ test("Arkesel success is acceptance only; timeout is unknown and no retry",async
  axios.post=async()=>{calls++;throw Error("timeout");};
  assert.equal((await worker.submitSms(phone,"message")).status,"unknown");assert.equal(calls,2);
 });
+
+test("read-only audience summary automatically recognises already subscribed past customers, separates opt-outs, and sends nothing",async t=>{
+ const p2="+233501234567", p3="+233541234567", p4="+233551234567";
+ stub(t,Order,"find",q=>{
+   assert.deepEqual(q,{status:"delivered"});
+   return {select:()=>({lean:async()=>[phone,"0241234567",p2,p3,p4].map(customerPhone=>({customerPhone,deliveredAt:stamp}))})};
+ });
+ stub(t,Consent,"find",q=>{
+   assert.equal(q.phone.$in.length,4);
+   return {select:()=>({lean:async()=>[
+     consent,{...consent,phone:p2,subscribed:false},{...consent,phone:p3,lastAttemptAt:stamp}
+   ]})};
+ });
+ stub(t,Campaign,"create",()=>{throw Error("must not create a campaign");});
+ stub(t,axios,"post",()=>{throw Error("must not contact provider");});
+ const r=await run(handler("get","/audience"),{admin:{id:"owner"}});
+ assert.equal(r.code,200);
+ assert.deepEqual(r.data,{total:4,subscribed:2,notSubscribed:1,optedOut:1,eligible:1,recentlyContacted:1});
+ assert.ok(!JSON.stringify(r.data).includes(phone));
+ assert.ok(!JSON.stringify(r.data).includes(optToken));
+});

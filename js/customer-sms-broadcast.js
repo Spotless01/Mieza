@@ -5,9 +5,11 @@
     if(!hub||!open||!panel)return;
     const tabs=[...hub.querySelectorAll("[data-broadcast-tab]")];
     const push=document.getElementById("adminPushSection"),vendor=document.getElementById("vendorBroadcastSection");
-    if(push)hub.append(push);
-    if(vendor)hub.append(vendor);
+    const main=hub.closest(".admin-main");
     const sections={sms:panel,push,vendor};
+    // Older scripts may mount outside the hub; the hub is the single home for all forms.
+    if(push && push.parentElement!==hub)hub.append(push);
+    if(vendor && vendor.parentElement!==hub)hub.append(vendor);
     let active="",preview=null,busy=false,refreshing=false,revision=0;
     const local=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
     const api=(local?"http://localhost:5000":"https://mieza.onrender.com")+"/api/admin/customer-sms";
@@ -16,18 +18,59 @@
     const money=n=>n==null?"Not configured":"GH₵"+Number(n).toFixed(2);
     function request(path,method="GET",body){
       return fetch(api+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+localStorage.getItem("adminToken"),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})})
-        .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||"Request failed.");return d;});
+        .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||("Request failed (HTTP "+r.status+"). Check the backend deployment."));return d;});
+    }
+    function scrollToHub(){
+      if(!hub.hidden)hub.scrollIntoView({behavior:"instant",block:"start"});
     }
     function choose(name){
+      if(!sections[name])return;
       active=name;
       tabs.forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.broadcastTab===name)));
       Object.entries(sections).forEach(([key,section])=>{if(section)section.hidden=key!==name;});
-      if(name==="sms")loadHistory();
+      // Scroll only AFTER visibility/layout changes, once, to a stable common target.
+      scrollToHub();
+      if(name==="sms"){loadHistory();loadAudience();}
     }
-    open.onclick=()=>{hub.hidden=!hub.hidden;open.setAttribute("aria-expanded",String(!hub.hidden));if(!hub.hidden){choose(active||"sms");hub.scrollIntoView({behavior:"smooth",block:"start"});}};
-    document.getElementById("broadcastClose").onclick=()=>{hub.hidden=true;open.setAttribute("aria-expanded","false");open.focus();};
+    function closeHub(restoreFocus){
+      hub.hidden=true;main?.classList.remove("broadcast-open");
+      open.setAttribute("aria-expanded","false");
+      if(restoreFocus){open.focus({preventScroll:true});open.scrollIntoView({behavior:"instant",block:"center"});}
+    }
+    open.onclick=()=>{
+      if(!hub.hidden){closeHub(true);return;}
+      hub.hidden=false;main?.classList.add("broadcast-open");
+      open.setAttribute("aria-expanded","true");
+      choose(active||"sms");
+    };
+    document.getElementById("broadcastClose").onclick=()=>closeHub(true);
     tabs.forEach(tab=>tab.addEventListener("click",()=>choose(tab.dataset.broadcastTab)));
-    document.querySelector(".admin-workspace-nav")?.addEventListener("click",()=>{hub.hidden=true;open.setAttribute("aria-expanded","false");});
+    // Restore other dashboard sections before their existing navigation handler scrolls.
+    document.querySelector(".admin-workspace-nav")?.addEventListener("click",e=>{
+      if(e.target.closest("[data-admin-section]")&&!hub.hidden)closeHub(false);
+    },true);
+    // Other dashboard shortcuts (including notification jumps) must still reveal their targets.
+    const showSection=window.showAdminSectionFor;
+    if(typeof showSection==="function")window.showAdminSectionFor=el=>{if(!hub.hidden)closeHub(false);showSection(el);};
+    document.querySelector('a[href="#serviceManagementSection"]')?.addEventListener("click",()=>{if(!hub.hidden)closeHub(false);},true);
+    let audienceBusy=false;
+    async function loadAudience(){
+      if(audienceBusy)return;audienceBusy=true;
+      const summary=document.getElementById("smsAudienceMetrics"),feedback=document.getElementById("smsAudienceStatus"),refresh=document.getElementById("smsRefreshAudience");
+      refresh.disabled=true;feedback.textContent="Checking previous customers…";
+      try{
+        const d=await request("/audience");
+        summary.replaceChildren(metric("Previous customers",d.total),metric("Subscribed",d.subscribed),metric("Not subscribed",d.notSubscribed),metric("Opted out",d.optedOut),metric("Eligible now",d.eligible),metric("Contacted recently",d.recentlyContacted));
+        feedback.textContent="Counts are unique phone numbers from delivered orders. Shown before message filters.";
+      }catch(e){summary.replaceChildren();feedback.textContent=e.message;}
+      finally{refresh.disabled=false;audienceBusy=false;}
+    }
+    document.getElementById("smsRefreshAudience").onclick=loadAudience;
+    document.getElementById("smsCopyPreferences").onclick=async()=>{
+      const feedback=document.getElementById("smsShareStatus"),link=document.getElementById("smsPreferencesLink").href;
+      try{await navigator.clipboard.writeText(link);feedback.textContent="Subscription link copied.";}
+      catch{feedback.textContent="Copy the subscription link manually: "+link;}
+    };
     function setBusy(value){busy=value;previewBtn.disabled=value;sendBtn.disabled=value||!preview?.id||!preview?.enabled;}
     function invalidate(){revision++;preview=null;result.hidden=true;sendBtn.disabled=true;}
     form.addEventListener("input",invalidate);

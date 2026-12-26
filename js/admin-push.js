@@ -112,8 +112,8 @@
           >
 
           <small style="color:#53665f;">
-            The page customers will open when they tap
-            the notification.
+            The page customers will open when they tap the notification.
+            Full Mieza links and published catalogue links are supported.
           </small>
         </label>
 
@@ -150,10 +150,10 @@
       || document.querySelector("main")
       || document.body;
 
-    main.prepend(section);
+    // Broadcast Centre owns panel visibility and scrolling; no competing tab listeners.
+    const hub = document.getElementById("broadcastHub");
     section.hidden = true;
-    const toggle = document.getElementById("adminBroadcastToggle");
-    toggle?.addEventListener("click",()=>{section.hidden=!section.hidden; if(!section.hidden) section.scrollIntoView({behavior:"smooth"});});
+    (hub || main).append(section);
 
     const form = section.querySelector("form");
     const button = form.querySelector("button");
@@ -184,10 +184,15 @@
       data.image = data.image.trim();
       if (file && file.size > 10 * 1024 * 1024) { status.textContent = "Image must be under 10 MB."; return; }
       try {
+        if (!data.path || data.path.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(data.path) ||
+            !(data.path.startsWith('/') || /^https:\/\//i.test(data.path))) throw Error();
         const u = new URL(data.path, location.origin);
-        if (![location.origin, 'https://miezadelivery.com', 'https://www.miezadelivery.com'].includes(u.origin)) throw Error();
-        data.path = u.pathname + u.search;
-      } catch { status.textContent = 'Use a valid Mieza link.'; return; }
+        if (u.username || u.password || ![location.origin, 'https://miezadelivery.com', 'https://www.miezadelivery.com'].includes(u.origin)) throw Error();
+        // Send the relative path unchanged so the server validates its original syntax.
+        // Strip only the known Mieza origin, including hash if present.
+        data.path = data.path.replace(/^https:\/\/[^/?#]+/i, '') || '/';
+        if (data.path.startsWith('?') || data.path.startsWith('#')) data.path = '/' + data.path;
+      } catch { status.style.color = '#b91c1c'; status.textContent = 'Use a valid Mieza link.'; return; }
 
       if (!data.title || !data.body) {
         status.style.color = "#b91c1c";
@@ -234,8 +239,8 @@
         if (file) {
           const upload = new FormData(); upload.append('image', file);
           const r = await fetch(api + '/image', {method:'POST', headers:{Authorization:'Bearer '+currentToken}, body:upload});
-          const result = await r.json();
-          if (!r.ok) throw Error(result.message || 'Image upload failed.');
+          const result = await r.json().catch(() => ({}));
+          if (!r.ok || !result.image) throw Error(result.message || 'Image upload failed (HTTP '+r.status+').');
           data.image = result.image;
         }
         const response = await fetch(api + "/send", {
@@ -262,20 +267,25 @@
         }
 
         if (!response.ok) {
-          throw new Error(
-            result.message || "Unable to send notifications."
-          );
+          const counts = Number.isInteger(result.sent) ? ` Accepted: ${result.sent}; failed: ${result.failed ?? 0}.` : "";
+          throw new Error((result.message || `Push request failed (HTTP ${response.status}). Check the deployed backend and logs.`) + counts);
         }
 
-        status.style.color = "#086b4a";
-
-        status.textContent =
-          `Accepted by push services: ${result.sent ?? "Unknown"} | ` +
-          `Failed: ${result.failed ?? "Unknown"}`;
+        if (!Number.isInteger(result.sent) || !Number.isInteger(result.failed)) {
+          throw new Error("Unexpected push response. Check provider logs before retrying.");
+        }
+        status.style.color = result.failed ? "#b91c1c" : "#086b4a";
+        if (!result.sent && !result.failed) {
+          status.textContent = "No eligible push subscribers were found. No notifications were sent.";
+        } else {
+          const f = result.failures || {};
+          status.textContent = `Accepted by push services: ${result.sent} | Failed: ${result.failed}` +
+            (result.failed ? ` (Expired: ${f.expired ?? "?"}; provider rejected: ${f.providerRejected ?? "?"}; unconfirmed: ${f.unconfirmed ?? "?"}). Check provider logs before retrying.` : ". Acceptance does not confirm delivery to a device.");
+        }
 
       } catch (error) {
         status.style.color = "#b91c1c";
-        status.textContent = error.message;
+        status.textContent = error instanceof TypeError ? "Network request failed. The send may have reached the server; check provider logs before retrying." : error.message;
 
         console.error("Mieza admin push error:", error);
 

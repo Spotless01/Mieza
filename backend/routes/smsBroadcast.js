@@ -10,21 +10,52 @@ const marketing=require("../utils/smsMarketing");
 const router=express.Router();
 router.use(admin,role("owner"),(_req,res,next)=>{res.set("Cache-Control","no-store");next();});
 
+// The existing delivered-order population is the source of truth. Recompute
+// automatically from order history and saved consent; never infer consent from a purchase.
+async function readAudience(filters={location:"",minOrders:1,lastOrderWithinDays:0}){
+  const orders=await Order.find({status:"delivered"}).select("customerPhone customerName customerAddress deliveredAt createdAt").lean();
+  const customers=marketing.aggregateOrders(orders,normalizePhone).filter(c=>marketing.matches(c,filters));
+  const consents=await Consent.find({phone:{$in:customers.map(c=>c.phone)}}).select("+optOutToken").lean();
+  return {customers,byPhone:new Map(consents.map(c=>[c.phone,c]))};
+}
+const hasActiveConsent=c=>Boolean(c?.subscribed===true && c.consentVersion===marketing.CONSENT_VERSION &&
+  c.consentedAt && c.verifiedAt && c.optOutToken);
+
+router.get("/audience",async(_req,res)=>{
+  try{
+    const {customers,byPhone}=await readAudience();
+    const summary={total:customers.length,subscribed:0,notSubscribed:0,optedOut:0,eligible:0,recentlyContacted:0};
+    for(const customer of customers){
+      const c=byPhone.get(customer.phone);
+      if(!hasActiveConsent(c)){
+        if(c?.subscribed===false)summary.optedOut++;
+        else summary.notSubscribed++;
+        continue;
+      }
+      summary.subscribed++;
+      if(marketing.eligible(c))summary.eligible++;
+      else summary.recentlyContacted++;
+    }
+    // Counts only, never disclose customer contact details or unsubscribe tokens.
+    res.json(summary);
+  }catch(e){
+    console.error("Customer SMS audience check failed:",e.name);
+    res.status(503).json({message:"Unable to check previous customer SMS subscriptions. Try again."});
+  }
+});
+
 router.post("/preview",async(req,res)=>{
   let draft;
   try {draft=marketing.validateDraft(req.body);} catch(e){return res.status(400).json({message:e.message});}
   try {
     // Only completed purchases count. No automatic consent is inferred from existing orders.
-    const orders=await Order.find({status:"delivered"}).select("customerPhone customerName customerAddress deliveredAt createdAt").lean();
-    const customers=marketing.aggregateOrders(orders,normalizePhone).filter(c=>marketing.matches(c,draft.filters));
-    const consents=await Consent.find({phone:{$in:customers.map(c=>c.phone)}}).select("+optOutToken").lean();
-    const byPhone=new Map(consents.map(c=>[c.phone,c]));
+    const {customers,byPhone}=await readAudience(draft.filters);
     const audience={matched:customers.length,eligible:0,noConsent:0,recentlyContacted:0};
     const recipients=[];
     let units=0,example=null;
     for(const customer of customers) {
       const c=byPhone.get(customer.phone);
-      if(!c?.subscribed || c.consentVersion!==marketing.CONSENT_VERSION || !c.consentedAt || !c.verifiedAt || !c.optOutToken) {audience.noConsent++;continue;}
+      if(!hasActiveConsent(c)) {audience.noConsent++;continue;}
       if(!marketing.eligible(c)){audience.recentlyContacted++;continue;}
       const message=marketing.messageFor(draft.template,customer.name,c.optOutToken);
       const count=marketing.segments(message);
