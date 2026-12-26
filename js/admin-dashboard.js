@@ -106,6 +106,114 @@ let allRideDrivers = [];
 let allRideActivity = [];
 
 let allOrders = [];
+let deliveryReportView = "cases";
+let reportOpenKeys = new Set();
+let activeHistoryPhone = null;
+let ordersReady = false;
+let ordersLoadSerial = 0;
+const podLiftsInProgress = new Set();
+function setDeliveryReportView(view) {
+  if (!["cases","customers"].includes(view)) return;
+  deliveryReportView = view;
+  renderDeliveryReports();
+}
+function renderDeliveryReports() {
+  const $ = id => document.getElementById(id);
+  const list = $("deliveryReportList");
+  if (!list) return;
+  const R = window.MiezaDeliveryReports, e = escapeHtml;
+  $("reportCasesTab").setAttribute("aria-pressed",String(deliveryReportView==="cases"));
+  $("reportCustomersTab").setAttribute("aria-pressed",String(deliveryReportView==="customers"));
+  $("reportCaseFilters").hidden = deliveryReportView!=="cases";
+  $("reportCustomerGuidance").hidden = deliveryReportView!=="customers";
+  if(list.childElementCount)reportOpenKeys=new Set([...list.querySelectorAll("details[open][data-report-key]")].map(d=>d.dataset.reportKey));
+  if (!ordersReady) {
+    $("deliveryReportMetrics").replaceChildren();
+    $("deliveryReportCount").textContent="";
+    list.replaceChildren();
+    return;
+  }
+  const summary=R.summarize(allOrders),search=$("reportSearch").value;
+  const metric=(label,value)=>'<div class="reports-metric"><strong>'+value+'</strong>'+label+'</div>';
+  $("deliveryReportMetrics").innerHTML=[
+    metric("Reported orders",summary.reports.length),metric("Awaiting review",summary.pending),
+    metric("Returned to vendor",summary.returned),metric("Restricted phone numbers",summary.customers.length)
+  ].join("");
+  $("deliveryReportStatus").textContent=summary.invalidRestrictions
+    ? summary.invalidRestrictions+" active restriction record(s) have an invalid phone. Review the original report before taking action."
+    : "All-time records · updated from orders";
+  const openDetails=reportOpenKeys;
+  const date=v=>v?e(formatAdminOrderDate(v)):"Date unavailable";
+  const button=(label,action,value,secondary=true)=>'<button type="button" class="'+(secondary?'report-secondary':'')+'" data-report-action="'+action+'" data-report-value="'+e(value)+'">'+label+'</button>';
+  if(deliveryReportView==="cases"){
+    const reports=R.filterReports(summary.reports,{search,status:$("reportStatusFilter").value,review:$("reportReviewFilter").value,restriction:$("reportRestrictionFilter").value});
+    $("deliveryReportCount").textContent="Showing "+reports.length+" of "+summary.reports.length+" reports (all time)";
+    list.innerHTML=reports.map(o=>{
+      const id=String(o._id),key="case-"+id,r=o.failureReview||{},f=o.failedDelivery||{};
+      const tag=R.active(o)?'<span class="report-tag restricted">Restriction active</span>':R.lifted(o)?'<span class="report-tag">Restriction lifted</span>':!R.reviewed(o)?'<span class="report-tag warning">Awaiting review</span>':'<span class="report-tag">Reviewed</span>';
+      return '<article class="report-card"><header><h4>Order #'+e(id.slice(-6))+'</h4>'+tag+'</header>'+
+        '<p><strong>'+e(String(o.status||"unknown").replaceAll("_"," "))+'</strong> · '+date(f.reportedAt||o.createdAt)+'</p>'+
+        '<div class="admin-detail-grid"><div class="admin-detail-field"><small>Customer</small><strong>'+e(o.customerName||"Unknown")+'</strong><span>'+e(o.customerPhone||"No phone")+'</span></div>'+
+        '<div class="admin-detail-field"><small>Vendor</small><strong>'+e(o.vendorName||"Unknown")+'</strong><span>'+e(o.payOnDelivery?"Pay on Delivery":"Pay Now")+'</span></div></div>'+
+        '<p><strong>Reason:</strong> '+e(String(f.reason||"Not recorded").replaceAll("_"," "))+'</p>'+
+        '<p><strong>Review:</strong> '+e(r.decision?String(r.decision).replaceAll("_"," "):"Awaiting admin review")+'</p>'+
+        '<details class="report-history" data-report-key="'+e(key)+'" '+(openDetails.has(key)?"open":"")+'><summary>Incident details and review</summary>'+renderIncident(o)+'</details>'+
+        '<div class="report-actions">'+button("View full order","order",id)+(R.normalizePhone(o.customerPhone)?button("Customer orders","phone",R.normalizePhone(o.customerPhone)):"")+'</div></article>';
+    }).join("")||'<p>No delivery reports match these filters.</p>';
+  }else{
+    const customers=summary.customers.filter(g=>R.customerMatches(g,search));
+    $("deliveryReportCount").textContent="Showing "+customers.length+" of "+summary.customers.length+" restricted phone numbers";
+    list.innerHTML=customers.map(g=>{
+      const id=String(g.activeCases[0]._id),key="phone-"+g.phone;
+      const history=g.subsequent.slice(0,5).map(o=>'<li><span>#'+e(String(o._id).slice(-6))+' · '+date(o.deliveredAt)+' · GH₵'+formatAdminMoney(o.totalAmount)+'</span>'+button("View order","order",String(o._id))+'</li>').join("");
+      const caseList=g.activeCases.map(o=>'<li><span>#'+e(String(o._id).slice(-6))+' · '+date(o.failureReview?.reviewedAt)+'</span>'+button("View case","order",String(o._id))+'</li>').join("");
+      return '<article class="report-card"><header><h4>'+e(g.name)+'</h4><span class="report-tag restricted">Pay on Delivery restricted</span></header>'+
+        '<p>'+e(g.phone)+'</p><p><strong>Latest active restriction:</strong> '+(g.since===null?"Date unavailable":date(g.since))+'</p>'+
+        '<div class="reports-metrics">'+metric("Active cases",g.activeCases.length)+metric("Total reported orders",g.reportCount)+metric("Verified paid & delivered (Pay Now)",g.paid.length)+metric("Pay Now successes since restriction",g.since===null?"—":g.subsequent.length)+'</div>'+
+        '<details class="report-history" data-report-key="'+e(key)+'" '+(openDetails.has(key)?"open":"")+'><summary>Review subsequent Pay Now orders and active cases</summary>'+
+        (g.since===null?'<p>Restriction date is missing; subsequent orders cannot be verified from dates.</p>':history?'<ul class="report-order-list">'+history+'</ul>'+(g.subsequent.length>5?'<p>Showing the 5 latest; use Customer orders for the full history.</p>':''):'<p>No qualifying subsequent Pay Now orders yet.</p>')+
+        '<h4>Active restriction cases</h4><ul class="report-order-list">'+caseList+'</ul></details>'+
+        '<div class="report-actions">'+button("Customer orders","phone",g.phone)+((isOwner||isCofounder)?button("Lift restrictions","lift",id,false):"")+'</div></article>';
+    }).join("")||'<p>No active restricted phone numbers match your search.</p>';
+  }
+}
+function handleDeliveryReportClick(event){
+  const button=event.target.closest("[data-report-action]");
+  if(!button)return;
+  const value=button.dataset.reportValue;
+  if(button.dataset.reportAction==="phone")showCustomerOrderHistory(value);
+  if(button.dataset.reportAction==="order")showDeliveryReportOrder(value);
+  if(button.dataset.reportAction==="lift")liftPodRestriction(value,button);
+}
+function setOrderFilters(search,phone=null){
+  activeHistoryPhone=phone;
+  document.getElementById("orderSearchInput").value=search;
+  document.getElementById("orderStatusFilter").value="all";
+  document.getElementById("orderDateFilter").value="all";
+  filterOrders();
+}
+function showCustomerOrderHistory(value){
+  const phone=window.MiezaDeliveryReports.normalizePhone(value);
+  if(!phone)return;
+  setOrderFilters(phone,phone);
+  const anchor=document.getElementById("orderSearchInput");
+  window.showAdminSectionFor?.(anchor);
+  anchor.scrollIntoView({behavior:"instant",block:"start"});
+}
+function findAdminOrderCard(id){
+  let card=document.getElementById("admin-order-"+id);
+  if(!card){setOrderFilters(String(id));card=document.getElementById("admin-order-"+id);}
+  return card;
+}
+function showDeliveryReportOrder(id){
+  const card=findAdminOrderCard(id);
+  if(!card)return;
+  window.showAdminSectionFor?.(card);
+  const detail=card.querySelector("details");
+  if(detail)detail.open=true;
+  card.scrollIntoView({behavior:"instant",block:"start"});
+}
+
 
 // =====================
 // LOAD STATS
@@ -549,29 +657,35 @@ if (!res.ok) {
 // LOAD ORDERS
 // =====================
 async function loadOrders() {
-
-  const res =
-    await fetch(
-      "https://mieza.onrender.com/api/admin/orders",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }
-    );
-
-  const orders = await res.json();
-
-  if (!res.ok) {
-    alert(orders.message);
-    return;
-  }
-
-  allOrders = Array.isArray(orders) ? orders : [];
-  allOrders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-
-  renderOrders(allOrders);
-
+  const serial=++ordersLoadSerial;
+  const status=document.getElementById("deliveryReportStatus");
+  const refresh=document.getElementById("refreshDeliveryReports");
+  ordersReady=false;
+  if(status)status.textContent="Loading orders and delivery reports…";
+  if(refresh)refresh.disabled=true;
+  renderDeliveryReports();
+  try {
+    const res=await fetch("https://mieza.onrender.com/api/admin/orders",{
+      cache:"no-store",headers:{Authorization:`Bearer ${token}`}
+    });
+    const orders=await res.json();
+    if(serial!==ordersLoadSerial)return false;
+    if(!res.ok||!Array.isArray(orders))throw Error(orders?.message||"Unable to load orders.");
+    allOrders=orders.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+    ordersReady=true;
+    filterOrders();
+    renderDeliveryReports();
+    return true;
+  }catch(err){
+    if(serial!==ordersLoadSerial)return false;
+    allOrders=[];
+    ordersReady=false;
+    renderOrders([]);
+    const count=document.getElementById("adminOrdersCount");
+    if(count)count.textContent="Unable to load orders. Refresh and try again.";
+    if(status)status.textContent="Unable to load delivery reports. Refresh and try again.";
+    return false;
+  }finally{if(serial===ordersLoadSerial&&refresh)refresh.disabled=false;}
 }
 
 
@@ -615,7 +729,7 @@ function renderOrders(orders) {
   const map = (lat,lng,label) => lat != null && lng != null && lat !== "" && lng !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? `<a class="admin-map-link" href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}" target="_blank" rel="noopener noreferrer">${label}</a>` : "";
   const phone = value => `<a href="tel:${e(String(value || "").replace(/[^+0-9]/g,""))}">${e(value || "N/A")}</a>`;
   const container = document.getElementById("ordersTable");
-  const expanded = new Set([...container.querySelectorAll("details[open]")].map(x=>x.closest(".admin-order-card").id));
+  const expanded = new Set([...container.querySelectorAll(".admin-order-card > details[open]")].map(x=>x.closest(".admin-order-card").id));
   container.innerHTML = orders.map(order => {
     const id = `admin-order-${order._id}`;
     const status = String(order.status || "pending");
@@ -639,29 +753,13 @@ function filterOrders() {
     document.getElementById("orderDateFilter")?.value || "all";
   const now = Date.now();
 
-  const filtered =
-    allOrders.filter(order => {
-
-      const matchesSearch =
-        order._id
-          ?.toLowerCase()
-          .includes(search) ||
-        order.customerName
-          ?.toLowerCase()
-          .includes(search) ||
-        order.customerPhone
-          ?.toLowerCase()
-          .includes(search) ||
-        order.vendorName
-          ?.toLowerCase()
-          .includes(search) ||
-        order.vendorPhone
-          ?.toLowerCase()
-          .includes(search);
-
-      const matchesStatus =
-        status === "all" ||
-        order.status === status;
+  const R=window.MiezaDeliveryReports;
+  if(activeHistoryPhone&&R.normalizePhone(search)!==activeHistoryPhone)activeHistoryPhone=null;
+  const filtered=allOrders.filter(order=>{
+      const matchesSearch=activeHistoryPhone
+        ?R.normalizePhone(order.customerPhone)===activeHistoryPhone
+        :R.matchesSearch(order,search);
+      const matchesStatus=R.matchesStatus(order,status);
 
       const orderDate = order.createdAt ? new Date(order.createdAt) : null;
       let matchesDate = true;
@@ -2485,7 +2583,7 @@ async function loadAdminNotifications() {
  const store=MiezaNotice.store("admin:"+(adminUser?._id||adminUser?.id||adminUser?.email||token));
  const rows=[];const e=escapeHtml;const date=v=>e(v?new Date(v).toLocaleString("en-GB",{timeZone:"Africa/Accra"}):"");
  const jump=el=>{if(!el)throw Error("Details unavailable");window.showAdminSectionFor?.(el);el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("notice-target");setTimeout(()=>el.classList.remove("notice-target"),3000)};
- for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);}else{await loadOrders();jump(document.getElementById("admin-order-"+n.orderId));}}});}
+ for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);}else{await loadOrders();jump(findAdminOrderCard(n.orderId));}}});}
  for(const n of data.pendingShops||[])rows.push({id:"shop:"+n.id,html:`<strong>New shop pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await viewShopDetails(n.id);}});
  for(const n of data.pendingRiders||[])rows.push({id:"rider:"+n.id,html:`<strong>New rider pending approval</strong><span>${e(n.name)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{await loadRiders();viewRiderDetails(n.id)}});
  for(const n of data.pendingRides||[])rows.push({id:"ride:"+n._id,html:`<strong>New ride request</strong><span>${e(n.pickupLocation)} → ${e(n.destinationLocation)}</span><small>${date(n.createdAt)}</small>`,open:()=>jump(document.getElementById("rideActivitySection"))});
@@ -4239,14 +4337,29 @@ function renderRideActivity(rides) {
 
 initializeAdminDashboard();
 function renderIncident(order){
- if(!order.failedDelivery?.reason)return "";
- const e=escapeHtml,f=order.failedDelivery,r=order.failureReview||{},id=e(order._id),canReview=isOwner||isCofounder;
- return `<div class="admin-detail-field"><h4>Unsuccessful delivery</h4><p><strong>Reason:</strong> ${e(f.reason.replaceAll("_"," "))}</p><p><strong>Reported:</strong> ${e(formatAdminOrderDate(f.reportedAt))} ${e(formatAdminOrderTime(f.reportedAt))}</p><p><strong>Contact attempts:</strong> ${e(f.contactAttempts)} · ${e(f.waitedMinutes)} minutes</p><p>${e(f.note)}</p><p><strong>Return:</strong> ${e(f.disposition||(f.returnArrivedAt?"Rider arrived, waiting for vendor confirmation":"Return pending"))}</p><p><strong>Review:</strong> ${e(r.decision?.replaceAll("_"," ")||"Awaiting admin review")}</p><p>${e(r.note||"")}</p><p><strong>Pay on Delivery restriction from this case:</strong> ${r.restricted?"Active":"Not active"}</p>
- ${canReview?`<form class="incident-review" onsubmit="reviewDeliveryIncident(event,'${id}')"><label>Review decision<select name="decision" required><option value="">Choose decision</option><option value="customer_fault">Customer responsible</option><option value="no_customer_fault">Customer not responsible</option><option value="inconclusive">Inconclusive</option></select></label><label>Findings and payment / refund resolution<textarea name="note" maxlength="500" required placeholder="Document evidence, decision and any agreed reimbursement"></textarea></label>${order.status==="returning_to_vendor"?'<label>Goods disposition (required to close outstanding return)<textarea name="disposition" maxlength="500" required placeholder="What happened to the goods?"></textarea></label>':""}<button type="submit">Save incident review</button></form><button type="button" onclick="liftPodRestriction('${id}')">Lift Pay on Delivery restrictions for this phone</button>`:""}</div>`;
+ const R=window.MiezaDeliveryReports;
+ if(!R.isReport(order))return "";
+ const e=escapeHtml,f=order.failedDelivery||{},r=order.failureReview||{},id=e(order._id),canReview=(isOwner||isCofounder)&&R.failed.has(order.status);
+ const date=v=>e(formatAdminOrderDate(v)+" "+formatAdminOrderTime(v));
+ const caseStatus=R.active(order)?"Active":R.lifted(order)?"Lifted on "+date(r.restrictionLiftedAt):"Not active";
+ const options=[["","Choose decision"],["customer_fault","Customer responsible"],["no_customer_fault","Customer not responsible"],["inconclusive","Inconclusive"]].map(([v,label])=>`<option value="${v}" ${r.decision===v?"selected":""}>${label}</option>`).join("");
+ return `<div class="admin-detail-field"><h4>Unsuccessful delivery</h4><p><strong>Reason:</strong> ${e(String(f.reason||"Not recorded").replaceAll("_"," "))}</p><p><strong>Reported:</strong> ${date(f.reportedAt)}</p><p><strong>Contact attempts:</strong> ${e(f.contactAttempts??"Not recorded")} · ${e(f.waitedMinutes??"Not recorded")} minutes</p><p>${e(f.note||"")}</p><p><strong>Return:</strong> ${e(f.disposition||(f.returnArrivedAt?"Rider arrived, waiting for vendor confirmation":"Return disposition not recorded"))}</p><p><strong>Review:</strong> ${e(r.decision?.replaceAll("_"," ")||"Awaiting admin review")}</p>${r.reviewedAt?`<p><strong>Reviewed:</strong> ${date(r.reviewedAt)}</p>`:""}<p>${e(r.note||"")}</p><p><strong>Pay on Delivery restriction from this case:</strong> ${caseStatus}</p>
+ ${!order.payOnDelivery&&!R.active(order)?'<p>Pay Now orders do not trigger a Pay on Delivery restriction under the existing review policy.</p>':""}
+ ${canReview?`<details ${r.decision?"":"open"}><summary>${r.decision?"Edit incident review":"Review incident"}</summary><form class="incident-review" data-order-id="${id}" onsubmit="reviewDeliveryIncident(event,this.dataset.orderId)"><label>Review decision<select name="decision" required>${options}</select></label><label>Findings and payment / refund resolution<textarea name="note" maxlength="500" required placeholder="Document evidence, decision and any agreed reimbursement">${e(r.note||"")}</textarea></label>${order.status==="returning_to_vendor"?'<label>Goods disposition (required to close outstanding return)<textarea name="disposition" maxlength="500" required placeholder="What happened to the goods?"></textarea></label>':""}<button type="submit">Save incident review</button></form></details>`:""}
+ ${(isOwner||isCofounder)&&R.active(order)&&R.normalizePhone(order.customerPhone)?`<button type="button" data-order-id="${id}" onclick="liftPodRestriction(this.dataset.orderId,this)">Lift Pay on Delivery restrictions for this phone</button>`:""}</div>`;
 }
 async function reviewDeliveryIncident(event,id){
- event.preventDefault();const form=event.target,data=Object.fromEntries(new FormData(form));if(!confirm("Save this review? Customer fault on a Pay on Delivery order restricts the customer's verified phone."))return;
+ event.preventDefault();if(!(isOwner||isCofounder)||!ordersReady)return;
+ const form=event.target,data=Object.fromEntries(new FormData(form));if(!confirm("Save this review? Customer fault on a verified Pay on Delivery order can apply or reapply a restriction to the customer's phone."))return;
  const b=form.querySelector("button");b.disabled=true;
- try{const res=await fetch("https://mieza.onrender.com/api/delivery-failures/review/"+id,{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await res.json();if(!res.ok)throw Error(d.message);alert(d.message);await loadOrders();if(isOwner||isCofounder)await loadStats();}catch(e){alert(e.message);}finally{b.disabled=false;}
+ try{const res=await fetch("https://mieza.onrender.com/api/delivery-failures/review/"+encodeURIComponent(id),{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await res.json();if(!res.ok)throw Error(d.message);alert(d.message);await loadOrders();if(isOwner||isCofounder)await loadStats();}catch(e){alert(e.message);}finally{b.disabled=false;}
 }
-async function liftPodRestriction(id){if(!confirm("Lift all reviewed Pay on Delivery restrictions for this customer's phone number?"))return;try{const r=await fetch("https://mieza.onrender.com/api/delivery-failures/lift-restriction/"+id,{method:"PUT",headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw Error(d.message);alert(d.message);await loadOrders();}catch(e){alert(e.message);}}
+async function liftPodRestriction(id,button){
+ if(!(isOwner||isCofounder)||!ordersReady)return;
+ const R=window.MiezaDeliveryReports,o=allOrders.find(x=>String(x._id)===String(id));
+ const phone=R.normalizePhone(o?.customerPhone);
+ if(!o||!R.active(o)||!phone||podLiftsInProgress.has(phone))return;
+ if(!confirm("Lift all active reviewed Pay on Delivery restrictions for "+phone+"? The delivery reports and review findings will be retained. Product and checkout eligibility rules still apply."))return;
+ podLiftsInProgress.add(phone);if(button)button.disabled=true;
+ try{const res=await fetch("https://mieza.onrender.com/api/delivery-failures/lift-restriction/"+encodeURIComponent(id),{method:"PUT",headers:{Authorization:"Bearer "+token}});const d=await res.json();if(!res.ok)throw Error(d.message);alert(d.message);await loadOrders();}catch(e){alert(e.message);}finally{podLiftsInProgress.delete(phone);if(button)button.disabled=false;}
+}

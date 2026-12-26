@@ -1,0 +1,37 @@
+#deliveryReportsSection [hidden]{display:none!important}
+#deliveryReportsSection{min-width:0;overflow-wrap:anywhere;scroll-margin-top:12px}
+#deliveryReportsSection .reports-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#deliveryReportsSection h2,#deliveryReportsSection h3{margin:0;color:#064e3b}
+#deliveryReportsSection p{margin:8px 0;color:#53665f}
+#deliveryReportsSection .reports-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:16px 0}
+#deliveryReportsSection .reports-metric{padding:12px;background:#f5f8f6;border:1px solid #dce8e1;border-radius:10px;color:#53665f;font-size:.84rem}
+#deliveryReportsSection .reports-metric strong{display:block;color:#064e3b;font-size:1.4rem}
+#deliveryReportsSection .reports-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#deliveryReportsSection .reports-tabs button{flex:1 1 140px;color:#064e3b;background:#e8f6ef;border:1px solid #dce8e1}
+#deliveryReportsSection .reports-tabs button[aria-pressed=true]{color:white;background:#086b4a}
+#deliveryReportsSection .reports-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;margin:12px 0}
+#deliveryReportsSection label{min-width:0;display:grid;gap:5px;font-size:.9rem;font-weight:650;color:#263d32}
+#deliveryReportsSection input,#deliveryReportsSection select,#deliveryReportsSection textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #cbd9d1;border-radius:9px;background:white;font:inherit;color:#152b24}
+#deliveryReportsSection button{min-height:42px;padding:10px 12px;border-radius:9px;white-space:normal}
+#deliveryReportsSection .reports-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px;align-items:start}
+#deliveryReportsSection .report-card{min-width:0;padding:15px;border:1px solid #dce8e1;border-radius:12px;background:white;box-shadow:0 3px 12px #064e3b08}
+#deliveryReportsSection .report-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;border:0;box-shadow:none;background:none}
+#deliveryReportsSection .report-card h4{margin:0;color:#152b24}
+#deliveryReportsSection .report-tag{display:inline-block;color:#064e3b;background:#e8f6ef;padding:4px 9px;border-radius:20px;font-size:.8rem;font-weight:700;text-transform:capitalize}
+#deliveryReportsSection .report-tag.warning{background:#fff4d8;color:#875900}
+#deliveryReportsSection .report-tag.restricted{background:#fee8e7;color:#a12b24}
+#deliveryReportsSection .report-history{margin:12px 0;border:1px solid #dce8e1;border-radius:10px;padding:10px}
+#deliveryReportsSection .report-history summary{cursor:pointer;color:#086b4a;font-weight:700}
+#deliveryReportsSection .report-order-list{list-style:none;padding:0;margin:8px 0}
+#deliveryReportsSection .report-order-list li{border-top:1px solid #e5eee9;padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.88rem}
+#deliveryReportsSection .report-order-list button{font-size:.8rem;min-height:36px}
+#deliveryReportsSection .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#deliveryReportsSection .report-actions button{flex:1 1 145px}
+#deliveryReportsSection .report-secondary{background:#e8f6ef;color:#064e3b;border:1px solid #cfe6d8}
+#deliveryReportsSection .report-card .admin-detail-field{margin-top:12px}
+#deliveryReportsSection .report-card .incident-review{padding:12px;background:white;border-radius:10px}
+#deliveryReportsSection .report-card .incident-review button{width:100%}
+#deliveryReportsSection #reportSearch{width:100%}
+.admin-order-status[data-status="returned_to_vendor"],.admin-order-status[data-status="delivery_failed"]{background:#fee8e7;color:#a12b24}
+.admin-order-status[data-status="returning_to_vendor"]{background:#fff4d8;color:#875900}
+@media(max-width:600px){#deliveryReportsSection{padding:12px!important}#deliveryReportsSection .reports-grid{grid-template-columns:minmax(0,1fr)}#deliveryReportsSection .reports-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#deliveryReportsSection .report-card{padding:12px}}
