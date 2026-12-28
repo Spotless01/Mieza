@@ -25,6 +25,7 @@
   "js/admin-delivery-reports.js",
   "js/admin-featured.js",
   "js/admin-login.js",
+  "js/admin-notifications.js",
   "js/admin-origin.js",
   "js/admin-push.js",
   "js/admin-security.js",

@@ -118,7 +118,7 @@ content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" sizes="16x16" href="https://miezadelivery.com/favicon-16.png?v=2">
     <link rel="shortcut icon" href="https://miezadelivery.com/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="https://miezadelivery.com/icons/apple-touch-icon.png?v=2">
-<style>.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/admin-workspace.css?v=20261217">
+<style>.admin-notice-toolbar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fff;padding:8px 0 12px;border-bottom:1px solid #dce8e1}.admin-notice-toolbar strong{color:#094c3d}.admin-notice-toolbar button{min-height:44px;padding:8px 12px;background:#0b634e;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;max-width:100%}.admin-notice-toolbar button:disabled{opacity:.5;cursor:default}#adminNoticeStatus{margin:6px 0;color:#9a3428;font-size:14px;overflow-wrap:anywhere}#adminNoticeStatus:empty{display:none}#adminNoticeRows{min-width:0;overflow-wrap:anywhere;padding-top:5px}.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/admin-workspace.css?v=20261217">
 <link rel="stylesheet" href="css/customer-sms.css?v=20261226-broadcast">
 <link rel="stylesheet" href="css/admin-delivery-reports.css?v=20261226-reports">
 <script src="/js/admin-origin.js"></script></head>
@@ -189,7 +189,14 @@ content="width=device-width, initial-scale=1.0">
   id="adminNotificationBox"
   class="admin-notification-box"
   style="display:none;"
-></div>
+>
+  <div class="admin-notice-toolbar">
+    <strong>Notifications</strong>
+    <button type="button" id="adminNoticeMarkAll" disabled>Mark all shown as read</button>
+  </div>
+  <p id="adminNoticeStatus" role="status" aria-live="polite"></p>
+  <div id="adminNoticeRows" aria-label="Unread notifications">Loading notifications...</div>
+</div>
 
 <nav class="admin-workspace-nav" aria-label="Dashboard sections">
 <button type="button" data-admin-section="overview">Overview</button><button type="button" data-admin-section="orders">Orders</button><button type="button" data-admin-section="reports">Delivery reports</button><button type="button" data-admin-section="vendors">Vendors</button><button type="button" data-admin-section="riders">Delivery riders</button><button type="button" data-admin-section="drivers">Ride drivers</button><button type="button" data-admin-section="rides">Ride activity</button><button type="button" data-admin-section="services">Services</button>
@@ -956,7 +963,8 @@ content="width=device-width, initial-scale=1.0">
 <script src="js/admin-access.js?v=20261228-mfa"></script>
 <script src="js/notification-ui.js"></script>
 <script src="js/admin-delivery-reports.js?v=20261226-reports"></script>
-<script src="js/admin-dashboard.js?v=20261228-mfa"></script>
+<script src="js/admin-notifications.js?v=20261228-receipts"></script>
+<script src="js/admin-dashboard.js?v=20261228-receipts"></script>
 <script src="js/admin-workspace.js?v=20261226-reports" defer></script>
 <script src="js/admin-services.js?v=20261228-security"></script>
 

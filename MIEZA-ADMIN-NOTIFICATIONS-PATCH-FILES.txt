@@ -1,0 +1,15 @@
+MIEZA-ADMIN-NOTIFICATIONS-FIX.md
+MIEZA-ADMIN-NOTIFICATIONS-PATCH-FILES.txt
+admin-dashboard.html
+backend/admin-ui/admin-dashboard.html
+backend/admin-ui/js/admin-dashboard.js
+backend/admin-ui/js/admin-notifications.js
+backend/admin-ui/manifest.json
+backend/models/AdminNotificationReceipt.js
+backend/routes/admin.js
+backend/services/adminNotificationReceipts.js
+backend/tests/admin-notification-receipts.test.js
+js/admin-dashboard.js
+js/admin-notifications.js
+seo/admin-notifications-layout-check.mjs
+seo/admin-notifications.test.mjs

@@ -2196,19 +2196,17 @@ router.get(
         });
 
       const pendingRideQuery = { status: "searching", driverId: null };
-      const [pendingRides, pendingRideCount] = await Promise.all([
-        Ride.find(pendingRideQuery).sort({ createdAt: -1 }).limit(20)
-          .select("_id pickupLocation destinationLocation vehicleType rideFare createdAt"),
-        Ride.countDocuments(pendingRideQuery)
-      ]);
+      const pendingRides = await Ride.find(pendingRideQuery).sort({ createdAt: -1 }).limit(20)
+        .select("_id pickupLocation destinationLocation vehicleType rideFare createdAt");
 
       const orderAlerts = await require("../models/Notification").find({shopId:null,orderId:{$ne:null}}).sort({createdAt:-1}).limit(100).lean();
-      const alertOrders = await Order.find({_id:{$in:orderAlerts.map(n=>n.orderId)}}).select("shopId customerName items.name items.quantity status createdAt").lean();
+      const unread = await require("../services/adminNotificationReceipts").unread(req.admin.id,{order:orderAlerts,shop:pendingShops,rider:pendingRiders,ride:pendingRides});
+      const alertOrders = await Order.find({_id:{$in:unread.order.map(n=>n.orderId)}}).select("shopId customerName items.name items.quantity status createdAt").lean();
       const alertMap = new Map(alertOrders.map(o=>[String(o._id),o]));
       res.json({
-        orderAlerts:orderAlerts.map(n=>({...n,order:alertMap.get(String(n.orderId))})),
+        orderAlerts:unread.order.map(n=>({...n,order:alertMap.get(String(n.orderId))})),
         pendingShops:
-          pendingShops.map(shop => ({
+          unread.shop.map(shop => ({
             type: "shop",
             id: shop._id,
             name: shop.shopName,
@@ -2218,7 +2216,7 @@ router.get(
           })),
 
         pendingRiders:
-          pendingRiders.map(rider => ({
+          unread.rider.map(rider => ({
             type: "rider",
             id: rider._id,
             name: rider.fullName,
@@ -2228,7 +2226,7 @@ router.get(
             createdAt: rider.createdAt
           })),
 
-        pendingRides: pendingRides.map(ride => ({
+        pendingRides: unread.ride.map(ride => ({
           _id: ride._id,
           pickupLocation: typeof ride.pickupLocation === "string" ? ride.pickupLocation : ride.pickupLocation?.address || "Pickup unavailable",
           destinationLocation: typeof ride.destinationLocation === "string" ? ride.destinationLocation : ride.destinationLocation?.address || "Destination unavailable",
@@ -2238,20 +2236,37 @@ router.get(
         })),
 
         totalPending:
-          pendingShops.length +
-          pendingRiders.length +
-          pendingRideCount + orderAlerts.length
+          unread.shop.length + unread.rider.length + unread.ride.length + unread.order.length
 
       });
 
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to load administrator notifications."
       });
 
     }
 
+  }
+);
+
+
+router.post(
+  "/notifications/dismiss",
+  adminMiddleware,
+  require("../utils/security").rateLimit({windowMs:60000,max:30,key:req=>req.admin.id}),
+  async (req,res)=>{
+    const receipts=require("../services/adminNotificationReceipts");
+    const keys=receipts.parseKeys(req.body?.keys);
+    if(!keys)return res.status(400).json({message:"Choose between 1 and 100 valid notifications."});
+    try{
+      const dismissed=await receipts.dismiss(req.admin.id,keys);
+      return res.json({dismissed});
+    }catch(error){
+      console.warn("Admin notification receipt failed:",error.name);
+      return res.status(500).json({message:"Unable to save read status. Please try again."});
+    }
   }
 );
 
