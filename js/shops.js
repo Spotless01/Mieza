@@ -22,6 +22,29 @@ let activeCategory = "All categories";
 let searchTerm = "";
 let submittedSearch = "";
 
+// Keep a pending or failed request distinct from a successful empty result.
+// Search/filter actions can update their intent while loading, but cannot
+// replace the loading panel with a misleading "No products found" message.
+let marketplaceState = "loading";
+let marketplaceRequestActive = false;
+const marketplaceLoadPanel = document.getElementById("marketplaceLoadPanel");
+const MARKETPLACE_SLOW_MS = 10000;
+const MARKETPLACE_TIMEOUT_MS = 30000;
+
+function showMarketplaceLoadState(state) {
+  if (!marketplaceLoadPanel || !productsGrid) return;
+  if (!productsGrid.contains(marketplaceLoadPanel)) productsGrid.replaceChildren(marketplaceLoadPanel);
+  const message = document.getElementById("marketplaceLoadMessage");
+  const spinner = document.getElementById("marketplaceLoadSpinner");
+  const actions = document.getElementById("marketplaceLoadActions");
+  const retry = document.getElementById("marketplaceLoadRetry");
+  message.textContent = state === "error" ? "We couldn't load products. Please try again."
+    : state === "slow" ? "Products are taking a little longer to load…" : "Loading products…";
+  spinner.hidden = state === "error";
+  actions.hidden = state === "loading";
+  retry.hidden = state !== "error";
+}
+
 const CATEGORY_ALIASES = {
   "food": "Food & Beverages", "food and beverages": "Food & Beverages",
   "food & beverage": "Food & Beverages", "beverages": "Food & Beverages",
@@ -102,7 +125,7 @@ function isShopCurrentlyOpen(hours) {
 
 
 function renderCategories() {
-  if (!categoryContainer) return;
+  if (!categoryContainer || marketplaceState !== "ready") return;
   const found = new Set(allProducts.map(p => normalizeCategory(p.category)));
   // Always show the complete category directory, even when a category currently
   // has no listed products. This lets customers discover the full marketplace.
@@ -190,7 +213,7 @@ function filteredProducts(query = searchTerm) {
 }
 
 function renderProducts() {
-  if (!productsGrid) return;
+  if (!productsGrid || marketplaceState !== "ready") return;
   const list = filteredProducts();
   const title = document.getElementById("marketplaceResultsTitle");
   const count = document.getElementById("marketplaceResultsCount");
@@ -239,7 +262,7 @@ function renderProducts() {
 }
 
 function renderVendors() {
-  if (!vendorGrid) return;
+  if (!vendorGrid || marketplaceState !== "ready") return;
   const visibleShops = allShops.filter(matchesLocation);
   if (!visibleShops.length) {
     vendorGrid.innerHTML = "<p>Vendor storefronts will appear here.</p>";
@@ -259,6 +282,7 @@ function renderVendors() {
 
 function renderSuggestions() {
   if (!suggestions) return;
+  if (marketplaceState !== "ready") { suggestions.hidden = true; suggestions.innerHTML = ""; return; }
   const q = (searchInput?.value || "").trim().toLowerCase();
   if (q.length < 2) { suggestions.hidden = true; suggestions.innerHTML = ""; return; }
   // Suggestions and results use the same search, category and location filters.
@@ -275,22 +299,56 @@ function renderSuggestions() {
 }
 
 async function loadMarketplace() {
+  if (marketplaceRequestActive) return;
+  marketplaceRequestActive = true;
+  marketplaceState = "loading";
+  showMarketplaceLoadState("loading");
+  const count = document.getElementById("marketplaceResultsCount");
+  if (count) count.textContent = "";
+  const controller = new AbortController();
+  const slowTimer = setTimeout(() => showMarketplaceLoadState("slow"), MARKETPLACE_SLOW_MS);
+  let timeoutTimer;
   try {
-    const [productResponse, shopResponse] = await Promise.all([
-      fetch(`${API_URL}/marketplace/products`),
-      fetch(`${API_URL}/shops`)
-    ]);
-    if (!productResponse.ok) throw new Error("Could not load products");
-    allProducts = (await productResponse.json()).map(product => ({ ...product, category: normalizeCategory(product.category) }));
-    allShops = shopResponse.ok ? await shopResponse.json() : [];
+    const request = async () => {
+      const options = { signal: controller.signal };
+      const [productResponse, shopResponse] = await Promise.all([
+        fetch(`${API_URL}/marketplace/products`, options),
+        fetch(`${API_URL}/shops`, options)
+      ]);
+      if (!productResponse.ok) throw new Error("Could not load products");
+      const [products, shops] = await Promise.all([
+        productResponse.json(), shopResponse.ok ? shopResponse.json() : []
+      ]);
+      if (!Array.isArray(products) || !Array.isArray(shops)) throw new Error("Invalid marketplace response");
+      return { products, shops };
+    };
+    // Bound the entire request, including reading the response body. Only the
+    // winning request can update the catalogue, even after a timeout/retry.
+    const deadline = new Promise((_, reject) => {
+      timeoutTimer = setTimeout(() => {
+        reject(new Error("Marketplace timed out"));
+        controller.abort();
+      }, MARKETPLACE_TIMEOUT_MS);
+    });
+    const { products, shops } = await Promise.race([request(), deadline]);
+    allProducts = products.map(product => ({ ...product, category: normalizeCategory(product.category) }));
+    allShops = shops;
+    marketplaceState = "ready";
     renderCategories();
     renderProducts();
     renderVendors();
     renderSuggestions();
     updateMarketplaceCartCount();
   } catch (error) {
+    controller.abort();
+    marketplaceState = "error";
     console.error("Marketplace loading error:", error);
-    if (productsGrid) productsGrid.innerHTML = `<div class="marketplace-empty"><h3>Marketplace temporarily unavailable</h3><p>Please refresh the page in a moment. <a href="/catalog/">Browse the catalogue</a></p></div>`;
+    if (count) count.textContent = "";
+    showMarketplaceLoadState("error");
+  } finally {
+    clearTimeout(slowTimer);
+    clearTimeout(timeoutTimer);
+    marketplaceRequestActive = false;
   }
 }
 
@@ -335,6 +393,7 @@ searchForm?.addEventListener("submit", event => {
 sortSelect?.addEventListener("change", renderProducts);
 document.getElementById("clearMarketplaceFilters")?.addEventListener("click", clearFilters);
 productsGrid?.addEventListener("click", event => {
+  if (event.target.closest("#marketplaceLoadRetry")) return loadMarketplace();
   if (event.target.closest("#emptyClearFilters")) return clearFilters();
   const addButton = event.target.closest(".marketplace-add-btn");
   if (!addButton) return;

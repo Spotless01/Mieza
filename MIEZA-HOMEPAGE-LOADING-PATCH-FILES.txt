@@ -1,0 +1,7 @@
+MIEZA-HOMEPAGE-LOADING-PATCH-FILES.txt
+MIEZA-HOMEPAGE-LOADING.md
+css/homepage-loading.css
+index.html
+js/shops.js
+seo/homepage-loading-layout-check.mjs
+seo/seo.test.mjs

@@ -59,7 +59,7 @@ test("real build preserves public app files; publishes no production secrets",as
  const root=path.resolve("seo-test-output");
  try{
    assert.equal(status.counts.products,3);
-   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","css/storefront-loading.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
+   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","css/storefront-loading.css","css/homepage-loading.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
    for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css"])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
@@ -71,6 +71,7 @@ test("real build preserves public app files; publishes no production secrets",as
    assert.match(homepage,/<button type="submit" class="marketplace-search-submit" aria-label="Search products">/);
    assert.match(homepage,/id="footerSocial" aria-labelledby/);
    assert.doesNotMatch(homepage,/Browse product catalogue/i);
+   assert.match(homepage,/<footer[\s\S]*?href="\/catalog\/">Browse catalogue<\/a>/);
    assert.ok(Object.hasOwn(status.pages,"/catalog/"));
    assert.ok(!Object.hasOwn(status.pages,"/about-mieza.html"));
    assert.doesNotMatch(await fs.readFile(path.join(root,"catalog","index.html"),"utf8"),/about-mieza\.html/);
@@ -166,7 +167,7 @@ test("sticky search submits from anywhere and suggestions follow the same market
  const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));
  const doc={getElementById:id=>nodes[id]||null,activeElement:nodes.shopSearchInput};
  const products=[{_id:b,shopId:a,name:"Fried rice",category:"Food & Beverages",price:50,shopName:"Local cafe"},{_id:c,shopId:a,name:"Rice bag",category:"Groceries",price:80,shopName:"Local store"}];
- const ctx={window:{MiezaSEO:{loadPublished(){},refreshLinks(){}},matchMedia:()=>({matches:false})},document:doc,fetch:async(url)=>({ok:true,json:async()=>url.endsWith("/marketplace/products")?products:[]}),localStorage:{getItem:()=>"[]"},console};
+ const ctx={window:{MiezaSEO:{loadPublished(){},refreshLinks(){}},matchMedia:()=>({matches:false})},document:doc,fetch:async(url)=>({ok:true,json:async()=>url.endsWith("/marketplace/products")?products:[]}),localStorage:{getItem:()=>"[]"},console,AbortController,setTimeout,clearTimeout};
  vm.runInNewContext(source,ctx);await new Promise(r=>setImmediate(r));
  // Empty Search is a focus action, not a navigation action.
  let prevented=false;const submit=()=>nodes.marketplaceSearchForm.fire("submit",{preventDefault(){prevented=true;}});
@@ -682,4 +683,126 @@ test("malformed or mismatched product responses cannot change a canonical listin
    assert.equal(m.loading.retry.hidden,false);
    assert.doesNotMatch(m.container.innerHTML,/id="addBtn"/);
  }
+});
+
+test("homepage first paint has a single spinner, hidden fallback actions and a crawlable catalogue link",async()=>{
+ const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
+ const css=await fs.readFile(new URL("../css/homepage-loading.css",import.meta.url),"utf8");
+ assert.match(html,/id="marketplaceLoadPanel" class="marketplace-load-panel"/);
+ assert.match(html,/id="marketplaceLoadSpinner"[^>]*aria-hidden="true"/);
+ assert.match(html,/id="marketplaceLoadMessage">Loading products…/);
+ assert.match(html,/id="marketplaceLoadActions"[^>]* hidden>/);
+ assert.match(html,/id="marketplaceLoadRetry"[^>]* hidden>Try again/);
+ assert.match(html,/<noscript><p>Enable JavaScript to load live products.<\/p><a[^>]+href="\/catalog\/">/);
+ assert.match(html,/<footer[\s\S]*?href="\/catalog\/">Browse catalogue<\/a>/);
+ assert.doesNotMatch(html,/Loading products from Mieza vendors/);
+ assert.match(css,/\.marketplace-load-panel \[hidden\]\s*\{\s*display: none !important/);
+ assert.match(css,/prefers-reduced-motion:\s*reduce/);
+ assert.match(css,/min-height: 44px/);
+});
+
+// A deterministic clock and deferred HTTP responses exercise the real
+// homepage controller without calling production or waiting 30 seconds.
+async function homepageLoadingFixture(){
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/shops.js",import.meta.url),"utf8");
+ class Node {
+   constructor(){this.events={};this.value="";this.hidden=false;this.textContent="";this._html="";this.children=[];}
+   addEventListener(name,handler){(this.events[name]??=[]).push(handler);}
+   fire(name,event={}){for(const handler of this.events[name]||[])handler(event);}
+   contains(child){return child===this||this.children.includes(child);}
+   replaceChildren(...children){this.children=children;this._html="";}
+   set innerHTML(value){this.children=[];this._html=value;}
+   get innerHTML(){return this._html;}
+   focus(){}
+   blur(){}
+   scrollIntoView(){}
+ }
+ const ids=["shopsGrid","vendorDirectoryGrid","marketplaceResultsTitle","marketplaceResultsCount","marketplaceActiveFilters","shopSearchInput","searchSuggestions","marketplaceSearchForm","marketplaceCategories","marketplaceSort","clearMarketplaceFilters","marketplaceLoadPanel","marketplaceLoadMessage","marketplaceLoadSpinner","marketplaceLoadActions","marketplaceLoadRetry"];
+ const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));
+ const {shopsGrid:grid,marketplaceLoadPanel:panel,marketplaceLoadMessage:message,marketplaceLoadSpinner:spinner,marketplaceLoadActions:actions,marketplaceLoadRetry:retry}=nodes;
+ grid.replaceChildren(panel);
+ actions.hidden=true;retry.hidden=true;
+ const timers=new Map(),requests=[];let tick=0,next=0;
+ const setTimer=(fn,delay)=>{const id=++next;timers.set(id,{fn,at:tick+delay});return id;};
+ const clearTimer=id=>timers.delete(id);
+ function advance(ms){
+   const end=tick+ms;
+   for(;;){
+     const due=[...timers.entries()].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+     if(!due)break;
+     tick=due[1].at;timers.delete(due[0]);due[1].fn();
+   }
+   tick=end;
+ }
+ const errors=[];
+ const fetch=(url,{signal})=>new Promise((resolve,reject)=>requests.push({url,signal,resolve,reject}));
+ const document={getElementById:id=>nodes[id]||null,activeElement:null};
+ const context={window:{MiezaSEO:{loadPublished(){},refreshLinks(){}},matchMedia:()=>({matches:false})},document,fetch,localStorage:{getItem:()=>"[]"},console:{error:(...args)=>errors.push(args)},AbortController,setTimeout:setTimer,clearTimeout:clearTimer};
+ vm.runInNewContext(source,context);
+ const product={_id:b,shopId:a,name:"Rice & Chicken",category:"Food & Beverages",price:30,shopName:"Local cafe",openingHours:{days:[0,1,2,3,4,5,6],open:"00:00",close:"23:59"},inStock:true};
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const respond=async(index,products=[product],shops=[])=>{
+   requests[index].resolve({ok:true,json:async()=>products});
+   requests[index+1].resolve({ok:true,json:async()=>shops});await flush();
+ };
+ const clickRetry=()=>grid.fire("click",{target:{closest:selector=>selector==="#marketplaceLoadRetry"?retry:null}});
+ const submit=value=>{nodes.shopSearchInput.value=value;nodes.marketplaceSearchForm.fire("submit",{preventDefault(){}});};
+ return {nodes,grid,panel,message,spinner,actions,retry,timers,requests,errors,advance,flush,respond,clickRetry,submit};
+}
+
+test("fast homepage requests keep fallback hidden and cancel both timers on success",async()=>{
+ const f=await homepageLoadingFixture();
+ assert.equal(f.requests.length,2);
+ assert.ok(f.grid.contains(f.panel));assert.equal(f.actions.hidden,true);
+ assert.equal(f.spinner.hidden,false);assert.match(f.message.textContent,/Loading products/);
+ f.advance(9999);assert.equal(f.actions.hidden,true);
+ await f.respond(0);
+ assert.equal(f.timers.size,0);assert.equal(f.grid.contains(f.panel),false);
+ assert.match(f.grid.innerHTML,/Rice &amp; Chicken/);assert.match(f.grid.innerHTML,/marketplace-add-btn/);
+ f.advance(40000);assert.match(f.grid.innerHTML,/Rice &amp; Chicken/);
+ assert.equal(f.nodes.marketplaceResultsCount.textContent,"1 product available");
+});
+
+test("slow homepage requests reveal the catalogue after 10 seconds and preserve search intent",async()=>{
+ const f=await homepageLoadingFixture();
+ f.submit("rice");
+ f.nodes.marketplaceSort.fire("change");
+ assert.ok(f.grid.contains(f.panel));assert.equal(f.actions.hidden,true);
+ f.advance(10000);assert.equal(f.actions.hidden,false);assert.equal(f.retry.hidden,true);
+ assert.equal(f.spinner.hidden,false);assert.match(f.message.textContent,/longer to load/);
+ await f.respond(0,[{_id:b,shopId:a,name:"Rice",category:"Groceries",price:20},{_id:c,shopId:a,name:"Bread",category:"Groceries",price:10}]);
+ assert.match(f.grid.innerHTML,/Rice/);assert.doesNotMatch(f.grid.innerHTML,/Bread/);
+ assert.equal(f.nodes.marketplaceResultsTitle.textContent,"Search results");assert.equal(f.timers.size,0);
+});
+
+test("homepage failure offers a styled catalogue fallback and retry without duplicate requests",async()=>{
+ const f=await homepageLoadingFixture();
+ f.requests[0].reject(new Error("offline"));await f.flush();
+ assert.equal(f.spinner.hidden,true);assert.equal(f.actions.hidden,false);assert.equal(f.retry.hidden,false);
+ assert.match(f.message.textContent,/couldn't load products/);
+ f.nodes.clearMarketplaceFilters.fire("click");
+ assert.ok(f.grid.contains(f.panel));assert.equal(f.actions.hidden,false);
+ f.clickRetry();f.clickRetry();assert.equal(f.requests.length,4);
+ assert.equal(f.spinner.hidden,false);assert.equal(f.actions.hidden,true);assert.equal(f.retry.hidden,true);
+ await f.respond(2,[]);assert.match(f.grid.innerHTML,/No products found/);
+ assert.equal(f.nodes.marketplaceResultsCount.textContent,"0 products available");
+ assert.equal(f.timers.size,0);
+});
+
+test("timed-out homepage requests cannot overwrite a new attempt even if old responses arrive later",async()=>{
+ const f=await homepageLoadingFixture();
+ f.advance(30000);await f.flush();
+ assert.ok(f.requests.slice(0,2).every(r=>r.signal.aborted));assert.equal(f.retry.hidden,false);
+ f.clickRetry();assert.equal(f.requests.length,4);
+ await f.respond(2,[{_id:c,shopId:a,name:"Fresh listing",category:"Groceries",price:10}]);
+ await f.respond(0,[{_id:b,shopId:a,name:"Old listing",category:"Groceries",price:40}]);
+ assert.match(f.grid.innerHTML,/Fresh listing/);assert.doesNotMatch(f.grid.innerHTML,/Old listing/);
+ assert.equal(f.timers.size,0);
+});
+
+test("malformed homepage responses show retry rather than false empty or purchasable results",async()=>{
+ const f=await homepageLoadingFixture();
+ await f.respond(0,{message:"Bad response"});
+ assert.ok(f.grid.contains(f.panel));assert.equal(f.retry.hidden,false);
+ assert.equal(f.nodes.marketplaceResultsCount.textContent,"");assert.equal(f.timers.size,0);
 });

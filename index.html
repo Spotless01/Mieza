@@ -25,6 +25,8 @@
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261218-trust">
 <link rel="stylesheet" href="css/featured-carousel.css?v=20261224-ui2">
 <link rel="stylesheet" href="css/homepage-polish.css?v=20261225-searchfix">
+<link rel="stylesheet" href="css/homepage-loading.css?v=20261228-home-loader">
+<noscript><style>#marketplaceLoadProgress,#marketplaceLoadActions{display:none!important}</style></noscript>
 </head>
   <body class="mieza-storefront mieza-homepage">
 
@@ -106,7 +108,7 @@
           <div class="marketplace-results-head">
             <div>
               <h3 id="marketplaceResultsTitle">All products</h3>
-              <p id="marketplaceResultsCount">Loading products...</p>
+              <p id="marketplaceResultsCount"></p>
             </div>
             <div class="results-controls">        <select id="marketplaceSort" aria-label="Sort products">
           <option value="recommended">Recommended</option>
@@ -118,7 +120,17 @@
           </div>
           <div id="marketplaceActiveFilters" class="marketplace-active-filters"></div>
           <div id="shopsGrid" class="marketplace-product-grid" aria-live="polite">
-            <div class="marketplace-loading">Loading products from Mieza vendors... <a href="/catalog/">Browse the catalogue</a></div>
+            <div id="marketplaceLoadPanel" class="marketplace-load-panel">
+              <div id="marketplaceLoadProgress" class="marketplace-load-progress">
+                <span id="marketplaceLoadSpinner" class="marketplace-load-spinner" aria-hidden="true"></span>
+                <p id="marketplaceLoadMessage">Loading products…</p>
+              </div>
+              <div id="marketplaceLoadActions" class="marketplace-load-actions" hidden>
+                <button type="button" id="marketplaceLoadRetry" class="marketplace-load-button" hidden>Try again</button>
+                <a class="marketplace-catalogue-button" href="/catalog/">Browse the catalogue</a>
+              </div>
+              <noscript><p>Enable JavaScript to load live products.</p><a class="marketplace-catalogue-button" href="/catalog/">Browse the catalogue</a></noscript>
+            </div>
           </div>
         </div>
       </div>
@@ -267,7 +279,7 @@
     </div>
 
     <footer class="footer">
-      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a><a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="/catalog/">Browse catalogue</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a><a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
         <a href="https://www.tiktok.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♪</span>TikTok</a>
         <a href="https://www.instagram.com/miezamarketplace/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◎</span>Instagram</a>
         <a href="https://www.threads.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">@</span>Threads</a>
@@ -282,7 +294,7 @@
     <script src="js/cart.js?v=20261228-security"></script>
     <script src="js/seo.js?v=20261228-indexing"></script>
     <script src="js/featured-carousel.js?v=20261225-searchfix" defer></script>
-    <script src="js/shops.js?v=20261225-searchfix"></script> 
+    <script src="js/shops.js?v=20261228-home-loader"></script>
 
 
       <!-- INITIALIZE CART COUNTS -->
