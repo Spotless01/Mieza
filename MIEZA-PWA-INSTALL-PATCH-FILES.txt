@@ -1,0 +1,12 @@
+.github/workflows/mieza-pages.yml
+MIEZA-PWA-INSTALL-PATCH-FILES.txt
+MIEZA-PWA-INSTALL.md
+catalog/index.html
+css/pwa-install.css
+index.html
+js/pwa-install.js
+product.html
+seo/build.mjs
+seo/pwa-install-layout-check.mjs
+seo/pwa-install.test.mjs
+shop.html

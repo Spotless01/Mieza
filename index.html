@@ -11,7 +11,9 @@
     <script type="application/ld+json" id="miezaSeoSchema">[{"@context":"https://schema.org","@type":"Organization","@id":"https://miezadelivery.com/#organization","name":"Mieza","url":"https://miezadelivery.com/","logo":"https://miezadelivery.com/icons/icon-512.png","description":"Ghanaian online marketplace connecting customers with local vendors and delivery partners.","sameAs":["https://www.tiktok.com/@miezamarketplace","https://www.instagram.com/miezamarketplace/","https://www.threads.com/@miezamarketplace","https://www.facebook.com/share/1EDVEzpDuy/","https://x.com/miezaghana"],"contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"miezadelivery@gmail.com","telephone":"+233551836194","areaServed":"GH"}},{"@context":"https://schema.org","@type":"WebSite","@id":"https://miezadelivery.com/#website","name":"Mieza","url":"https://miezadelivery.com/","publisher":{"@id":"https://miezadelivery.com/#organization"},"inLanguage":"en-GH"}]</script>
     <link rel="stylesheet" href="css/style.css">
 
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/css/pwa-install.css?v=20261228-install">
+<script src="/js/pwa-install.js?v=20261228-install" defer></script>
     <meta name="theme-color" content="#086b4a">
     <link rel="stylesheet" href="css/mieza-unified-theme.css">
   <link rel="stylesheet" href="css/marketplace.css">
@@ -39,6 +41,7 @@
           <a href="#mieza-services">Services</a>
           <a href="track-order.html">Track an Order</a>
           <a href="#footerSocial">Media Handles</a>
+          <a href="#miezaAppSection" data-mieza-install-trigger>Install Mieza</a>
           <a href="sms-preferences.html">SMS offers &amp; preferences</a>
           <a href="#contact">Contact Mieza</a>
           <span class="nav-menu-label">PARTNER ACCESS</span>
@@ -58,6 +61,7 @@
         </div>
       </form>
     </header>
+    <div id="miezaInstallSlot"></div>
 
     <section id="shops-section" class="marketplace-section">
       <section id="featuredCarousel" class="featured-carousel" aria-roledescription="carousel" aria-label="Featured products" hidden>
@@ -262,41 +266,23 @@
 
     </div>
 
-    <section class="app-section reveal">
+    <section class="app-section reveal" id="miezaAppSection">
 
       <div class="app-content">
 
         <div class="app-text">
 
-          <span class="coming-badge">
-            📱 Coming Soon
-          </span>
-
-          <h2>
-            Mieza Mobile App
-          </h2>
-
-
-
-
+          <h2>Take Mieza with you</h2>
+          <p>Install our web app to shop from local vendors directly from your device's home screen.</p>
           <div class="app-buttons">
-
-            <button class="store-btn disabled">
-              🤖 Google Play
-              <small>Coming Soon</small>
-            </button>
-
-            <button class="store-btn disabled">
-              🍎 App Store
-              <small>Coming Soon</small>
-            </button>
-
+            <a class="mieza-web-app-cta" href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a>
           </div>
+          <p class="mieza-app-store-note">Google Play and App Store versions are coming soon.</p>
 
           <div class="notify-box">
 
             <h3>
-            Get notified when the app launches
+            Get notified when the app-store versions launch
             </h3>
 
             <input
@@ -527,7 +513,7 @@
 
           alert(
             data.message ||
-            "Thanks! We'll email you when the Mieza app launches."
+            "Thanks! We'll email you when the Mieza app-store versions launch."
           );
 
           emailInput.value = "";

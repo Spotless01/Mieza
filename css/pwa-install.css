@@ -1,0 +1,31 @@
+/* A compact, in-flow recommendation: never overlays sticky search or cart. */
+#miezaInstallSlot:empty{display:none}
+.mieza-install-panel[hidden],.mieza-install-panel [hidden],[data-mieza-install-trigger][hidden]{display:none!important}
+.mieza-install-panel{box-sizing:border-box;width:calc(100% - 24px);max-width:1180px;margin:12px auto 4px;background:#f2faf5;border:1px solid #c8e1d3;border-radius:14px;padding:12px;color:#17392e;scroll-margin-top:8px}
+.mieza-install-panel *{box-sizing:border-box}
+.mieza-install-summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.mieza-install-icon{flex:0 0 46px;width:46px;height:46px;object-fit:contain;background:white;border-radius:11px;border:1px solid #dcece3}
+.mieza-install-copy{flex:1 1 150px;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.mieza-install-copy strong{font-size:16px;color:#084d3c;line-height:1.25}
+.mieza-install-copy span{font-size:13px;color:#53665d;line-height:1.4}
+.mieza-install-panel .mieza-install-action,.mieza-install-panel .mieza-install-close{box-sizing:border-box;min-height:44px;min-width:44px;width:auto;max-width:100%;margin:0;border:0;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;box-shadow:none;line-height:1.2}
+.mieza-install-panel .mieza-install-action{background:#086b4a;color:white;padding:10px 15px;font-size:14px;flex:0 0 auto}
+.mieza-install-panel .mieza-install-close{background:#e4f0e9;color:#084d3c;font-size:24px;padding:0 9px;flex:0 0 44px}
+.mieza-install-panel button:disabled{opacity:.65;cursor:wait}
+.mieza-install-panel button:focus-visible,[data-mieza-install-trigger]:focus-visible{outline:3px solid #d4a347;outline-offset:3px}
+.mieza-install-guide{border-top:1px solid #c8e1d3;margin-top:12px;padding-top:12px;font-size:14px;line-height:1.5}
+.mieza-install-guide strong{color:#084d3c}.mieza-install-guide ol{padding-left:22px;margin:8px 0}.mieza-install-guide p{margin:8px 0 0;color:#53665d}.mieza-install-guide .mieza-install-message{color:#8b402b;margin:0 0 8px}
+.mieza-web-app-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:10px;background:#086b4a;color:white!important;font-weight:700;text-decoration:none}
+.mieza-app-store-note{margin-top:12px;font-size:14px}
+@media(max-width:560px){
+  .mieza-install-panel{padding:10px;max-width:calc(100% - 24px)}
+  .mieza-install-summary{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:8px}
+  .mieza-install-summary:has(.mieza-install-icon[hidden]){grid-template-columns:minmax(0,1fr) 44px}
+  .mieza-install-icon{width:40px;height:40px;grid-column:1;grid-row:1}
+  .mieza-install-copy{grid-column:2;grid-row:1}
+  .mieza-install-panel .mieza-install-action{grid-column:2/3;grid-row:2;justify-self:start}
+  .mieza-install-panel .mieza-install-close{grid-column:3;grid-row:1/3;align-self:start}
+  .mieza-install-summary:has(.mieza-install-icon[hidden]) .mieza-install-copy{grid-column:1}
+  .mieza-install-summary:has(.mieza-install-icon[hidden]) .mieza-install-action{grid-column:1}
+  .mieza-install-summary:has(.mieza-install-icon[hidden]) .mieza-install-close{grid-column:2}
+}

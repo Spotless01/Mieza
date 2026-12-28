@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - uses: actions/configure-pages@v5
       - name: Test catalogue generator
-        run: node --test seo/seo.test.mjs backend/tests/featured-products.test.js
+        run: node --test seo/seo.test.mjs seo/pwa-install.test.mjs backend/tests/featured-products.test.js
       - name: Build public storefront and catalogue
         run: node seo/build.mjs _site
       - name: Capture previously published catalogue for IndexNow
