@@ -41,7 +41,7 @@
           <a href="#mieza-services">Services</a>
           <a href="track-order.html">Track an Order</a>
           <a href="#footerSocial">Media Handles</a>
-          <a href="#miezaAppSection" data-mieza-install-trigger>Install Mieza</a>
+          <a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a>
           <a href="sms-preferences.html">SMS offers &amp; preferences</a>
           <a href="#contact">Contact Mieza</a>
           <span class="nav-menu-label">PARTNER ACCESS</span>
@@ -266,84 +266,8 @@
 
     </div>
 
-    <section class="app-section reveal" id="miezaAppSection">
-
-      <div class="app-content">
-
-        <div class="app-text">
-
-          <h2>Take Mieza with you</h2>
-          <p>Install our web app to shop from local vendors directly from your device's home screen.</p>
-          <div class="app-buttons">
-            <a class="mieza-web-app-cta" href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a>
-          </div>
-          <p class="mieza-app-store-note">Google Play and App Store versions are coming soon.</p>
-
-          <div class="notify-box">
-
-            <h3>
-            Get notified when the app-store versions launch
-            </h3>
-
-            <input
-            type="email"
-            id="appNotifyEmail"
-            placeholder="Enter your email address"
-            >
-
-            <button id="notifyBtn">
-              Notify Me
-            </button>
-
-          </div>
-
-        </div>
-
-        <div class="app-phone">
-
-          <div class="phone-frame">
-
-            <div class="phone-screen">
-
-              <div class="app-logo">
-                <h3>Mieza🛒</h3>
-              </div>
-
-              <small><strong>📍 Your Order status</strong></small>
-
-              <div class="mini-order">
-                ✅ Payment confirmed 
-              </div>
-
-              <div class="mini-order">
-                ⏳ Order is being processed
-              </div>
-
-              <div class="mini-order">
-                📦 Order is ready for pickup
-              </div>
-
-              <div class="mini-order">
-                🚴 Rider approaching...
-              </div>
-
-              <div class="mini-order">
-                ⭐ Order delivered
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
     <footer class="footer">
-      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
+      <div class="mieza-footer-grid"><div><h2>Mieza</h2><p>Shop locally. Get it delivered.</p></div><div><h3>Explore</h3><a href="#shops-section">Shop products</a><a href="#mieza-services">Services</a><a href="#vendor-directory">Browse vendors</a><a href="track-order.html">Track an order</a><a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a></div><div><h3>Partner with us</h3><a href="shop-register.html">Become a vendor</a><a href="shop-login.html">Vendor login</a><a href="rider-register.html">Become a delivery rider</a><a href="rider-login.html">Rider login</a></div><div><h3>Connect</h3><a href="#contact">Contact us</a><a href="customer-terms.html">Customer terms</a><a href="sms-preferences.html">SMS preferences</a><a href="https://wa.me/233551836194">WhatsApp</a></div></div><section class="footer-social" id="footerSocial" aria-labelledby="mediaHandlesTitle"><h3 id="mediaHandlesTitle">Follow Mieza</h3><div id="footerSocialLinks">
         <a href="https://www.tiktok.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♪</span>TikTok</a>
         <a href="https://www.instagram.com/miezamarketplace/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◎</span>Instagram</a>
         <a href="https://www.threads.com/@miezamarketplace" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">@</span>Threads</a>
@@ -482,48 +406,6 @@
         navigator.serviceWorker.register("/service-worker.js", {updateViaCache:"none"});
       }
     </script>
-
-
-    <script>
-      document.getElementById("notifyBtn")?.addEventListener("click", async () => {
-        const emailInput =
-          document.getElementById("appNotifyEmail");
-
-        const email =
-          emailInput.value.trim();
-
-        if (!email) {
-          alert("Please enter your email address.");
-          return;
-        }
-
-        try {
-          const res = await fetch(
-            "https://mieza.onrender.com/api/app-waitlist",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({ email })
-            }
-          );
-
-          const data = await res.json();
-
-          alert(
-            data.message ||
-            "Thanks! We'll email you when the Mieza app-store versions launch."
-          );
-
-          emailInput.value = "";
-
-        } catch (err) {
-          alert("Something went wrong. Please try again.");
-        }
-      });
-    </script>
-
 
 <script src="js/analytics.js" defer></script>
   <script src="js/services.js" defer></script>

@@ -114,3 +114,15 @@ test("one unchanged manifest identity, shared deep links and generated catalogue
   for(const file of ["cart.html","admin-dashboard.html","backend/admin-ui/admin-dashboard.html","admin-login.html","track-order.html","rider-dashboard.html"])
     assert.doesNotMatch(await read(file),/pwa-install\.js|miezaInstallSlot/);
 });
+
+test("homepage removes obsolete app-store promotion, mock phone and waitlist while retaining real install links",async()=>{
+  const home=await read("index.html");
+  assert.doesNotMatch(home,/coming soon|app-store versions launch|appNotifyEmail|notifyBtn|app-waitlist|miezaAppSection|app-phone|phone-frame|phone-screen|mini-order|notify-box/i);
+  const header=home.match(/<header[\s\S]*?<\/header>/i)?.[0]||"";
+  const footer=home.match(/<footer[\s\S]*?<\/footer>/i)?.[0]||"";
+  for(const section of [header,footer]){
+    assert.match(section,/<a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza<\/a>/);
+  }
+  assert.equal((home.match(/data-mieza-install-trigger/g)||[]).length,2);
+  assert.equal((home.match(/id="miezaInstallSlot"/g)||[]).length,1);
+});

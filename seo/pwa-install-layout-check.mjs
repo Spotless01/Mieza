@@ -18,8 +18,9 @@ for(const name of ["index.html","shop.html","product.html","catalog/index.html"]
   const header=html.match(/<header[\s\S]*?<\/header>/i)?.[0];
   const slot=html.match(/<div id="miezaInstallSlot"><\/div>/)?.[0];
   const body=html.match(/<body[^>]*>/i)?.[0]||"<body>";
-  if(!header||!slot)throw Error("Missing page layout: "+name);
-  fixtures.set(name,'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style>'+body+header+slot+'<main style="min-height:1000px"><a href="#miezaInstallSlot" data-mieza-install-trigger>Install Mieza</a></main><script>'+script+'</script><script>'+String.raw`
+  const footer=name==="index.html"?html.match(/<footer[\s\S]*?<\/footer>/i)?.[0]:"";
+  if(!header||!slot||(name==="index.html"&&!footer))throw Error("Missing page layout: "+name);
+  fixtures.set(name,'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style>'+body+header+slot+'<main style="min-height:1000px"></main>'+footer+'<script>'+script+'</script><script>'+String.raw`
 const kind=new URLSearchParams(location.search).get("kind");
 const nav={userAgent:kind==="ios"?"iPhone Safari":"Windows Chrome",standalone:kind==="installed"};
 window.installFlow=MiezaInstall.mount(window,document,nav);
@@ -48,7 +49,8 @@ async function testWidth(width){
  w.capturePrompt();await pause();geometry(f,width,"index.html");
  check(w.fakeCalls===0,"Prompt called automatically");
  d.getElementById("miezaInstallAction").click();await pause();
- check(w.fakeCalls===1&&d.getElementById("miezaInstallPanel").hidden,"Native installation flow failed");f.remove();
+ check(w.fakeCalls===1&&d.getElementById("miezaInstallPanel").hidden,"Native installation flow failed");
+ check([...d.querySelectorAll("[data-mieza-install-trigger]")].every(a=>a.hidden),"Install links remain after installation");f.remove();
  f=await frame(width,"shop.html","ios");check(f.contentDocument.getElementById("miezaInstallPanel").hidden,"Install suppression lost on navigation");f.remove();
  localStorage.clear();sessionStorage.clear();
  for(const page of ["index.html","shop.html","product.html","catalog/index.html"]){
@@ -58,9 +60,12 @@ async function testWidth(width){
    check(guide.scrollWidth<=guide.clientWidth+2,"Guide overflow "+page);f.remove();
  }
  f=await frame(width,"index.html","ios");d=f.contentDocument;d.querySelector(".mieza-install-close").click();check(d.getElementById("miezaInstallPanel").hidden,"Dismiss failed");f.remove();
- f=await frame(width,"index.html","ios");d=f.contentDocument;check(d.getElementById("miezaInstallPanel").hidden,"Dismiss not persisted");d.querySelector("main [data-mieza-install-trigger]").click();await pause();check(!d.getElementById("miezaInstallGuide").hidden,"Manual install unavailable after dismiss");f.remove();
- f=await frame(width,"index.html","installed");check(f.contentDocument.getElementById("miezaInstallPanel").hidden,"Installed app still prompted");f.remove();
- return width+"px: native prompt fixture, Safari guidance, navigation, dismissal and installed mode OK";
+ f=await frame(width,"index.html","ios");d=f.contentDocument;check(d.getElementById("miezaInstallPanel").hidden,"Dismiss not persisted");const footerLink=d.querySelector("footer [data-mieza-install-trigger]"),menuLink=d.querySelector("header [data-mieza-install-trigger]");
+ check(footerLink&&!footerLink.hidden&&menuLink&&!menuLink.hidden,"Manual install links missing");
+ footerLink.click();await pause();check(!d.getElementById("miezaInstallGuide").hidden,"Footer install unavailable after dismiss");f.remove();
+ f=await frame(width,"index.html","installed");d=f.contentDocument;check(d.getElementById("miezaInstallPanel").hidden,"Installed app still prompted");
+ check(d.querySelectorAll("[data-mieza-install-trigger]").length===2&&[...d.querySelectorAll("[data-mieza-install-trigger]")].every(a=>a.hidden),"Installed mode still offers install links");f.remove();
+ return width+"px: native prompt fixture, Safari guidance, footer installation, dismissal and installed mode OK";
 }
 (async()=>{try{const lines=[];for(const width of [320,390,768,1280])lines.push(await testWidth(width));out.textContent="MIEZA_PWA_INSTALL_PASS\n"+lines.join("\n");}catch(e){out.textContent="MIEZA_PWA_INSTALL_FAIL\n"+e.message;}})();
 </script>`;

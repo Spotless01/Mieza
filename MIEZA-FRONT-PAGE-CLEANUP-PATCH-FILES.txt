@@ -1,0 +1,5 @@
+MIEZA-FRONT-PAGE-CLEANUP-PATCH-FILES.txt
+MIEZA-FRONT-PAGE-CLEANUP.md
+index.html
+seo/pwa-install-layout-check.mjs
+seo/pwa-install.test.mjs
