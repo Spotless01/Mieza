@@ -2320,11 +2320,11 @@ if (!emailPattern.test(email)) {
 }
 
 
-      if (password.length < 8) {
+      if (typeof password !== "string" || password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
 
         return res.status(400).json({
           message:
-            "Password must be at least 8 characters"
+            "Password must be at least 12 characters and at most 72 UTF-8 bytes"
         });
 
       }

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Admin Users — Mieza</title>
+
+  <link
+    rel="stylesheet"
+    href="css/style.css"
+  >
+
+
+
+  <meta
+  http-equiv="Cache-Control"
+  content="no-store, no-cache, must-revalidate, max-age=0"
+>
+
+<meta
+  http-equiv="Pragma"
+  content="no-cache"
+>
+
+<meta
+  http-equiv="Expires"
+  content="0"
+>
+
+  <link rel="stylesheet" href="css/mieza-unified-theme.css">
+<script src="js/app-update.js?v=20261215" defer></script>
+<style>
+.admin-users-page .admin-header { flex-wrap:wrap; gap:14px; }
+.admin-users-page .admin-header > div { min-width:0; max-width:100%; }
+.admin-users-page .admin-actions { flex-wrap:wrap; justify-content:flex-start; }
+.admin-users-page .admin-main { width:min(100%,1250px); min-width:0; padding:0 16px 32px; }
+.admin-users-page .admin-card { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#adminUserForm { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; width:100%; max-width:700px; padding:0; margin:20px 0 0; box-shadow:none; }
+#adminUserForm input,#adminUserForm select,#adminUserForm button { width:100%; min-width:0; max-width:100%; padding:12px; font-size:16px; min-height:44px; }
+.admin-users-table-wrap { max-width:100%; overflow-x:auto; }
+@media(max-width:700px) {
+ .admin-users-page .admin-header { padding:20px 16px; }
+ .admin-users-page .admin-main { margin:16px auto; padding:0 10px 24px; }
+ .admin-users-page .admin-card { padding:15px; }
+ .admin-users-page .admin-card table { min-width:0; display:block; }
+ .admin-users-page .admin-card thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ #adminUsersTable { display:grid; gap:12px; }
+ #adminUsersTable tr { display:block; border:1px solid #dce8e1; border-radius:12px; padding:8px 12px; }
+ #adminUsersTable td { display:grid; grid-template-columns:minmax(70px, .7fr) minmax(0,1.3fr); gap:8px; padding:9px 0; overflow-wrap:anywhere; }
+ #adminUsersTable td::before { content:attr(data-label); font-weight:650; color:#53665f; }
+ #adminUsersTable td:last-child { border:0; }
+ #adminUsersTable button { min-height:44px; }
+}
+</style>
+    <link rel="icon" type="image/png" sizes="32x32" href="https://miezadelivery.com/favicon.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://miezadelivery.com/favicon-16.png?v=2">
+    <link rel="shortcut icon" href="https://miezadelivery.com/favicon.ico?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://miezadelivery.com/icons/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/admin-workspace.css?v=20261217">
+<script src="/js/admin-origin.js"></script></head>
+
+<body class="admin-body admin-users-page">
+
+<header class="admin-header">
+
+  <div>
+    <h1>Admin Users</h1>
+
+    <p>
+      Create and manage co-founder and staff access.
+    </p>
+  </div>
+
+  <div class="admin-actions">
+
+    <a href="admin-dashboard.html">
+      Back to Dashboard
+    </a>
+
+    <button onclick="logoutAdmin()">
+      Logout
+    </button>
+
+  </div>
+
+</header>
+
+<main class="admin-main">
+
+  <section class="admin-card">
+
+    <h2>Create Dashboard Account</h2>
+    <p>Co-founders receive broad operational access. Staff receive limited operational access without financial statistics or sensitive management controls.</p>
+
+    <form id="adminUserForm">
+
+      <input
+        type="text"
+        id="adminName"
+        placeholder="Full name"
+        required
+      >
+
+      <input
+        type="email"
+        id="adminEmail"
+        placeholder="Email address"
+        required
+      >
+
+      <input
+        type="tel"
+        id="adminPhone"
+        placeholder="Phone number, e.g. 233551234567"
+        required
+      >
+
+      <label for="adminRole">Account type</label>
+      <select id="adminRole" required>
+        <option value="cofounder">Co-founder</option>
+        <option value="staff">Staff</option>
+      </select>
+
+      <input
+        type="password"
+        id="adminPassword"
+        placeholder="Temporary password"
+        minlength="12"
+        required
+      >
+
+      <button type="submit">
+        Create Account
+      </button>
+
+    </form>
+
+  </section>
+
+  <section class="admin-card">
+
+    <h2>Admin Accounts</h2>
+
+    <div class="table-wrap admin-users-table-wrap" tabindex="0" aria-label="Admin accounts table">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Login</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="adminUsersTable"></tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+</main>
+
+<script src="js/admin-access.js?v=20261228-mfa"></script>
+<script src="js/admin-users.js?v=20261228-mfa"></script>
+
+</body>
+</html>

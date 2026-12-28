@@ -24,14 +24,7 @@ if (
   );
 }
 
-if (
-  adminUser &&
-  adminUser.mustChangePassword !== true
-) {
-  window.location.replace(
-    "admin-dashboard.html"
-  );
-}
+
 
 const form =
   document.getElementById(
@@ -93,10 +86,10 @@ async function changeAdminPassword(
   }
 
   if (
-    newPassword.length < 8
+    newPassword.length < 12
   ) {
     alert(
-      "Your new password must contain at least 8 characters."
+      "Your new password must contain at least 12 characters."
     );
 
     return;
@@ -146,7 +139,7 @@ async function changeAdminPassword(
 
     sessionStorage.setItem(
       "adminToken",
-      data.token
+      data.cookieSession ? "cookie-session" : data.token
     );
 
     sessionStorage.setItem(
@@ -161,7 +154,7 @@ async function changeAdminPassword(
     );
 
     window.location.replace(
-      "admin-dashboard.html"
+      data.admin.mfaRequired&&!data.admin.mfaEnabled?"admin-security.html":"admin-dashboard.html"
     );
 
   } catch (err) {
@@ -200,12 +193,16 @@ function clearAdminSession() {
 
 async function logoutAdmin() {
   const oldToken=sessionStorage.getItem("adminToken");
-  if(oldToken){try{await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(5000)});}catch{}}
-
-  sessionStorage.removeItem("adminToken");
-  sessionStorage.removeItem("adminUser");
-
-  window.location.replace(
-    "admin-login.html"
-  );
+  if(oldToken){
+    try{
+      const res=await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(8000)});
+      if(!res.ok&&res.status!==401&&res.status!==403)throw Error("Sign-out failed");
+    }catch{
+      alert("Sign-out could not be confirmed. Reconnect and try again; your server session may still be active.");
+      return;
+    }
+  }
+  localStorage.removeItem("miezaAdminAlerts");
+  sessionStorage.removeItem("adminToken");sessionStorage.removeItem("adminUser");
+  window.location.replace("admin-login.html");
 }

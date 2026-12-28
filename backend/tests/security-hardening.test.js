@@ -69,6 +69,7 @@ test("admin tokens use isolated signing, expiry and revocation version; no legac
  const middleware=require("../middleware/adminMiddleware");
  const fixture={_id:A,name:"Owner",email:"test@example.invalid",role:"owner",isActive:true,sessionVersion:3,mustChangePassword:false};
  stub(t,Admin,"findById",()=>select(fixture));
+ stub(t,sessions,"touch",async()=>true);
  const token=sessions.issue(fixture);
  const decoded=sessions.verify(token);
  assert.equal(decoded.exp-decoded.iat,14400);

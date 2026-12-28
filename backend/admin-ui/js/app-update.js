@@ -1,0 +1,1 @@
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/service-worker.js",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});window.addEventListener("focus",()=>reg.update().catch(()=>{}));}).catch(console.warn); }

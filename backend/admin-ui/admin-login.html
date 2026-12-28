@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Admin sign in | Mieza</title>
+<link rel="stylesheet" href="css/admin-security.css?v=20261228-mfa">
+<link rel="icon" href="https://miezadelivery.com/favicon.png">
+<script src="/js/admin-origin.js"></script></head>
+<body class="security-page login-page">
+<main class="security-card login-card">
+  <header><p class="brand">MIEZA ADMIN</p><h1 id="loginHeading">Sign in</h1><p id="loginIntro">Access your administrator account.</p></header>
+  <aside id="portalNotice" class="security-note" hidden>For stronger session protection, use <a href="https://mieza.onrender.com/admin-login.html">the isolated admin portal</a>.</aside>
+  <form id="passwordForm">
+    <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+    <label for="password">Password</label>
+    <div class="password-field"><input id="password" type="password" autocomplete="current-password" required><button type="button" id="togglePassword" class="secondary" aria-label="Show password">Show</button></div>
+    <button type="submit" id="adminLoginBtn">Sign in</button>
+  </form>
+  <form id="factorForm" hidden>
+    <p>Enter the six-digit code from your authenticator app or one of your unused recovery codes.</p>
+    <label for="factorCode">Verification code</label><input id="factorCode" autocomplete="one-time-code" maxlength="40" required spellcheck="false" autocapitalize="characters">
+    <button type="submit" id="factorSubmit">Verify and sign in</button>
+    <button type="button" class="secondary" id="backToLogin">Back to sign in</button>
+  </form>
+  <p id="loginStatus" role="status" aria-live="polite"></p>
+</main>
+<script src="js/admin-login.js?v=20261228-mfa"></script>
+</body></html>

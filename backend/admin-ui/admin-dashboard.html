@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Mieza Admin Dashboard</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<meta
+  http-equiv="Cache-Control"
+  content="no-store, no-cache, must-revalidate, max-age=0"
+>
+
+<meta
+  http-equiv="Pragma"
+  content="no-cache"
+>
+
+<meta
+  http-equiv="Expires"
+  content="0"
+>
+
+  <link rel="stylesheet" href="css/mieza-unified-theme.css">
+<style>
+.admin-stats { display:grid; grid-template-columns:1fr; gap:18px; align-items:stretch; }
+.admin-stat-group { min-width:0; }
+.admin-stat-group > h3 { margin:6px 0 12px; font-size:1rem; color:var(--text-secondary, #64748b); }
+.admin-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; align-items:stretch; }
+.admin-stats-heading { grid-column:1/-1; margin:8px 0 2px; font-size:1.15rem; }
+.admin-stat-card { min-width:0; display:flex; flex-direction:column; justify-content:space-between; min-height:118px; }
+.admin-stat-card h3 { line-height:1.3; }
+.staff-dashboard-notice { border-left:4px solid #64748b; }
+.ride-request-notification { border-left:4px solid #0d9488; }
+@media (max-width:560px) { .admin-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .admin-stat-card { padding:12px; } .admin-stat-card h3 { font-size:.85rem; } }
+
+.admin-services-nav-link{display:inline-flex;align-items:center;padding:9px 13px;border-radius:10px;background:#eaf2ff;color:#174b85;text-decoration:none;font-weight:700}
+.admin-services-heading,.admin-services-list-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.admin-services-heading p,.admin-service-permissions{color:#64748b;font-size:.9rem}
+.admin-services-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.08em;color:#2563eb}
+.admin-service-form{margin:22px 0;padding:20px;border:1px solid #e2e8f0;border-radius:15px;background:#f8fafc}
+.admin-service-form h3{margin-top:0}
+.admin-service-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin-service-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:.9rem;font-weight:650;min-width:0}
+.admin-service-form-grid input,.admin-service-form-grid textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font:inherit}
+.admin-service-full{grid-column:1/-1}
+.admin-service-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+.admin-service-secondary{background:#e2e8f0!important;color:#1e293b!important}
+.admin-services-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.admin-service-item{border:1px solid #e2e8f0;border-radius:13px;padding:15px;min-width:0;background:#fff}
+.admin-service-item h4{margin:0 0 7px}
+.admin-service-item p{color:#64748b;line-height:1.5;margin:8px 0}
+.admin-service-item img{width:100%;height:145px;object-fit:cover;border-radius:9px;margin-bottom:10px}
+.admin-service-status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:.75rem;font-weight:750;background:#dcfce7;color:#166534}
+.admin-service-status.inactive{background:#f1f5f9;color:#475569}
+.admin-service-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin-service-actions button{padding:8px 11px;border-radius:8px}
+.admin-service-actions .delete-service{background:#fee2e2;color:#991b1b}
+.admin-order-toolbar{display:grid;grid-template-columns:minmax(220px,2fr) repeat(2,minmax(150px,1fr));gap:10px;margin:14px 0}
+.admin-order-toolbar input,.admin-order-toolbar select{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font:inherit}
+.admin-orders-count{color:#64748b;font-size:.9rem;margin:8px 0}
+#ordersTable{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.admin-order-card{min-width:0;border:1px solid #dbe3ee;border-radius:14px;padding:16px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.05);overflow-wrap:anywhere}
+.admin-order-card h4{margin:0;font-size:1.05rem}
+.admin-order-card .admin-order-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #e2e8f0;margin-bottom:12px}
+.admin-order-date{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px;margin:10px 0 12px;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:.88rem}
+.admin-order-card p{margin:8px 0;line-height:1.45}
+.admin-order-status{display:inline-block;padding:4px 9px;border-radius:20px;background:#f1f5f9;color:#334155;font-size:.8rem;font-weight:750}
+@media(max-width:760px){#ordersTable{grid-template-columns:1fr}.admin-order-toolbar{grid-template-columns:1fr}}
+@media(max-width:650px){.admin-service-form-grid,.admin-services-list{grid-template-columns:1fr}.admin-service-full{grid-column:auto}.admin-services-heading{align-items:flex-start;flex-direction:column}.admin-service-form{padding:14px}.admin-services-nav-link{font-size:.85rem}}
+
+/* Admin dashboard layout hardening */
+.admin-body, .admin-body * { box-sizing: border-box; }
+.admin-header { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; width:100%; }
+.admin-header > div:first-child { min-width:220px; }
+.admin-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; min-width:0; }
+.admin-main { width:min(100% - 32px, 1440px); max-width:1440px; margin:24px auto 40px; padding:0; }
+.admin-stats, .admin-stat-group, .admin-card { width:100%; min-width:0; }
+.admin-stat-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+#ordersTable { width:100%; min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:16px; }
+#ordersTable > .admin-order-card { width:100%; min-width:0; max-width:100%; overflow:hidden; }
+.admin-order-card p { overflow-wrap:anywhere; }
+.admin-order-card a { overflow-wrap:anywhere; }
+.admin-order-toolbar { grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)); }
+@media(max-width:900px) {
+  #ordersTable { grid-template-columns:minmax(0,1fr); }
+  .admin-main { width:min(100% - 24px, 760px); }
+}
+@media(max-width:600px) {
+  .admin-header { align-items:flex-start; }
+  .admin-actions { justify-content:flex-start; width:100%; }
+  .admin-main { width:calc(100% - 20px); margin-top:16px; }
+  .admin-order-card { padding:13px; }
+  .admin-order-toolbar { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Fix misplaced admin dashboard status badges */
+.admin-body .status-badge {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: inline-block;
+  white-space: nowrap;
+  z-index: auto;
+}
+
+#adminNotificationBox .admin-notification-item,#adminNotificationBox .admin-notification-item *{color:#152b24!important} #adminNotificationBox .admin-notification-item{background:white;padding:12px;border-bottom:1px solid #dce8e1} </style>
+<script src="js/app-update.js?v=20261215" defer></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="https://miezadelivery.com/favicon.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://miezadelivery.com/favicon-16.png?v=2">
+    <link rel="shortcut icon" href="https://miezadelivery.com/favicon.ico?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://miezadelivery.com/icons/apple-touch-icon.png?v=2">
+<style>.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/admin-workspace.css?v=20261217">
+<link rel="stylesheet" href="css/customer-sms.css?v=20261226-broadcast">
+<link rel="stylesheet" href="css/admin-delivery-reports.css?v=20261226-reports">
+<script src="/js/admin-origin.js"></script></head>
+
+<body class="admin-body">
+
+<header class="admin-header">
+
+  <div>
+    <h1>Mieza Admin</h1>
+    <p>Manage shops, riders, orders, revenue and settlements</p>
+  </div>
+
+  <div class="admin-actions">
+<button id="broadcastHubToggle" class="owner-only" type="button" aria-expanded="false" aria-controls="broadcastHub">Broadcast Centre</button>
+<button id="adminAlertToggle" type="button">Enable admin alerts</button>
+    <button onclick="toggleAdminNotifications()">
+      🔔 Notifications
+      <span id="adminNotificationCount">0</span>
+    </button>
+
+    <span
+      id="loggedInAdmin"
+      class="logged-in-admin"
+    ></span>
+
+    <a
+    href="admin-settlements.html"
+    class="owner-only"
+    >
+      Commission Center
+    </a>
+
+    <a href="#serviceManagementSection" class="admin-services-nav-link">
+      Manage Services
+    </a>
+
+    <a
+      href="admin-analytics.html"
+      class="owner-only"
+    >
+      Traffic & Analytics
+    </a>
+    <a href="admin-seo.html" class="owner-only">Search visibility</a>
+    <a href="admin-featured.html">Featured products</a>
+    <a href="admin-security.html">Account security</a>
+
+    <a
+      href="admin-settings.html"
+      class="owner-only"
+    >
+      Settings
+    </a>
+
+    <a
+      href="admin-users.html"
+      class="owner-only"
+    >
+      Admin Users
+    </a>
+
+    <button onclick="logoutAdmin()">Logout</button>
+
+  </div>
+</header>
+
+<div
+  id="adminNotificationBox"
+  class="admin-notification-box"
+  style="display:none;"
+></div>
+
+<nav class="admin-workspace-nav" aria-label="Dashboard sections">
+<button type="button" data-admin-section="overview">Overview</button><button type="button" data-admin-section="orders">Orders</button><button type="button" data-admin-section="reports">Delivery reports</button><button type="button" data-admin-section="vendors">Vendors</button><button type="button" data-admin-section="riders">Delivery riders</button><button type="button" data-admin-section="drivers">Ride drivers</button><button type="button" data-admin-section="rides">Ride activity</button><button type="button" data-admin-section="services">Services</button>
+</nav><main class="admin-main">
+<section id="broadcastHub" class="admin-card owner-only" hidden>
+  <div class="broadcast-head"><h2>Broadcast Centre</h2><button type="button" id="broadcastClose" class="broadcast-close">Close</button></div>
+  <div class="broadcast-tabs" aria-label="Communication channels">
+    <button type="button" data-broadcast-tab="sms" aria-pressed="true">Customer SMS</button>
+    <button type="button" id="adminBroadcastToggle" data-broadcast-tab="push" aria-pressed="false">Customer push</button>
+    <button type="button" id="vendorBroadcastToggle" data-broadcast-tab="vendor" aria-pressed="false">Vendor broadcast</button>
+  </div>
+  <div id="customerSmsPanel">
+    <div><h3>Customer SMS broadcast</h3><p id="smsEnabledStatus" role="status">Checking sending status…</p></div>
+    <p class="sms-notice">Previous customers who have opted in are automatically included in eligible SMS audiences, even if they have not ordered again. Customers who have not consented or have unsubscribed are excluded. Push subscription is not required.</p>
+    <form>
+      <div class="sms-fields">
+        <label>Latest delivery address contains<input name="location" maxlength="80" placeholder="e.g. Obuasi (optional)"></label>
+        <label>Minimum completed orders<input name="minOrders" type="number" min="1" max="100" value="1" required></label>
+        <label>Last completed order<select name="lastOrderWithinDays"><option value="0">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
+      </div>
+      <label>Message<textarea name="message" rows="4" maxlength="450" required placeholder="Hi {{firstName}}, discover your favourite shops on https://miezadelivery.com"></textarea><small>Optional: use {{firstName}} to personalize. MIEZA and an unsubscribe link are added automatically.</small></label>
+      <div class="sms-actions"><button type="submit" id="smsPreviewBtn">Preview audience &amp; cost</button></div>
+    </form>
+    <div id="smsPreview" class="sms-preview" hidden><h3>Review broadcast</h3><div id="smsMetrics" class="sms-metrics"></div><pre id="smsExample"></pre><p class="sms-muted">Estimates include personalized text and the opt-out link. Preview expires after 10 minutes. SMS provider charges may vary.</p><button type="button" id="smsSendBtn" disabled>Confirm &amp; queue SMS</button></div>
+    <p id="smsStatus" role="status" aria-live="polite"></p>
+    <section class="sms-audience" aria-labelledby="smsAudienceTitle">
+      <div class="broadcast-head"><h3 id="smsAudienceTitle">Previous customer SMS audience</h3><button type="button" id="smsRefreshAudience">Refresh counts</button></div>
+      <p id="smsAudienceStatus" class="sms-muted" role="status">Checking audience…</p>
+      <div class="sms-metrics" id="smsAudienceMetrics"></div>
+      <p>Existing customers can subscribe without placing another order by verifying their phone and choosing to receive offers.</p>
+      <div class="sms-actions"><a id="smsPreferencesLink" href="https://miezadelivery.com/sms-preferences.html" target="_blank" rel="noopener">Open customer SMS preferences</a><button type="button" id="smsCopyPreferences">Copy subscription link</button></div>
+      <p class="sms-muted" id="smsShareStatus" role="status"></p>
+    </section>
+    <div class="broadcast-head"><h3>Broadcast history</h3><button type="button" id="smsRefreshHistory">Refresh</button></div>
+    <p class="sms-muted">Accepted means submitted to the SMS provider, not confirmed delivered. Unknown requests are never automatically retried.</p>
+    <div id="smsHistoryList"></div>
+  </div>
+</section>
+
+  <div id="staffDashboardNotice" class="admin-card staff-dashboard-notice" hidden>
+    <strong>Operational Staff Access</strong>
+    <p>You can manage day-to-day marketplace, delivery and ride operations. Company financial statistics and sensitive management controls are restricted.</p>
+  </div>
+
+  <section class="admin-stats" id="adminBusinessStats" aria-label="Mieza business statistics" style="visibility:hidden">
+  <h2 class="admin-stats-heading">Mieza Business Overview</h2>
+  <div class="admin-stat-group"><h3>Operations &amp; Network</h3><div class="admin-stat-grid">    <div class="admin-stat-card">
+      <span>📦</span>
+      <h3>Total Orders</h3>
+      <p id="totalOrders">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🏪</span>
+      <h3>Total Vendors</h3>
+      <p id="totalVendors">0</p>
+   </div>
+
+    <div class="admin-stat-card">
+      <span>✅</span>
+      <h3>Active Vendors</h3>
+      <p id="activeVendors">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>⏳</span>
+      <h3>Pending Vendors</h3>
+      <p id="pendingVendors">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🚫</span>
+      <h3>Suspended Vendors</h3>
+      <p id="suspendedVendors">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>👥</span>
+      <h3>Total Riders</h3>
+      <p id="totalRiders">0</p>
+    </div>
+<div class="admin-stat-card"><span>🟢</span><h3>Active Delivery Riders</h3><p id="activeRiders">0</p></div>
+<div class="admin-stat-card"><span>⏳</span><h3>Pending Delivery Riders</h3><p id="pendingRiders">0</p></div>
+<div class="admin-stat-card"><span>🚫</span><h3>Suspended Delivery Riders</h3><p id="suspendedRiders">0</p></div>
+    <div class="admin-stat-card">
+      <span>🚕</span>
+      <h3>Total Ride Drivers</h3>
+      <p id="totalRideDrivers">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🟢</span>
+      <h3>Active Ride Drivers</h3>
+      <p id="activeRideDrivers">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🚖</span>
+      <h3>Total Ride Requests</h3>
+      <p id="totalRides">0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>✅</span>
+      <h3>Completed Rides</h3>
+      <p id="completedRides">0</p>
+    </div></div></div>
+  <div class="admin-stat-group"><h3>Revenue Overview</h3><div class="admin-stat-grid">    <div class="admin-stat-card">
+      <span>🛒</span>
+      <h3>Product Revenue</h3>
+      <p id="productRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🚚</span>
+      <h3>Delivery Revenue</h3>
+      <p id="deliveryRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🏪</span>
+      <h3>Vendor Revenue</h3>
+      <p id="vendorRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🌍</span>
+      <h3>Total Marketplace Revenue</h3>
+      <p id="marketplaceRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>💳</span>
+      <h3>Completed Ride Revenue</h3>
+      <p id="rideRevenue">₵0</p>
+    </div></div></div>
+  <div class="admin-stat-group"><h3>Commissions &amp; Mieza Earnings</h3><div class="admin-stat-grid">    <div class="admin-stat-card">
+      <span>💰</span>
+      <h3>Delivery Commission</h3>
+      <p id="deliveryCommission">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🏍️</span>
+      <h3>Rider Earnings</h3>
+      <p id="riderEarnings">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>💼</span>
+      <h3>Rider Commission Owed</h3>
+       <p id="pendingRiderSettlement">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🏪</span>
+      <h3>Vendor Commission Owed</h3>
+      <p id="vendorCommissionOwed">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>✅</span>
+      <h3>Vendor Commission Paid</h3>
+      <p id="vendorCommissionPaid">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>✅</span>
+      <h3>Rider Commission Paid</h3>
+      <p id="riderCommissionPaid">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>📈</span>
+      <h3>Total Vendor Commission</h3>
+      <p id="commissionRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card">
+      <span>🧾</span>
+      <h3>Registration Revenue</h3>
+      <p id="registrationRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card highlight">
+      <span>🚕</span>
+      <h3>Ride Commission</h3>
+      <p id="rideCommissionRevenue">₵0</p>
+    </div>
+    <div class="admin-stat-card highlight">
+      <span>🚀</span>
+      <h3>Mieza Revenue</h3>
+      <p id="miezaRevenue">₵0</p>
+    </div></div></div>
+</section>
+
+  <section class="admin-card"><h2>Operating countries</h2><div id="operatingCountries" aria-live="polite">Loading…</div></section>
+  <section class="admin-card">
+    <h2>Shops</h2>
+
+    <div class="admin-order-toolbar">
+
+      <input
+        id="shopSearchInput"
+        placeholder="Search shop or owner..."
+        oninput="filterShops()"
+      >
+
+      <select id="shopStatusFilter" onchange="filterShops()">
+        <option value="all">All Vendors</option>
+        <option value="active">Active</option>
+        <option value="pending">Pending</option>
+        <option value="suspended">Suspended</option>
+      </select>
+
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Shop</th>
+            <th>Owner</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="shopsTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <dialog id="shopDetailsCard" class="admin-vendor-dialog" aria-labelledby="vendorDetailTitle">
+<div class="admin-dialog-head"><h2 id="vendorDetailTitle">Vendor details</h2><button type="button" onclick="document.getElementById('shopDetailsCard').close()">Close ×</button></div><div id="shopDetails" aria-live="polite"></div></dialog>
+
+  <!-- =====================================================
+     DELIVERY RIDERS
+===================================================== -->
+
+<section class="admin-card delivery-riders-card">
+
+  <div class="delivery-riders-heading">
+
+    <div>
+
+      <h2>Delivery Riders</h2>
+
+      <p class="delivery-riders-subtitle">
+        Review, verify and manage Mieza delivery rider registrations.
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- FILTERS -->
+
+  <div class="admin-order-toolbar">
+
+    <input
+      id="riderSearchInput"
+      placeholder="Search rider, phone, email, vehicle..."
+      oninput="filterRiders()"
+    >
+
+    <select
+      id="riderStatusFilter"
+      onchange="filterRiders()"
+    >
+
+      <option value="all">
+        All Riders
+      </option>
+
+      <option value="active">
+        Active
+      </option>
+
+      <option value="pending">
+        Pending
+      </option>
+
+      <option value="suspended">
+        Suspended
+      </option>
+
+    </select>
+
+  </div>
+
+
+  <!-- TABLE -->
+
+  <div class="table-wrap">
+
+    <table class="delivery-riders-table">
+
+      <thead>
+
+        <tr>
+
+          <th>Rider</th>
+
+          <th>Phone</th>
+
+          <th>Vehicle</th>
+
+          <th>Status</th>
+
+          <th>Net Rider Earnings</th>
+
+          <th>Commission Owed</th>
+
+          <th>Action</th>
+
+        </tr>
+
+      </thead>
+
+
+      <tbody id="ridersTable"></tbody>
+
+    </table>
+
+  </div>
+
+</section>
+
+
+<!-- =====================================================
+     DELIVERY RIDER DETAILS MODAL
+===================================================== -->
+
+<div
+  id="riderDetailsModal"
+  class="delivery-rider-modal"
+  aria-hidden="true"
+>
+
+  <div
+    class="delivery-rider-modal-overlay"
+    onclick="closeRiderDetails()"
+  ></div>
+
+
+  <div
+    class="delivery-rider-modal-content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="riderModalTitle"
+  >
+
+    <!-- HEADER -->
+
+    <div class="delivery-rider-modal-header">
+
+      <div>
+
+        <span class="delivery-rider-modal-eyebrow">
+          MIEZA DELIVERY RIDER
+        </span>
+
+        <h2 id="riderModalTitle">
+          Rider Details
+        </h2>
+
+      </div>
+
+
+      <button
+        type="button"
+        class="delivery-rider-modal-close"
+        onclick="closeRiderDetails()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
+
+    </div>
+
+
+    <!-- BODY -->
+
+    <div
+      id="riderDetails"
+      class="delivery-rider-details"
+    >
+
+      <div class="delivery-rider-loading">
+        Loading rider information...
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- =====================================================
+     DELIVERY RIDER IMAGE PREVIEW
+===================================================== -->
+
+<div
+  id="riderImageModal"
+  class="delivery-rider-image-modal"
+  aria-hidden="true"
+>
+
+  <div
+    class="delivery-rider-image-overlay"
+    onclick="closeRiderImage()"
+  ></div>
+
+
+  <button
+    type="button"
+    class="delivery-rider-image-close"
+    onclick="closeRiderImage()"
+    aria-label="Close image"
+  >
+    &times;
+  </button>
+
+
+  <img
+    id="riderPreviewImage"
+    src=""
+    alt="Delivery rider document or vehicle"
+  >
+
+</div>
+
+  <!-- =====================================================
+     RIDE DRIVERS
+===================================================== -->
+
+<section class="admin-card">
+
+  <div class="ride-drivers-heading">
+
+    <div>
+      <h2>Ride Drivers</h2>
+
+      <p class="ride-drivers-subtitle">
+        Review, verify and manage Mieza ride driver registrations.
+      </p>
+    </div>
+
+  </div>
+
+  <div class="admin-order-toolbar">
+
+    <input
+      id="rideDriverSearchInput"
+      placeholder="Search ride driver..."
+      oninput="filterRideDrivers()"
+    >
+
+    <select
+      id="rideDriverStatusFilter"
+      onchange="filterRideDrivers()"
+    >
+
+      <option value="all">
+        All Drivers
+      </option>
+
+      <option value="active">
+        Active
+      </option>
+
+      <option value="pending">
+        Pending
+      </option>
+
+      <option value="suspended">
+        Suspended
+      </option>
+
+    </select>
+
+  </div>
+
+
+  <div class="table-wrap">
+
+    <table class="ride-drivers-table">
+
+      <thead>
+
+        <tr>
+
+          <th>Driver</th>
+
+          <th>Phone</th>
+
+          <th>Vehicle</th>
+
+          <th>Status</th>
+
+          <th>Action</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody id="rideDriversTable"></tbody>
+
+    </table>
+
+  </div>
+
+</section>
+
+
+<!-- =====================================================
+     RIDE ACTIVITY
+===================================================== -->
+<section class="admin-card" id="rideActivitySection">
+  <div class="ride-drivers-heading">
+    <div>
+      <h2>Taxi &amp; Okada Ride Activity</h2>
+      <p class="ride-drivers-subtitle">Live read-only overview of ride requests, assignments, statuses and fares. Refreshes automatically.</p>
+    </div>
+    <button type="button" onclick="loadRideActivity()">Refresh activity</button>
+  </div>
+
+  <div class="admin-order-toolbar">
+    <input id="rideActivitySearch" type="search" placeholder="Search ride, customer, driver or location..." oninput="filterRideActivity()">
+    <select id="rideActivityStatus" onchange="loadRideActivity()">
+      <option value="all">All statuses</option>
+      <option value="searching">Searching</option>
+      <option value="accepted">Accepted</option>
+      <option value="arrived">Driver arrived</option>
+      <option value="ongoing">Ongoing</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option><option value="returning_to_vendor">Returning to vendor</option><option value="returned_to_vendor">Returned to vendor</option><option value="delivery_failed">Unsuccessful delivery closed</option>
+      <option value="expired">Expired</option>
+    </select>
+    <span id="rideActivityUpdated" aria-live="polite">Not loaded yet</span>
+  </div>
+
+  <div class="admin-stats ride-activity-stats">
+    <div class="admin-stat-card"><span>🚕</span><h3>Rides shown</h3><p id="rideActivityCount">0</p></div>
+    <div class="admin-stat-card"><span>🔎</span><h3>Searching</h3><p id="rideSearchingCount">0</p></div>
+    <div class="admin-stat-card"><span>🛣️</span><h3>In progress</h3><p id="rideInProgressCount">0</p></div>
+    <div class="admin-stat-card"><span>✅</span><h3>Completed</h3><p id="rideCompletedCount">0</p></div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="ride-drivers-table">
+      <thead><tr>
+        <th>Ride / Time</th><th>Customer</th><th>Pickup → Destination</th>
+        <th>Vehicle</th><th>Driver</th><th>Fare</th><th>Status</th>
+      </tr></thead>
+      <tbody id="rideActivityTable"><tr><td colspan="7">Loading ride activity…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="ride-drivers-subtitle">Showing up to 250 most recent rides. This dashboard section is read-only for all admins.</p>
+</section>
+
+<!-- =====================================================
+     RIDE DRIVER DETAILS MODAL
+===================================================== -->
+
+<div
+  id="rideDriverDetailsModal"
+  class="ride-driver-modal"
+  aria-hidden="true"
+>
+
+  <div
+    class="ride-driver-modal-overlay"
+    onclick="closeRideDriverDetails()"
+  ></div>
+
+
+  <div
+    class="ride-driver-modal-content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rideDriverModalTitle"
+  >
+
+    <!-- MODAL HEADER -->
+
+    <div class="ride-driver-modal-header">
+
+      <div>
+
+        <span class="ride-driver-modal-eyebrow">
+          MIEZA RIDE DRIVER
+        </span>
+
+        <h2 id="rideDriverModalTitle">
+          Driver Details
+        </h2>
+
+      </div>
+
+
+      <button
+        type="button"
+        class="ride-driver-modal-close"
+        onclick="closeRideDriverDetails()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
+
+    </div>
+
+
+    <!-- MODAL BODY -->
+
+    <div
+      id="rideDriverDetails"
+      class="ride-driver-details"
+    >
+
+      <div class="ride-driver-loading">
+        Loading driver information...
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- =====================================================
+     FULL-SIZE IMAGE PREVIEW
+===================================================== -->
+
+<div
+  id="rideDriverImageModal"
+  class="ride-driver-image-modal"
+  aria-hidden="true"
+>
+
+  <div
+    class="ride-driver-image-overlay"
+    onclick="closeRideDriverImage()"
+  ></div>
+
+  <button
+    type="button"
+    class="ride-driver-image-close"
+    onclick="closeRideDriverImage()"
+    aria-label="Close image"
+  >
+    &times;
+  </button>
+
+  <img
+    id="rideDriverPreviewImage"
+    src=""
+    alt="Ride driver document or vehicle"
+  >
+
+</div>
+
+
+
+  <!-- MIEZA SERVICE MANAGEMENT -->
+  <section class="admin-card" id="serviceManagementSection">
+    <div class="admin-services-heading">
+      <div>
+        <span class="admin-services-eyebrow">MIEZA MARKETPLACE</span>
+        <h2>Service Management</h2>
+        <p>Publish and manage the services customers can discover on the Mieza homepage.</p>
+      </div>
+      <button type="button" id="refreshServicesButton">Refresh listings</button>
+    </div>
+
+    <form id="serviceEditorForm" class="admin-service-form">
+      <input type="hidden" id="serviceEditId">
+      <h3 id="serviceFormTitle">Publish a new service</h3>
+      <div class="admin-service-form-grid">
+        <label>Service name *
+          <input id="serviceTitle" required maxlength="100" placeholder="e.g. Professional hairdressing">
+        </label>
+        <label>Category *
+          <input id="serviceCategory" required maxlength="60" placeholder="e.g. Hairdressing, Barbering">
+        </label>
+        <label>Provider / business name
+          <input id="serviceProvider" maxlength="100" placeholder="Name shown to customers">
+        </label>
+        <label>Service location
+          <input id="serviceLocation" maxlength="120" placeholder="e.g. Obuasi, Ghana">
+        </label>
+        <label class="admin-service-full">Image URL (optional)
+          <input id="serviceImage" type="url" placeholder="https://...">
+        </label><label class="admin-service-full">Or upload an image from your device<input id="serviceImageFile" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:100%"><img id="serviceImagePreview" alt="Thumbnail preview" hidden style="max-width:100%;max-height:160px;object-fit:contain">
+        </label>
+        <label class="admin-service-full">Description *
+          <textarea id="serviceDescription" required maxlength="1200" rows="4" placeholder="Describe the service, what is included and any important details."></textarea>
+        </label>
+      </div>
+      <div class="admin-service-form-actions">
+        <button type="submit" id="saveServiceButton">Publish service</button>
+        <button type="button" id="cancelServiceEditButton" class="admin-service-secondary" hidden>Cancel editing</button>
+        <span id="serviceFormFeedback" role="status" aria-live="polite"></span>
+      </div>
+      <p class="admin-service-permissions">Founder, co-founder and staff can publish, edit and deactivate listings. Only the founder can permanently delete a listing.</p>
+    </form>
+
+    <div class="admin-services-list-heading">
+      <h3>Service listings</h3>
+      <span id="adminServicesCount">Loading…</span>
+    </div>
+    <div id="adminServicesList" class="admin-services-list" aria-live="polite">
+      <p>Loading service listings…</p>
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <h2>Orders</h2>
+
+    <div class="admin-order-toolbar">
+
+      <input
+        id="orderSearchInput"
+        placeholder="Search customer, shop, phone or order ID..."
+        oninput="filterOrders()"
+      >
+
+      <select id="orderDateFilter" onchange="filterOrders()">
+        <option value="all" selected>All Time</option>
+        <option value="today">Today</option>
+        <option value="yesterday">Yesterday</option>
+        <option value="7days">Last 7 Days</option>
+        <option value="30days">Last 30 Days</option>
+      </select>
+
+      <select id="orderStatusFilter" onchange="filterOrders()">
+        <option value="all">All Orders</option>
+        <option value="pending">Pending</option>
+        <option value="processing">Processing</option>
+        <option value="ready_for_pickup">Ready For Pickup</option>
+        <option value="assigned_to_rider">Assigned To Rider</option>
+        <option value="out_for_delivery">Out For Delivery</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="reported">All reported orders</option>
+        <option value="returning_to_vendor">Returning to vendor</option>
+        <option value="returned_to_vendor">Returned to vendor</option>
+        <option value="delivery_failed">Unsuccessful delivery closed</option>
+      </select>
+
+    </div>
+
+    <p id="adminOrdersCount" class="admin-orders-count" aria-live="polite"></p>
+    <div id="ordersTable"></div>
+  </section>
+
+  <section id="deliveryReportsSection" class="admin-card admin-section-inactive" aria-labelledby="deliveryReportsTitle">
+    <div class="reports-heading"><h2 id="deliveryReportsTitle">Delivery reports</h2><button id="refreshDeliveryReports" type="button" onclick="loadOrders()">Refresh</button></div>
+    <div id="deliveryReportMetrics" class="reports-metrics"></div>
+    <p id="deliveryReportStatus" role="status" aria-live="polite">Loading reports…</p>
+    <div class="reports-tabs" aria-label="Report views">
+      <button type="button" id="reportCasesTab" aria-pressed="true" onclick="setDeliveryReportView('cases')">All reports</button>
+      <button type="button" id="reportCustomersTab" aria-pressed="false" onclick="setDeliveryReportView('customers')">Restricted customers</button>
+    </div>
+    <label for="reportSearch">Search reports or customers</label>
+    <input id="reportSearch" type="search" placeholder="Customer, phone, vendor or order ID" oninput="renderDeliveryReports()">
+    <div id="reportCaseFilters" class="reports-filters">
+      <label>Delivery status<select id="reportStatusFilter" onchange="renderDeliveryReports()"><option value="all">All reports</option><option value="returning_to_vendor">Returning to vendor</option><option value="returned_to_vendor">Returned to vendor</option><option value="delivery_failed">Unsuccessful delivery closed</option></select></label>
+      <label>Review<select id="reportReviewFilter" onchange="renderDeliveryReports()"><option value="all">All reviews</option><option value="pending">Awaiting review</option><option value="customer_fault">Customer responsible</option><option value="no_customer_fault">Customer not responsible</option><option value="inconclusive">Inconclusive</option></select></label>
+      <label>Case restriction<select id="reportRestrictionFilter" onchange="renderDeliveryReports()"><option value="all">All cases</option><option value="active">Active</option><option value="lifted">Previously lifted</option><option value="none">Not restricted</option></select></label>
+    </div>
+    <div id="reportCustomerGuidance" hidden><p>Successful Pay Now orders are counted only when the same verified phone placed the order after the latest active restriction and the order was delivered with payment confirmed. Lifting restrictions is a manual decision.</p></div>
+    <p id="deliveryReportCount" aria-live="polite"></p>
+    <div id="deliveryReportList" class="reports-grid" onclick="handleDeliveryReportClick(event)"></div>
+  </section>
+
+</main>
+
+<script src="js/admin-access.js?v=20261228-mfa"></script>
+<script src="js/notification-ui.js"></script>
+<script src="js/admin-delivery-reports.js?v=20261226-reports"></script>
+<script src="js/admin-dashboard.js?v=20261228-mfa"></script>
+<script src="js/admin-workspace.js?v=20261226-reports" defer></script>
+<script src="js/admin-services.js?v=20261228-security"></script>
+
+<script src="js/admin-push.js?v=20261228-security" defer></script>
+<script src="js/vendor-broadcast.js?v=20261228-security" defer></script>
+<script src="js/customer-sms-broadcast.js?v=20261228-security" defer></script>
+<script src="js/admin-alerts.js?v=20261228-security" defer></script>
+</body>
+</html>

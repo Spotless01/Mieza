@@ -58,13 +58,22 @@ const adminSchema =
       },
 
       sessionVersion: {type:Number,default:0},
+      mfaEnabled: {type:Boolean,default:false},
+      mfaSecret: {type:String,select:false},
+      mfaLastStep: {type:Number,select:false,default:-1},
+      mfaRecoveryHashes: {type:[String],select:false,default:[]},
+      mfaPendingSecret: {type:String,select:false},
+      mfaPendingExpiresAt: {type:Date,select:false},
+      mfaPendingVersion: {type:Number,select:false},
+      mfaPendingAttempts: {type:Number,select:false},
       lastLoginAt: {
         type: Date,
         default: null
       }
     },
     {
-      timestamps: true
+      timestamps: true,
+      toJSON:{transform(doc,ret){for(const field of ["password","mfaSecret","mfaLastStep","mfaRecoveryHashes","mfaPendingSecret","mfaPendingExpiresAt","mfaPendingVersion","mfaPendingAttempts"])delete ret[field];return ret;}}
     }
   );
 

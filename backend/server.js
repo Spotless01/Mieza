@@ -77,6 +77,9 @@ const Settings =
 // Middleware
 app.use(cors(corsOptions()));
 app.use(securityHeaders);
+const {adminPortal,catalogueStatus}=require("./utils/adminPortal");
+app.use(adminPortal);
+app.get("/catalog/status.json",catalogueStatus);
 app.use("/api",rateLimit({windowMs:60000,max:600}));
 app.use(express.json({
   limit:"128kb",

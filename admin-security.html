@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Account security | Mieza Admin</title>
+<link rel="stylesheet" href="css/admin-security.css?v=20261228-mfa"><link rel="icon" href="https://miezadelivery.com/favicon.png">
+</head>
+<body class="security-page">
+<header class="security-header"><a href="admin-dashboard.html">← Admin dashboard</a><button id="securityLogout" type="button">Sign out all sessions</button></header>
+<main class="security-main">
+<div class="security-intro"><h1>Account security</h1><p>Protect your own Mieza administrator account.</p></div>
+<section class="security-card" id="securityLoading"><p role="status">Checking your security settings…</p></section>
+<section class="security-card" id="securityOverview" hidden>
+  <h2>Sign-in protection</h2>
+  <div class="security-facts">
+    <div><span>Two-factor authentication</span><strong id="mfaState"></strong></div>
+    <div><span>Session protection</span><strong id="sessionState"></strong></div>
+    <div><span>Unused recovery codes</span><strong id="recoveryCount"></strong></div>
+  </div>
+  <p class="security-note" id="portalNote" hidden>Move your admin work to the <a href="https://mieza.onrender.com/admin-login.html">isolated admin portal</a> for HttpOnly cookie sessions.</p>
+  <p class="security-note" id="requiredNote" hidden>Two-factor authentication is required before you can access administrative features.</p>
+  <p id="sessionDuration"></p>
+  <a href="change-admin-password.html">Change your password</a>
+</section>
+<section class="security-card" id="enrollment" hidden>
+  <h2>Set up an authenticator</h2>
+  <p>Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 2FAS. Confirm your current password to begin.</p>
+  <form id="setupForm">
+    <label for="setupPassword">Current password</label><input id="setupPassword" type="password" autocomplete="current-password" required>
+    <button id="setupButton" type="submit">Create setup key</button>
+  </form>
+  <div id="setupInstructions" hidden>
+    <p class="security-note">In your app, add an account using a setup key (time-based). Keep the key private; setup expires after ten minutes.</p>
+    <p>Account: <strong id="setupAccount"></strong></p>
+    <p>Setup key:</p><p class="secret-value" id="setupKey"></p>
+    <div class="security-actions"><button type="button" id="copyKey" class="secondary">Copy setup key</button><a id="openAuthenticator" href="#" hidden>Open authenticator app</a></div>
+    <form id="confirmForm">
+      <label for="setupCode">Six-digit authenticator code</label><input id="setupCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button type="submit">Enable two-factor authentication</button>
+    </form>
+  </div>
+</section>
+<section class="security-card" id="newRecovery" hidden>
+  <h2>Save your recovery codes now</h2>
+  <p>Each code can replace your authenticator once. Store them in a password manager or a secure offline location. They will not be shown again.</p>
+  <ul class="recovery-list" id="recoveryCodes"></ul>
+  <div class="security-actions"><button id="copyRecovery" type="button" class="secondary">Copy recovery codes</button><button id="dismissRecovery" type="button">I've saved my codes</button></div>
+</section>
+<section class="security-card" id="manageFactors" hidden>
+  <h2>Manage two-factor authentication</h2>
+  <p>Enter your password and a fresh authenticator code or an unused recovery code before changing your settings.</p>
+  <form id="manageForm">
+    <label for="managePassword">Current password</label><input id="managePassword" type="password" autocomplete="current-password" required>
+    <label for="manageCode">Fresh verification code</label><input id="manageCode" autocomplete="one-time-code" maxlength="40" required>
+    <button id="regenerateCodes" type="submit">Replace recovery codes</button>
+    <button id="disableMfa" type="button" class="danger">Disable two-factor authentication</button>
+  </form>
+</section>
+<p id="securityStatus" role="status" aria-live="polite"></p>
+</main>
+<script src="js/admin-access.js?v=20261228-mfa"></script><script src="js/admin-security.js?v=20261228-mfa"></script>
+</body></html>

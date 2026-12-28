@@ -2605,16 +2605,19 @@ function toggleAdminNotifications() {
 // =====================
 
 async function logoutAdmin() {
-  try { await window.disableMiezaAdminAlerts?.(); } catch(e) { console.warn(e); }
   const oldToken=sessionStorage.getItem("adminToken");
-  if(oldToken){try{await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(5000)});}catch{}}
-
-  sessionStorage.removeItem("adminToken");
-  sessionStorage.removeItem("adminUser");
-
-  window.location.replace(
-    "admin-login.html"
-  );
+  if(oldToken){
+    try{
+      const res=await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(8000)});
+      if(!res.ok&&res.status!==401&&res.status!==403)throw Error("Sign-out failed");
+    }catch{
+      alert("Sign-out could not be confirmed. Reconnect and try again; your server session may still be active.");
+      return;
+    }
+  }
+  localStorage.removeItem("miezaAdminAlerts");
+  sessionStorage.removeItem("adminToken");sessionStorage.removeItem("adminUser");
+  window.location.replace("admin-login.html");
 }
 
 
