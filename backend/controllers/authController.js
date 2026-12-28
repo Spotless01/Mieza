@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 exports.loginShop = async (req, res) => {
   const { email, password } = req.body;
 
-  const shop = await Shop.findOne({ email });
+  const shop = await Shop.findOne({ email }).select("+password");
   if (!shop) return res.status(401).json({ message: "Invalid credentials" });
 
   const match = await bcrypt.compare(password, shop.password);

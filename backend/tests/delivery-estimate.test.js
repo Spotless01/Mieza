@@ -112,6 +112,7 @@ test("admin form previews a range and blocks invalid estimates before submission
   };
   const context = vm.createContext({
     document: { getElementById: field, addEventListener() {} },
+    sessionStorage: { getItem: () => "test-token" },
     localStorage: { getItem: () => "test-token" },
     verifyAdminAccess: async () => null,
     alert: () => { alerted = true; },

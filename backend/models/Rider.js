@@ -56,10 +56,11 @@ const riderSchema =
 
         type: String,
 
-        required: true
+        required: true, select: false
 
       },
 
+      sessionVersion:{type:Number,default:0},
       passwordResetTokenHash: { type: String, default: null, select: false },
       passwordResetExpiresAt: { type: Date, default: null, select: false },
 
@@ -414,6 +415,7 @@ riderSchema.pre(
 );
 
 
+riderSchema.set("toJSON",{transform(_doc,ret){delete ret.password;delete ret.passwordResetTokenHash;delete ret.passwordResetExpiresAt;return ret;}});
 module.exports =
   mongoose.model(
     "Rider",

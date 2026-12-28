@@ -57,10 +57,10 @@ let generation = 0;
 let busy = false;
 let mapReady;
 const terminal = d => ['delivered','cancelled','returned_to_vendor','delivery_failed'].includes(d.status);
-async function fetchJson(url) {
+async function fetchJson(url,id) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
-  try { const res = await fetch(url, {signal:controller.signal}); const data = await res.json(); if (!res.ok) throw new Error(res.status === 404 ? 'Order not found. Check your order ID.' : 'Unable to retrieve order. Please try again.'); return data; } finally { clearTimeout(timeout); }
+  try { const res = await fetch(url, {signal:controller.signal,headers:MiezaOrderAccess.header(id)}); const data = await res.json(); if (!res.ok) {const e=new Error(res.status===403?'Verify your order to continue.':res.status===404?'Order not found. Check your order ID.':'Unable to retrieve order. Please try again.');e.status=res.status;throw e;} return data; } finally { clearTimeout(timeout); }
 }
 function prepareMap() {
   if (!mapReady) mapReady = (async () => {
@@ -72,18 +72,21 @@ function prepareMap() {
 async function trackOrder() {
   const btn=document.getElementById('trackBtn'), input=document.getElementById('orderId'), feedback=document.getElementById('trackingFeedback');
   const id=input.value.trim(); if(busy || !id) return;
+  const panel=document.getElementById('orderAccessPanel');panel.hidden=true;panel.replaceChildren();
+  if(!MiezaOrderAccess.validId(id)){feedback.textContent='Enter a valid order ID.';return;}
   busy=true; btn.disabled=true; btn.textContent='Tracking…'; feedback.textContent='Retrieving your order…';
   const run=++generation; clearTimeout(trackingInterval); currentOrderId=null;
   document.getElementById('trackingResult').replaceChildren(); document.querySelector('.track-map-card').hidden=true;
   if(map){map.remove();map=null;riderMarker=shopMarker=customerMarker=null;}
-  try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`); currentOrderId=id; renderTrackingResult(data,id); feedback.textContent='Order found.'; if(!terminal(data)) scheduleRefresh(id,run); }
-  catch(err){feedback.textContent=err.name==='AbortError'?'The server is taking longer than expected. Please try again.':err.message;}
+  if(!MiezaOrderAccess.get(id)){busy=false;btn.disabled=false;btn.textContent='Track Order';feedback.textContent='Verify the phone used for this order.';MiezaOrderAccess.show(id,panel,()=>{if(input.value.trim()===id)trackOrder();});return;}
+  try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`,id); currentOrderId=id; renderTrackingResult(data,id); feedback.textContent='Order found.'; if(!terminal(data)) scheduleRefresh(id,run); }
+  catch(err){if(err.status===403){MiezaOrderAccess.forget(id);MiezaOrderAccess.show(id,panel,()=>{if(input.value.trim()===id)trackOrder();});}feedback.textContent=err.name==='AbortError'?'The server is taking longer than expected. Please try again.':err.message;}
   finally {busy=false;btn.disabled=false;btn.textContent='Track Order';}
 }
 function scheduleRefresh(id,run){
   async function tick(){
     if(run!==generation)return;
-    try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`); if(run!==generation)return; renderTrackingResult(data,id); if(terminal(data)){document.querySelector('.track-map-card').hidden=true;return;} } catch(e){console.warn('Status refresh failed',e);}
+    try { const data=await fetchJson(`${API_URL}/tracking/${encodeURIComponent(id)}`,id); if(run!==generation)return; renderTrackingResult(data,id); if(terminal(data)){document.querySelector('.track-map-card').hidden=true;return;} } catch(e){if(e.status===403){MiezaOrderAccess.forget(id);trackOrder();return;}console.warn('Status refresh failed',e);}
     if(run!==generation)return;
     if(await prepareMap() && run===generation) await updateLiveTracking(id,run);
     if(run===generation) trackingInterval=setTimeout(tick,10000);
@@ -237,7 +240,7 @@ async function updateLiveTracking(
 ) {
 
   try {
-    const data = await fetchJson(`${API_URL}/orders/tracking/live/${encodeURIComponent(orderId)}`);
+    const data = await fetchJson(`${API_URL}/orders/tracking/live/${encodeURIComponent(orderId)}`,orderId);
     if(run!==generation)return;
 
     if (terminal(data)||data.status==='returning_to_vendor'){document.querySelector('.track-map-card').hidden=true;return;}
@@ -291,7 +294,7 @@ async function refreshTrackingDetails(
 
     const res =
       await fetch(
-        `${API_URL}/tracking/${orderId}`
+        `${API_URL}/tracking/${orderId}`, {headers:MiezaOrderAccess.header(orderId)}
       );
 
     const data =

@@ -9,7 +9,7 @@ const Order = require("../models/Order");
 // SUBMIT REVIEW
 // ======================================
 
-router.post("/", async (req, res) => {
+router.post("/", require("../utils/orderAccess").requireOrderAccess(req=>req.body?.orderId), async (req, res) => {
 
   try {
 
@@ -21,6 +21,7 @@ router.post("/", async (req, res) => {
       riderReview
     } = req.body;
 
+    if(!Number.isInteger(shopRating)||shopRating<1||shopRating>5||!Number.isInteger(riderRating)||riderRating<1||riderRating>5||[shopReview,riderReview].some(v=>v!==undefined&&(typeof v!=="string"||v.length>2000)))return res.status(400).json({message:"Provide valid ratings and review text."});
     const order =
       await Order.findById(orderId);
 
@@ -126,12 +127,12 @@ await Review.find({
 shopId:
 req.params.shopId
 
-})
+}).select("customerName shopRating shopReview riderRating riderReview createdAt")
 .sort({
 createdAt:-1
 });
 
-res.json(reviews);
+res.json(reviews.map(r=>({customerName:String(r.customerName||"Customer").trim().split(/\s+/)[0],shopRating:r.shopRating,shopReview:r.shopReview,riderRating:r.riderRating,riderReview:r.riderReview,createdAt:r.createdAt})));
 
 }
 
@@ -163,12 +164,12 @@ await Review.find({
 riderId:
 req.params.riderId
 
-})
+}).select("customerName shopRating shopReview riderRating riderReview createdAt")
 .sort({
 createdAt:-1
 });
 
-res.json(reviews);
+res.json(reviews.map(r=>({customerName:String(r.customerName||"Customer").trim().split(/\s+/)[0],shopRating:r.shopRating,shopReview:r.shopReview,riderRating:r.riderRating,riderReview:r.riderReview,createdAt:r.createdAt})));
 
 }
 

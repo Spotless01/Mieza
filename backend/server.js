@@ -29,6 +29,10 @@ const notificationRoutes =
   require("./routes/tracking");
 
 const app = express();
+const {securityHeaders,corsOptions,rateLimit}=require("./utils/security");
+app.disable("x-powered-by");
+// Render is behind one trusted reverse proxy; override only for a verified topology.
+app.set("trust proxy", process.env.MIEZA_TRUST_PROXY_HOPS ? Number(process.env.MIEZA_TRUST_PROXY_HOPS) : (process.env.RENDER==="true" ? 1 : false));
 
 const path = require("path");
 
@@ -49,8 +53,7 @@ require("./routes/delivery");
 const configRoutes =
 require("./routes/config");
 
-const sendSMS =
-require("./config/sms");
+
 
 const { runAutoPayouts } =
   require("./services/autoPayoutService");
@@ -72,8 +75,11 @@ const Settings =
   require("./models/Settings");
 
 // Middleware
-app.use(cors());
+app.use(cors(corsOptions()));
+app.use(securityHeaders);
+app.use("/api",rateLimit({windowMs:60000,max:600}));
 app.use(express.json({
+  limit:"128kb",
   verify: (req, res, buffer) => {
     if (req.originalUrl === "/api/payment/webhook") {
       req.rawBody = Buffer.from(buffer);
@@ -168,32 +174,17 @@ reviewRoutes
 );
 
 
-app.post("/api/test-sms", async (req, res) => {
-
-  try {
-
-    await sendSMS(
-      req.body.phone,
-      "Hello from Mieza. SMS setup is working."
-    );
-
-    res.json({
-      message: "Test SMS sent"
-    });
-
-  } catch (err) {
-
-    res.status(500).json({
-      message: err.message
-    });
-
-  }
-
-});
-
 // Test route
 app.get("/", (req, res) => {
   res.send("Mieza backend running ≡ƒÜÇ");
+});
+
+// Avoid leaking parser errors, stack traces or upstream bodies to API callers.
+app.use((err,req,res,next)=>{
+  if(res.headersSent)return next(err);
+  const code=err.status===413?413:err.status===400||err.name==="MulterError"?400:500;
+  console.error("Request failed:",err.name||"Error");
+  res.status(code).json({message:code===413?"Request is too large.":code===400?"Invalid request.":"Unable to complete request."});
 });
 
 // Start server AFTER DB connects

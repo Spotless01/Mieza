@@ -1,7 +1,7 @@
 (() => {
  const button=document.getElementById('adminAlertToggle'); if(!button)return;
  const api='https://mieza.onrender.com/api/web-push';
- const headers=()=>({'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('adminToken')});
+ const headers=()=>({'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('adminToken')});
  async function sync(ask=false){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) throw Error('Push notifications are not supported on this device.');
   if(ask && Notification.permission!=='granted') await Notification.requestPermission();

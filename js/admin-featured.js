@@ -94,7 +94,7 @@
   }
   function render(){renderSelection();renderCatalogue();updateControls();}
   async function request(method="GET",data){
-    const token=localStorage.getItem("adminToken");
+    const token=sessionStorage.getItem("adminToken");
     const response=await fetch(API,{method,cache:"no-store",headers:{Authorization:"Bearer "+token,...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{}),signal:AbortSignal.timeout(90000)});
     const result=await response.json().catch(()=>({}));
     if(!response.ok){const error=new Error(result.message||"Request failed ("+response.status+")");error.status=response.status;throw error;}

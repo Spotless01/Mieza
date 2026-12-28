@@ -57,6 +57,7 @@ const adminSchema =
         default: null
       },
 
+      sessionVersion: {type:Number,default:0},
       lastLoginAt: {
         type: Date,
         default: null

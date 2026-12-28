@@ -1,0 +1,10 @@
+.order-access-panel{margin:16px 0;padding:14px;border:1px solid #bad6ca;background:#f3faf6;border-radius:12px;color:#084b38}
+.order-access-panel[hidden]{display:none!important}
+.order-access-panel h3{font-size:1.1rem;margin:0 0 8px}
+.order-access-panel p{margin:8px 0;font-size:.95rem}
+.order-access-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,auto);gap:8px}
+.order-access-fields input,.order-access-fields button{width:100%;min-width:0;box-sizing:border-box;padding:12px;border-radius:8px;font:inherit}
+.order-access-fields input{border:1px solid #b0cac0;color:#183e32;background:#fff}
+.order-access-fields button{border:0;background:#086b4a;color:white;cursor:pointer}
+.order-access-fields button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:420px){.order-access-fields{grid-template-columns:1fr}}

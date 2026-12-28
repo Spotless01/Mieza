@@ -72,8 +72,9 @@ async function loadRiderEarnings() {
 
     const res =
       await fetch(
-        `https://mieza.onrender.com/api/rider-orders/earnings/${rider._id}`
+        `https://mieza.onrender.com/api/rider-orders/earnings/${rider._id}`, {headers:{Authorization:"Bearer "+localStorage.getItem("riderToken")}}
       );
+    if(!res.ok) throw Error("Unable to load earnings");
 
     const data =
       await res.json();
@@ -161,15 +162,7 @@ Order #${order._id.slice(-6)}
 </h3>
 <div style="background:#e8f6ef;color:#152b24;padding:10px;border-radius:8px;margin:8px 0"><strong>Order placed:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"}) : "Unavailable"}${order.readyForPickupAt ? `<br><strong>Ready for pickup:</strong> ${new Date(order.readyForPickupAt).toLocaleString("en-GB", {timeZone:"Africa/Accra"})}` : ""}</div>
 
-<p>
-<strong>Customer:</strong>
-${order.customerName}
-</p>
-
-<p>
-<strong>Address:</strong>
-${order.customerAddress}
-</p>
+<p>Customer details are available after accepting the delivery.</p>
 
 <p>
 <strong>Distance:</strong>
@@ -191,17 +184,17 @@ ${order.distanceKm || 0} km
 ₵${formatRiderMoney(order.riderEarnings || 0)}
 </p>
 
-<p>Customer phone is available after accepting the delivery.</p>
+
 
 <p>
 <strong>Vendor:</strong>
-${order.shopId?.shopName || "Vendor"}
+${riderEscape(order.shopId?.shopName || "Vendor")}
 </p>
 
 <p>
 <strong>Vendor Phone:</strong>
-<a href="tel:${order.shopId?.phone || ""}">
-${order.shopId?.phone || "Not available"}
+<a href="tel:${riderEscape(order.shopId?.phone || "")}">
+${riderEscape(order.shopId?.phone || "Not available")}
 </a>
 </p>
 
@@ -330,7 +323,7 @@ Order #${order._id.slice(-6)}
 
 <p>
 <strong>Customer:</strong>
-${order.customerName}
+${riderEscape(order.customerName)}
 </p>
 
 <p>
@@ -362,20 +355,20 @@ ${order.distanceKm || 0} km
 
 <p>
 <strong>Customer Phone:</strong>
-<a href="tel:${order.customerPhone}">
-${order.customerPhone}
+<a href="tel:${riderEscape(order.customerPhone)}">
+${riderEscape(order.customerPhone)}
 </a>
 </p>
 
 <p>
 <strong>Vendor:</strong>
-${order.shopId?.shopName || "Vendor"}
+${riderEscape(order.shopId?.shopName || "Vendor")}
 </p>
 
 <p>
 <strong>Vendor Phone:</strong>
-<a href="tel:${order.shopId?.phone || ""}">
-${order.shopId?.phone || "Not available"}
+<a href="tel:${riderEscape(order.shopId?.phone || "")}">
+${riderEscape(order.shopId?.phone || "Not available")}
 </a>
 </p>
 
@@ -564,3 +557,5 @@ setInterval(() => {
 }, 15000);
 function renderRiderNotices(orders){const box=document.getElementById("riderNoticeList");if(!box||!rider)return;const store=MiezaNotice.store("rider:"+rider._id);const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const visible=orders.filter(o=>!store.has(o._id));const scroll=box.scrollTop;box.replaceChildren();document.getElementById("riderNoticeCount").textContent=visible.length;for(const o of visible){const dismiss=()=>{store.dismiss(o._id);renderRiderNotices(orders)};MiezaNotice.row(box,`<strong>Delivery available</strong><span>Pickup: ${e(o.shopId?.shopName||o.vendorName||"Vendor")}</span><span>${e(o.customerName)} · ${e((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</span><span>Delivery fee: GH₵${Number(o.deliveryFee||0).toFixed(2)}</span><small>${e(new Date(o.readyForPickupAt||o.createdAt).toLocaleString("en-GB",{timeZone:"Africa/Accra"}))}</small>`,()=>{const target=document.getElementById("rider-order-"+o._id);if(!target)return;riderTab="available";applyRiderTab();box.hidden=true;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded","false");target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("notice-target");setTimeout(()=>target.classList.remove("notice-target"),3000);dismiss()},dismiss)}if(!visible.length)box.textContent="No new delivery notifications";box.scrollTop=scroll;}
 document.getElementById("riderNoticeToggle")?.addEventListener("click",()=>{const box=document.getElementById("riderNoticeList");box.hidden=!box.hidden;document.getElementById("riderNoticeToggle").setAttribute("aria-expanded",String(!box.hidden));});
+
+function riderEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}

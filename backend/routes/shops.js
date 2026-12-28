@@ -2,14 +2,14 @@ const {foodCategory}=require("../utils/checkoutPolicy");
 const express = require("express");
 const router = express.Router();
 const Shop = require("../models/Shop");
+const {registration,payoutFields}=require("../utils/security");
 const authMiddleware = require("../middleware/authMiddleware");
 const upload =
   require("../middleware/upload");
 
 const {
   registerShop,
-  getApprovedShops,
-  approveShop
+  getApprovedShops
 } = require("../controllers/shopController");
 
 // ✅ TEST ROUTE
@@ -20,6 +20,7 @@ router.get("/test", (req, res) => {
 // Register shop
 router.post(
   "/register",
+  registration(),
   upload.single("thumbnail"),
   registerShop
 );
@@ -158,8 +159,7 @@ router.get(
   }
 );
 
-// Approve shop
-router.put("/approve/:id", approveShop);
+// Shop approval is exclusively handled by the role-protected /api/admin route.
 
 
 // ==============================
@@ -499,10 +499,12 @@ router.put(
 
       }
 
-      Object.assign(
-        shop,
-        req.body
-      );
+      let fields;
+      try { fields=payoutFields(req.body); } catch(error) { return res.status(400).json({message:error.message}); }
+      // Recipient codes are managed by the owner; do not let stale automated payout details persist.
+      const changed=Object.keys(fields).some(k=>String(shop[k]||"")!==fields[k]);
+      if(changed && (shop.paystackRegistered || shop.paystackRecipientCode || shop.paystackSubaccountCode)) return res.status(409).json({message:"Contact Mieza support to change registered payout details."});
+      Object.assign(shop,fields);
 
       await shop.save();
 

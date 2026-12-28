@@ -19,7 +19,7 @@ function safeAccountType(value) {
   return Object.prototype.hasOwnProperty.call(ACCOUNT_MODELS, value) ? value : null;
 }
 
-router.post("/request", async (req, res) => {
+router.post("/request", require("../utils/security").rateLimit({windowMs:900000,max:10}), require("../utils/security").rateLimit({windowMs:900000,max:3,key:req=>String(req.body?.email||"").trim().toLowerCase()}), async (req, res) => {
   try {
     const accountType = safeAccountType(req.body.accountType);
     const email = normalizeEmail(req.body.email);
@@ -51,7 +51,7 @@ router.post("/request", async (req, res) => {
   }
 });
 
-router.post("/confirm", async (req, res) => {
+router.post("/confirm", require("../utils/security").rateLimit({windowMs:900000,max:15}), async (req, res) => {
   try {
     const accountType = safeAccountType(req.body.accountType);
     const token = String(req.body.token || "").trim();
@@ -74,10 +74,12 @@ router.post("/confirm", async (req, res) => {
       return res.status(400).json({ message: "This reset link is invalid or has expired. Request a new one." });
     }
 
-    account.password = password;
-    account.passwordResetTokenHash = null;
-    account.passwordResetExpiresAt = null;
-    await account.save();
+    const hashed=await bcrypt.hash(password,12);
+    const changed=await Model.updateOne({_id:account._id,passwordResetTokenHash:tokenHash,passwordResetExpiresAt:{$gt:new Date()}},{
+      $set:{password:hashed,passwordResetTokenHash:null,passwordResetExpiresAt:null},
+      ...(accountType==="rideDriver"?{}:{$inc:{sessionVersion:1}})
+    });
+    if(!changed.modifiedCount)return res.status(400).json({message:"This reset link is invalid or has expired. Request a new one."});
 
     return res.json({ message: "Your password has been changed. You can now log in with your new password." });
   } catch (error) {

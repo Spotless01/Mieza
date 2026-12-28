@@ -1,5 +1,5 @@
-const jwt =
-  require("jsonwebtoken");
+const session=require("../utils/adminSession");
+const {isId}=require("../utils/security");
 
 const Admin =
   require("../models/Admin");
@@ -40,14 +40,11 @@ module.exports =
     try {
 
       const decoded =
-        jwt.verify(
-          token,
-          process.env.JWT_SECRET
-        );
+        session.verify(token);
 
       if (
         !decoded.admin ||
-        !decoded.adminId
+        !isId(decoded.adminId)
       ) {
 
         return res.status(403).json({
@@ -61,7 +58,7 @@ module.exports =
         await Admin.findById(
           decoded.adminId
         ).select(
-          "_id name email role isActive"
+          "_id name email role isActive sessionVersion mustChangePassword"
         );
 
       if (!admin) {
@@ -82,6 +79,9 @@ module.exports =
 
       }
 
+      if (Number(admin.sessionVersion||0)!==decoded.sessionVersion) return res.status(401).json({message:"Session revoked. Please log in again."});
+      // A temporary password may only be used to inspect the account or replace it.
+      if(admin.mustChangePassword && !(req.baseUrl==="/api/admin-auth" && ["/me","/change-password","/logout"].includes(req.path)))return res.status(403).json({message:"Change your temporary password first."});
       req.admin = {
         id:
           admin._id.toString(),

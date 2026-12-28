@@ -9,7 +9,7 @@ const MIN = 60000;
 const DAY = 24*60*MIN;
 // In addition to the persistent per-phone limits, bound aggregate SMS traffic.
 let sends = [];
-router.post("/send-code", async (req,res) => {
+router.post("/send-code", require("../utils/security").rateLimit({windowMs:600000,max:15}), async (req,res) => {
   const phone = normalizePhone(req.body.phone);
   if (!phone) return res.status(400).json({message:"Enter a valid Ghanaian phone number."});
   if (!process.env.JWT_SECRET || !process.env.ARKESEL_API_KEY) return res.status(503).json({message:"SMS verification is temporarily unavailable. Contact Mieza support."});
@@ -32,7 +32,7 @@ router.post("/send-code", async (req,res) => {
     return res.json({message:"Code sent. Check your SMS."});
   }catch(e){return res.status(e.code===11000?429:503).json({message:e.code===11000?"A code was just requested. Please wait.":"Unable to send verification SMS. Please try again shortly."});}
 });
-router.post("/verify-code",async(req,res)=>{
+router.post("/verify-code",require("../utils/security").rateLimit({windowMs:600000,max:40}),async(req,res)=>{
   const phone=normalizePhone(req.body.phone), code=String(req.body.code||"");
   if(!phone||!/^\d{6}$/.test(code)) return res.status(400).json({message:"Enter your six-digit SMS code."});
   try{

@@ -6,6 +6,13 @@ const params =
 const orderId =
   params.get("orderId");
 
+const panel=document.getElementById("orderAccessPanel");
+const submit=document.getElementById("submitReviewBtn");
+function requireReviewAccess(){
+  if(!MiezaOrderAccess.validId(orderId)){submit.disabled=true;panel.hidden=false;panel.textContent="Open the review link from your Mieza order.";return;}
+  if(!MiezaOrderAccess.get(orderId)){submit.disabled=true;MiezaOrderAccess.show(orderId,panel,()=>{submit.disabled=false;});}
+}
+requireReviewAccess();
 let shopRating = 0;
 let riderRating = 0;
 
@@ -58,7 +65,8 @@ async function submitReview() {
     await fetch(`${API_URL}/reviews`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        ...MiezaOrderAccess.header(orderId)
       },
       body: JSON.stringify({
         orderId,
@@ -74,6 +82,7 @@ async function submitReview() {
   const data =
     await res.json();
 
+  if (res.status===403){MiezaOrderAccess.forget(orderId);requireReviewAccess();return;}
   if (!res.ok) {
     alert(data.message || "Failed to submit review");
     return;

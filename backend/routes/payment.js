@@ -8,7 +8,7 @@ const Order = require("../models/Order");
 
 // Verify a transaction against the Paystack environment selected in Admin Settings.
 // Never trust a browser-side success message as proof of payment.
-router.get("/verify/:reference", async (req, res) => {
+router.get("/verify/:reference", require("../middleware/adminMiddleware"), require("../middleware/requireAdminRole")("owner"), async (req, res) => {
   try {
     const reference = String(req.params.reference || "").trim();
     if (!reference || reference.length > 100) {
@@ -28,7 +28,7 @@ router.get("/verify/:reference", async (req, res) => {
     return res.status(200).json({
       status: response.data?.status === true,
       environment: credentials.environment,
-      data: response.data?.data || null
+      data: response.data?.data ? {reference:response.data.data.reference,status:response.data.data.status,amount:response.data.data.amount,currency:response.data.data.currency} : null
     });
   } catch (err) {
     const status = err.response?.status || 500;

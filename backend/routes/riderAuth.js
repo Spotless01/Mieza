@@ -34,6 +34,7 @@ const router =
 
 router.post(
   "/register",
+require("../utils/security").registration(),
 
   async (req, res) => {
 
@@ -461,6 +462,10 @@ router.post(
         });
 
 
+      if(riderPaymentRequired){
+        try{rider.paystackReference=await require("../services/registrationPayment").verifyRegistrationPayment({kind:"rider",email,reference:paymentReference,fee:riderRegistrationFee});}
+        catch(err){return res.status(err.status||503).json({message:err.status?err.message:"Unable to verify registration payment."});}
+      }else{rider.paystackReference="FREE_RIDER_"+require("node:crypto").randomUUID();}
       await rider.save();
 
 
@@ -897,6 +902,7 @@ miezadelivery.com/admin-login.html`
 
 router.post(
   "/login",
+require("../utils/security").loginIp(),require("../utils/security").loginAccount(),
 
   async (req, res) => {
 
@@ -940,7 +946,7 @@ router.post(
           email:
             normalizedEmail
 
-        });
+        }).select("+password");
 
 
       console.log(
@@ -1021,7 +1027,7 @@ router.post(
 
           {
             riderId:
-              rider._id
+              rider._id, sessionVersion:Number(rider.sessionVersion||0)
           },
 
           process.env.JWT_SECRET,

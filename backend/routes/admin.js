@@ -143,6 +143,7 @@ router.put(
       }
 
       shop.isActive = false;
+      shop.sessionVersion=Number(shop.sessionVersion||0)+1;
 
       await shop.save();
 
@@ -1985,6 +1986,7 @@ router.put(
       }
 
       rider.isActive = false;
+      rider.sessionVersion=Number(rider.sessionVersion||0)+1;
 
       await rider.save();
 
@@ -2503,6 +2505,7 @@ router.put(
 
 admin.isActive =
   req.body.isActive;
+admin.sessionVersion=Number(admin.sessionVersion||0)+1;
 
       await admin.save();
 

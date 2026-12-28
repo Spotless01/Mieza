@@ -759,6 +759,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         createdOrderIds.push(orderData._id);
+        window.MiezaOrderAccess?.remember(orderData._id,orderData.accessToken);
         submittedShops.push(shopId);
         // Optional marketing preference is independent of order success.
         if (marketingOptIn && submittedShops.length === 1) {
@@ -818,7 +819,8 @@ document.addEventListener("DOMContentLoaded", () => {
         marketingStatus.hidden = !marketingResult;
         marketingStatus.textContent = marketingResult;
       }
-      document.getElementById("successReferences").textContent = createdOrderIds.join(", ");
+      const refs=document.getElementById("successReferences");refs.replaceChildren();
+      for(const id of createdOrderIds){const a=document.createElement("a");a.href="track-order.html?orderId="+encodeURIComponent(id);a.textContent="Track order "+id;a.style.display="block";refs.appendChild(a);}
       success.scrollIntoView({behavior:"smooth",block:"start"});
 
       updateAllCartCounts();

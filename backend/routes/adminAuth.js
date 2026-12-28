@@ -1,8 +1,8 @@
 const express =
   require("express");
 
-const jwt =
-  require("jsonwebtoken");
+const session=require("../utils/adminSession");
+const {loginIp,loginAccount}=require("../utils/security");
 
 const bcrypt =
   require("bcryptjs");
@@ -133,6 +133,7 @@ async function ensureOwnerAccount() {
 
 router.post(
   "/login",
+  loginIp(),loginAccount(),
   async (req, res) => {
 
     try {
@@ -200,25 +201,7 @@ router.post(
 
       }
 
-      const token =
-        jwt.sign(
-          {
-            adminId:
-              admin._id.toString(),
-
-            role:
-              admin.role,
-
-            admin:
-              true
-          },
-
-          process.env.JWT_SECRET,
-
-          {
-            expiresIn: "7d"
-          }
-        );
+      const token = session.issue(admin);
 
       admin.lastLoginAt =
         new Date();
@@ -390,27 +373,10 @@ router.put(
       admin.mustChangePassword =
         false;
 
+      admin.sessionVersion=Number(admin.sessionVersion||0)+1;
       await admin.save();
 
-      const token =
-        jwt.sign(
-          {
-            adminId:
-              admin._id.toString(),
-
-            role:
-              admin.role,
-
-            admin:
-              true
-          },
-
-          process.env.JWT_SECRET,
-
-          {
-            expiresIn: "7d"
-          }
-        );
+      const token = session.issue(admin);
 
       res.json({
         message:
@@ -512,5 +478,9 @@ router.get(
   }
 );
 
-module.exports =
-  router;
+router.post("/logout",adminMiddleware,async(req,res)=>{
+  await Admin.updateOne({_id:req.admin.id},{$inc:{sessionVersion:1}});
+  await require("../models/PushSubscription").updateMany({adminId:req.admin.id},{$unset:{adminId:1}}).catch(()=>{});
+  res.json({message:"Signed out"});
+});
+module.exports = router;

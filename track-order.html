@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="css/order-access.css?v=20261228">
   <meta name="robots" content="noindex, follow">
 <meta charset="UTF-8">
 
@@ -61,7 +63,7 @@ body.track-body{background:var(--mieza-canvas,#f5f8f6);color:var(--mieza-ink,#15
       </h1>
 
       <p>
-        Enter your Order ID to see your order status.
+        Enter your Order ID to see your order status securely.
       </p>
 
       <form class="track-form-card" id="trackingForm">
@@ -78,6 +80,7 @@ body.track-body{background:var(--mieza-canvas,#f5f8f6);color:var(--mieza-ink,#15
         </button>
 
       </form>
+      <div id="orderAccessPanel" class="order-access-panel" hidden></div>
       <p id="trackingFeedback" role="status" aria-live="polite"></p>
 
     </div>
@@ -105,7 +108,8 @@ body.track-body{background:var(--mieza-canvas,#f5f8f6);color:var(--mieza-ink,#15
   <p style="margin:18px 0;text-align:center;color:#53665f">Want to hear about offers from Mieza? <a href="sms-preferences.html" style="color:#086b4a;font-weight:650;text-decoration:underline">Manage your optional SMS subscription</a>. No new order needed.</p>
 </main>
 
-<script src="js/track-order.js?v=20261217-2"></script>
+<script src="js/order-access.js?v=20261228"></script>
+<script src="js/track-order.js?v=20261228-security"></script>
 
 
 <script src="js/analytics.js" defer></script>

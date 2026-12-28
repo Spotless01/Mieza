@@ -33,6 +33,7 @@ function generateDeliveryPin() {
 
 const {normalizePhone,podEligible,foodCategory,TERMS_VERSION,failed,terminal}=require("../utils/checkoutPolicy");
 const {verifiedCheckout}=require("./checkoutVerification");
+const {requireOrderAccess,issueOrderAccess,orderLink}=require("../utils/orderAccess");
 const isOperatingDay = require("../utils/availability");
 router.post("/", async (req, res) => {
 
@@ -42,8 +43,14 @@ router.post("/", async (req, res) => {
     const checkoutId=await verifiedCheckout(phone,req.body.verificationToken);
     if(!checkoutId) return res.status(403).json({message:"Verify your phone number by SMS before placing your order."});
     if(req.body.customerTermsAccepted!==true || req.body.termsVersion!==TERMS_VERSION || req.body.orderConfirmed!==true) return res.status(400).json({message:"Accept the customer terms and confirm your order."});
+    const {isId,validText}=require("../utils/security");
+    if(!isId(req.body.shopId)||!validText(req.body.customerName,120)||!validText(req.body.customerAddress,500)||
+      (req.body.customerEmail!==undefined&&(typeof req.body.customerEmail!=="string"||req.body.customerEmail.length>254))||
+      (req.body.paymentReference!==undefined&&(typeof req.body.paymentReference!=="string"||req.body.paymentReference.length>200))||
+      !Array.isArray(req.body.items)||req.body.items.length<1||req.body.items.length>100||
+      req.body.items.some(item=>!item||!isId(item.productId)))return res.status(400).json({message:"Check your order information and try again."});
     const prior=await Order.findOne({checkoutId,shopId:req.body.shopId});
-    if(prior)return res.status(200).json({_id:prior._id,message:"Order already submitted"});
+    if(prior)return res.status(200).json({_id:prior._id,message:"Order already submitted",accessToken:issueOrderAccess(prior._id)});
     const podRequested=req.body.payOnDelivery===true;
     if(podRequested && (req.body.podTermsAccepted!==true || await Order.exists({customerPhone:phone,"failureReview.restricted":true}))) return res.status(409).json({message:"Pay on Delivery is restricted or its terms have not been accepted. Choose Pay Now or contact support."});
     if(!podRequested && !String(req.body.paymentReference||"").trim())return res.status(400).json({message:"Enter the vendor payment transaction reference."});
@@ -193,7 +200,7 @@ deliveryPinVerified: false,
 
 });
 
-    try { await order.save(); } catch(e) { if(e.code===11000){const existing=await Order.findOne({checkoutId,shopId:shop._id});if(existing)return res.json({_id:existing._id,message:"Order already submitted"});}throw e;}
+    try { await order.save(); } catch(e) { if(e.code===11000){const existing=await Order.findOne({checkoutId,shopId:shop._id});if(existing)return res.json({_id:existing._id,message:"Order already submitted",accessToken:issueOrderAccess(existing._id)});}throw e;}
 
 const trackingId =
   order._id.toString();
@@ -227,7 +234,7 @@ ${deliveryPin}
 Only give this PIN to the rider AFTER receiving your complete order.
 
 Track your order:
-miezadelivery.com/track-order.html
+${orderLink("track-order",trackingId)}
 
 Thank you for shopping with Mieza.`
   );
@@ -307,7 +314,7 @@ try {
 
       <br>
 
-      <a href="https://miezadelivery.com/track-order.html">
+      <a href="${orderLink("track-order",trackingId)}">
 
         Track My Order
 
@@ -585,7 +592,7 @@ Open the Mieza admin dashboard to review.`;
 
 }
 
-    res.status(201).json({_id:order._id,status:order.status});
+    res.status(201).json({_id:order._id,status:order.status,accessToken:issueOrderAccess(order._id)});
 
   } catch (err) {
 
@@ -697,6 +704,7 @@ router.put(
 
 router.get(
   "/tracking/live/:orderId",
+  requireOrderAccess(),
   async (req, res) => {
 
     try {
@@ -714,6 +722,7 @@ router.get(
 
       }
 
+      if(terminal.includes(order.status)||order.status==="returning_to_vendor")return res.json({status:order.status});
       const shop =
 await Shop.findById(
   order.shopId

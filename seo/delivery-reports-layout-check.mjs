@@ -15,7 +15,7 @@ const css=await Promise.all([...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+hr
 const scripts=await Promise.all(["admin-delivery-reports","admin-dashboard","admin-workspace"].map(n=>fs.readFile(path.join(ROOT,"js",n+".js"),"utf8")));
 scripts[1]=scripts[1].replace("initializeAdminDashboard();","isOwner=true;window.reportReady=loadOrders();");
 const bootstrap=String.raw`
- localStorage.setItem("adminToken","fixture-token");
+ sessionStorage.setItem("adminToken","fixture-token");
  document.getElementById("adminBusinessStats").style.visibility="visible";
  window.alert=()=>{};
  window.confirm=()=>true;
@@ -45,6 +45,10 @@ async function testWidth(width){
  const loaded=new Promise(r=>f.onload=r);f.src="/fixture";document.body.append(f);await loaded;
  const w=f.contentWindow,d=f.contentDocument,$=id=>d.getElementById(id),nav=name=>d.querySelector('[data-admin-section="'+name+'"]');
  await w.reportReady;
+ const hostile='<b data-fixture-injection="yes">Fixture markup</b>';
+ w.renderShops([{_id:"aaaaaaaaaaaaaaaaaaaaaaaa",shopName:hostile,ownerName:hostile,isApproved:false,isActive:true}]);
+ const shops=$( "shopsTable" );
+ check(!shops.querySelector("[data-fixture-injection]") && shops.textContent.includes(hostile),"Vendor text was interpreted as markup");
  nav("reports").click();await pause();
  const section=$("deliveryReportsSection"),list=$("deliveryReportList");
  check(w.getComputedStyle(section).display!=="none","Reports workspace hidden");

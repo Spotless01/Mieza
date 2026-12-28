@@ -15,7 +15,7 @@ let html=await fs.readFile(path.join(ROOT,"admin-dashboard.html"),"utf8");
 const css=await Promise.all([...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"?]+)[^"]*"/g)].map(([,f])=>fs.readFile(path.join(ROOT,f),"utf8")));
 const scripts=await Promise.all(["admin-workspace","admin-push","vendor-broadcast","customer-sms-broadcast"].map(n=>fs.readFile(path.join(ROOT,"js",n+".js"),"utf8")));
 const bootstrap=String.raw`
-  localStorage.setItem("adminToken","fake-test-token");
+  sessionStorage.setItem("adminToken","fake-test-token");
   document.getElementById("adminBusinessStats").style.visibility="visible";
   window.confirm=()=>true;
   window.requests=[];

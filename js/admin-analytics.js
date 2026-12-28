@@ -1,4 +1,4 @@
-const analyticsToken = localStorage.getItem("adminToken");
+const analyticsToken = sessionStorage.getItem("adminToken");
 let analyticsAdmin = null;
 let analyticsRequest = 0;
 
@@ -144,7 +144,7 @@ function logoutAnalytics() {
   if (typeof logoutAdmin === "function") {
     logoutAdmin();
   } else {
-    localStorage.removeItem("adminToken");
+    sessionStorage.removeItem("adminToken");
     window.location.href = "admin-login.html";
   }
 }

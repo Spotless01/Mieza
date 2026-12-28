@@ -1,5 +1,5 @@
 const token =
-  localStorage.getItem(
+  sessionStorage.getItem(
     "adminToken"
   );
 

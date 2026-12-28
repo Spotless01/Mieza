@@ -74,8 +74,9 @@ const shopSchema = new mongoose.Schema({
 
   longitude: {type: Number},  
 
-  password: { type: String, required: true },
+  password: { type: String, required: true, select: false },
 
+  sessionVersion: {type:Number,default:0},
   passwordResetTokenHash: { type: String, default: null, select: false },
   passwordResetExpiresAt: { type: Date, default: null, select: false },
 
@@ -178,7 +179,7 @@ autoPayoutEnabled: {
     default: []
   }
 
-}, { timestamps: true });
+}, { timestamps: true, toJSON:{transform(_doc,ret){delete ret.password;delete ret.passwordResetTokenHash;delete ret.passwordResetExpiresAt;return ret;}} });
 
 // 🔐 Hash password
 shopSchema.pre("save", async function () {

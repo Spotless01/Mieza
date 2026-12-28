@@ -13,7 +13,7 @@ const upload = multer({
 });
 
 // These fields are existing public profile/vehicle photos, NOT ID or license scans.
-router.post("/", upload.fields([
+router.post("/", require("../utils/security").registration(), upload.fields([
   { name: "profilePhoto", maxCount: 1 },
   { name: "vehiclePhotos", maxCount: 5 },
 ]), async (req, res) => {

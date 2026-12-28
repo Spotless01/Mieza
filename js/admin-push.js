@@ -10,7 +10,7 @@
     ? "http://localhost:5000/api/web-push"
     : "https://mieza.onrender.com/api/web-push";
 
-  const token = localStorage.getItem("adminToken");
+  const token = sessionStorage.getItem("adminToken");
 
   if (!token) return;
 
@@ -230,7 +230,7 @@
       status.textContent = "Sending notifications...";
 
       try {
-        const currentToken = localStorage.getItem("adminToken");
+        const currentToken = sessionStorage.getItem("adminToken");
 
         if (!currentToken) {
           throw new Error("Please log in again.");

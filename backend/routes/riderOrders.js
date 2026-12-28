@@ -40,7 +40,7 @@ const orders =
 await Order.find({
   status: "ready_for_pickup",
   acceptedByRider: false
-}).select("-deliveryPin -checkoutId -customerEmail -customerPhone")
+}).select("shopId status createdAt readyForPickupAt distanceKm deliveryFee deliveryCommission riderEarnings")
 .populate(
   "shopId",
   "shopName phone shopLocation latitude longitude"
@@ -209,6 +209,7 @@ message:
 router.put(
   "/complete/:orderId",
   riderAuthMiddleware,
+  require("../utils/security").rateLimit({windowMs:900000,max:10,key:req=>req.riderId+":"+req.params.orderId}),
   async (req, res) => {
 
     try {
@@ -245,7 +246,7 @@ router.put(
         });
       }
 
-      if (String(order.deliveryPin) !== String(deliveryPin).trim()) {
+      if (!/^\d{6}$/.test(String(deliveryPin).trim()) || !order.deliveryPin || String(order.deliveryPin) !== String(deliveryPin).trim()) {
         return res.status(400).json({
           message: "Incorrect delivery PIN"
         });
@@ -274,7 +275,7 @@ router.put(
       order.paymentCollection=record;
 
         const reviewUrl =
-  `https://miezadelivery.com/review.html?orderId=${order._id}`;
+  require("../utils/orderAccess").orderLink("review",order._id);
 
   // Send review SMS independently
 
@@ -543,14 +544,15 @@ message:
 
 router.get(
 "/earnings/:riderId",
-
+riderAuthMiddleware,
 async (req, res) => {
+if(String(req.riderId)!==String(req.params.riderId))return res.status(403).json({message:"Unauthorized rider"});
 
 try {
 
 const orders =
 await Order.find({
-  riderId: req.params.riderId,
+  riderId: req.riderId,
   status: "delivered"
 });
 

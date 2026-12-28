@@ -47,7 +47,8 @@ router.get("/settings", async (req, res) => {
 
     }
 
-    res.json(settings);
+    const allowed=["supportEmail","supportPhone1","supportPhone2","supportPhone3","supportPhone4","supportPhone5","termsAndConditions","businessLocation","workingHours","shopRegistrationFee","riderRegistrationFee","rideDriverRegistrationFee","shopRegistrationPaymentRequired","riderRegistrationPaymentRequired","rideDriverRegistrationPaymentRequired","paymentProvider"];
+    res.json(Object.fromEntries(allowed.filter(k=>settings[k]!==undefined).map(k=>[k,settings[k]])));
 
   } catch (err) {
 

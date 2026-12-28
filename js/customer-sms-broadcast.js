@@ -17,7 +17,7 @@
     const result=document.getElementById("smsPreview"),status=document.getElementById("smsStatus"),history=document.getElementById("smsHistoryList");
     const money=n=>n==null?"Not configured":"GH₵"+Number(n).toFixed(2);
     function request(path,method="GET",body){
-      return fetch(api+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+localStorage.getItem("adminToken"),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})})
+      return fetch(api+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+sessionStorage.getItem("adminToken"),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})})
         .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||("Request failed (HTTP "+r.status+"). Check the backend deployment."));return d;});
     }
     function scrollToHub(){

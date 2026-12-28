@@ -56,7 +56,7 @@ function fixture(role="owner"){
   return nodes.get(id);
  }
  const calls=[];let supplied=structuredClone(orders);
- const ctx={window:{MiezaDeliveryReports:R,showAdminSectionFor:x=>calls.push(["navigation",x.id])},document:{getElementById:node,addEventListener(){},querySelectorAll(){return[];}},localStorage:{getItem:()=>"test"},console,alert:msg=>calls.push(["alert",msg]),confirm:msg=>{calls.push(["confirm",msg]);return true;},fetch:async(url,options)=>{
+ const ctx={window:{MiezaDeliveryReports:R,showAdminSectionFor:x=>calls.push(["navigation",x.id])},document:{getElementById:node,addEventListener(){},querySelectorAll(){return[];}},sessionStorage:{getItem:()=>"test"},localStorage:{getItem:()=>"test"},console,alert:msg=>calls.push(["alert",msg]),confirm:msg=>{calls.push(["confirm",msg]);return true;},fetch:async(url,options)=>{
    calls.push(["fetch",url,options]);
    if(url.endsWith("/api/admin/orders"))return {ok:true,json:async()=>structuredClone(supplied)};
    if(url.includes("/lift-restriction/")){supplied=supplied.map(o=>R.active(o)?{...o,failureReview:{...o.failureReview,restricted:false,restrictionLiftedAt:day(8)}}:o);return {ok:true,json:async()=>({message:"Restriction lifted"})};}

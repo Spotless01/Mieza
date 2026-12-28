@@ -1,3 +1,5 @@
+// Remove pre-upgrade persistent administrator credentials; sign in again.
+localStorage.removeItem("adminToken");localStorage.removeItem("adminUser");
 async function loginAdmin() {
 
   const emailInput =
@@ -85,12 +87,12 @@ async function loginAdmin() {
       return;
     }
 
-    localStorage.setItem(
+    sessionStorage.setItem(
       "adminToken",
       data.token
     );
 
-    localStorage.setItem(
+    sessionStorage.setItem(
       "adminUser",
       JSON.stringify(
         data.admin

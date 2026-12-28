@@ -1,4 +1,4 @@
-const adminToken = localStorage.getItem("adminToken");
+const adminToken = sessionStorage.getItem("adminToken");
 const selectedShopId = localStorage.getItem("selectedShop");
 const ADMIN_API = "https://mieza.onrender.com/api";
 

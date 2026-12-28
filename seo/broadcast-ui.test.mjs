@@ -27,7 +27,7 @@ test("one controller owns the Broadcast Centre; switching tabs and closing resto
  hub.hidden=true;push.hidden=true;vendor.hidden=true;hub.append(push,vendor);
  node("smsPreferencesLink").href="https://miezadelivery.com/sms-preferences.html";
  const ctx={document:{readyState:"complete",getElementById:node,querySelector:s=>s===".admin-workspace-nav"?nav:null,createElement:s=>node(s+Math.random()),createTextNode:s=>s},
-  location:{hostname:"localhost"},localStorage:{getItem:()=>"fake"},navigator:{clipboard:{writeText:async()=>{}}},
+  location:{hostname:"localhost"},sessionStorage:{getItem:()=>"fake"},localStorage:{getItem:()=>"fake"},navigator:{clipboard:{writeText:async()=>{}}},
   requestAnimationFrame:fn=>{frames.set(++raf,fn);return raf;},cancelAnimationFrame:id=>frames.delete(id),
   setInterval:()=>0,window:{showAdminSectionFor:el=>{restored=el;}},console,
   fetch:async(url)=>{requests.push(url);return {ok:true,json:async()=>url.endsWith("/audience")?{total:3,subscribed:1,notSubscribed:1,optedOut:1,eligible:1,recentlyContacted:0}:{enabled:false,campaigns:[]}};}

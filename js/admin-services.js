@@ -1,6 +1,6 @@
 (() => {
   const API = "https://mieza.onrender.com/api/services";
-  const token = localStorage.getItem("adminToken");
+  const token = sessionStorage.getItem("adminToken");
   let role = "";
   let canManage = false;
   let isFounder = false;

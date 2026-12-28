@@ -140,31 +140,31 @@ function renderCartItems() {
     div.className = "cart-item";
 
     div.innerHTML = `
-      <img src="${item.image}">
+      <img src="${cartEscape(item.image)}" alt="">
       <div>
-        <strong>${item.name}</strong>
-        <p>₵${item.price}</p>
+        <strong>${cartEscape(item.name)}</strong>
+        <p>₵${Number(item.price).toFixed(2)}</p>
       </div>
 
       <div class="cart-item-controls">
 
   <button
-    onclick="changeQty('${item.shopId}','${item.id}', -1, ${Number(item.price)})"
+    data-cart-action="decrease"
   >
     −
   </button>
 
-  <span>${item.qty}</span>
+  <span>${Number(item.qty)}</span>
 
   <button
-    onclick="changeQty('${item.shopId}','${item.id}', 1, ${Number(item.price)})"
+    data-cart-action="increase"
   >
     +
   </button>
 
   <button
     class="remove-btn"
-    onclick="removeItem('${item.shopId}','${item.id}', ${Number(item.price)})"
+    data-cart-action="remove"
   >
     Remove
   </button>
@@ -172,6 +172,9 @@ function renderCartItems() {
 </div>
     `;
 
+    div.querySelector('[data-cart-action="decrease"]').addEventListener("click",()=>changeQty(item.shopId,item.id,-1,Number(item.price)));
+    div.querySelector('[data-cart-action="increase"]').addEventListener("click",()=>changeQty(item.shopId,item.id,1,Number(item.price)));
+    div.querySelector('[data-cart-action="remove"]').addEventListener("click",()=>removeItem(item.shopId,item.id,Number(item.price)));
     container.appendChild(div);
   });
 
@@ -244,3 +247,5 @@ function updateSummary() {
   for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(el)el.textContent=value;}
   if(!quoted){window.shopPaymentDetails={};const details=document.getElementById('vendorPaymentDetails');if(details)details.replaceChildren();const check=document.getElementById('confirmVendorPayment');if(check)check.checked=false;}
 }
+
+function cartEscape(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}

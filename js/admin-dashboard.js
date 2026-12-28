@@ -1,7 +1,7 @@
 function formatAdminMoney(value) { return Number(value || 0).toFixed(2); }
 
 const token =
-  localStorage.getItem(
+  sessionStorage.getItem(
     "adminToken"
   );
 
@@ -433,11 +433,11 @@ function renderShops(shops) {
 <td>
   <a href="#"
      onclick="event.preventDefault(); viewShopDetails('${shop._id}')">
-     ${shop.shopName}
+     ${escapeHtml(shop.shopName)}
   </a>
 </td>
 
-<td>${shop.ownerName}</td>
+<td>${escapeHtml(shop.ownerName)}</td>
 
 <td>
 ${
@@ -953,9 +953,7 @@ function renderRiders(riders) {
                       placeholder
                     "
                   >
-                    ${getRiderInitials(
-                      rider.fullName
-                    )}
+                    ${escapeHtml(getRiderInitials(rider.fullName))}
                   </div>
 
                 `
@@ -1409,11 +1407,7 @@ function buildRiderDetails(rider) {
                 class="
                   delivery-rider-profile-photo
                 "
-                onclick="openRiderImage(
-                  '${escapeJs(
-                    rider.profilePhoto
-                  )}'
-                )"
+                data-photo="${escapeHtml(safeAdminImage(rider.profilePhoto))}" onclick="openRiderImage(this.dataset.photo)"
               >
 
             `
@@ -1427,9 +1421,7 @@ function buildRiderDetails(rider) {
                 "
               >
 
-                ${getRiderInitials(
-                  rider.fullName
-                )}
+                ${escapeHtml(getRiderInitials(rider.fullName))}
 
               </div>
 
@@ -1630,9 +1622,7 @@ function buildRiderDetails(rider) {
                       class="
                         delivery-rider-photo-card
                       "
-                      onclick="openRiderImage(
-                        '${escapeJs(photo)}'
-                      )"
+                      data-photo="${escapeHtml(safeAdminImage(photo))}" onclick="openRiderImage(this.dataset.photo)"
                     >
 
                       <img
@@ -2274,6 +2264,7 @@ function closeRiderDetails() {
 // =====================================================
 
 function openRiderImage(url) {
+  url=safeAdminImage(url);
 
   const modal =
     document.getElementById(
@@ -2401,7 +2392,7 @@ function formatRiderDate(date) {
     )
   ) {
 
-    return String(date);
+    return escapeHtml(date);
 
   }
 
@@ -2580,7 +2571,7 @@ async function loadAdminNotifications() {
  try {
  const res=await fetch("https://mieza.onrender.com/api/admin/notifications",{headers:{Authorization:`Bearer ${token}`}});if(!res.ok)throw Error("Unable to load alerts");const data=await res.json();
  const box=document.getElementById("adminNotificationBox");box.classList.add("notice-list");
- const store=MiezaNotice.store("admin:"+(adminUser?._id||adminUser?.id||adminUser?.email||token));
+ const store=MiezaNotice.store("admin:"+(adminUser?._id||adminUser?.id||adminUser?.email||"unknown"));
  const rows=[];const e=escapeHtml;const date=v=>e(v?new Date(v).toLocaleString("en-GB",{timeZone:"Africa/Accra"}):"");
  const jump=el=>{if(!el)throw Error("Details unavailable");window.showAdminSectionFor?.(el);el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("notice-target");setTimeout(()=>el.classList.remove("notice-target"),3000)};
  for(const n of data.orderAlerts||[]){const o=n.order||{};rows.push({id:"order:"+n._id,html:`<strong>${e(n.title)}</strong><span>${e(n.message)}</span><small>${date(n.createdAt)}</small>`,open:async()=>{if(/vendor follow-up/i.test(n.title)&&o.shopId){await viewShopDetails(o.shopId);}else{await loadOrders();jump(findAdminOrderCard(n.orderId));}}});}
@@ -2615,8 +2606,11 @@ function toggleAdminNotifications() {
 
 async function logoutAdmin() {
   try { await window.disableMiezaAdminAlerts?.(); } catch(e) { console.warn(e); }
-  localStorage.removeItem("adminToken");
-  localStorage.removeItem("adminUser");
+  const oldToken=sessionStorage.getItem("adminToken");
+  if(oldToken){try{await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(5000)});}catch{}}
+
+  sessionStorage.removeItem("adminToken");
+  sessionStorage.removeItem("adminUser");
 
   window.location.replace(
     "admin-login.html"
@@ -2761,7 +2755,7 @@ function renderRideDrivers(drivers) {
                 `
                 : `
                   <div class="ride-driver-table-avatar placeholder">
-                    ${getDriverInitials(driver.fullName)}
+                    ${escapeHtml(getDriverInitials(driver.fullName))}
                   </div>
                 `
             }
@@ -3157,12 +3151,12 @@ function buildRideDriverDetails(driver) {
                 src="${escapeHtml(driver.profilePhoto)}"
                 alt="${escapeHtml(driver.fullName || "Ride Driver")}"
                 class="ride-driver-profile-photo"
-                onclick="openRideDriverImage('${escapeJs(driver.profilePhoto)}')"
+                data-photo="${escapeHtml(safeAdminImage(driver.profilePhoto))}" onclick="openRideDriverImage(this.dataset.photo)"
               >
             `
             : `
               <div class="ride-driver-profile-photo placeholder">
-                ${getDriverInitials(driver.fullName)}
+                ${escapeHtml(getDriverInitials(driver.fullName))}
               </div>
             `
         }
@@ -3325,7 +3319,7 @@ function buildRideDriverDetails(driver) {
                     <button
                       type="button"
                       class="ride-driver-photo-card"
-                      onclick="openRideDriverImage('${escapeJs(photo)}')"
+                      data-photo="${escapeHtml(safeAdminImage(photo))}" onclick="openRideDriverImage(this.dataset.photo)"
                     >
 
                       <img
@@ -3803,6 +3797,7 @@ function closeRideDriverDetails() {
 // =====================================================
 
 function openRideDriverImage(url) {
+  url=safeAdminImage(url);
 
   const modal =
     document.getElementById(
@@ -3909,7 +3904,7 @@ function formatDriverDate(date) {
     parsed.getTime()
   )) {
 
-    return String(date);
+    return escapeHtml(date);
 
   }
 
@@ -3931,6 +3926,9 @@ function formatDriverDate(date) {
 // Prevents driver data from injecting HTML
 // =====================================================
 
+function safeAdminImage(value) {
+  try {const url=new URL(String(value),location.origin);return url.protocol==="https:"&&!url.username&&!url.password?url.href:"";}catch{return "";}
+}
 function escapeHtml(value) {
 
   if (

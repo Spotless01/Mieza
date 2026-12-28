@@ -1,5 +1,5 @@
 const token =
-  localStorage.getItem("adminToken");
+  sessionStorage.getItem("adminToken");
 
 if (!token) {
   location.href = "admin-login.html";

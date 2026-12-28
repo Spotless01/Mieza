@@ -40,7 +40,7 @@ test("order route refuses an unverified phone or unaccepted terms",async()=>{
  Verification.exists=async()=>true;
  assert.equal((await run(create,{body:base})).code,400);
  Order.findOne=async()=>null;Order.exists=async()=>true;
- const restricted=await run(create,{body:{...base,customerTermsAccepted:true,termsVersion:"2026-12-18",orderConfirmed:true,payOnDelivery:true,podTermsAccepted:true}});
+ const restricted=await run(create,{body:{...base,shopId:"aaaaaaaaaaaaaaaaaaaaaaaa",customerName:"Fixture customer",customerAddress:"Fixture address",items:[{productId:"bbbbbbbbbbbbbbbbbbbbbbbb",price:10,quantity:1}],customerTermsAccepted:true,termsVersion:"2026-12-18",orderConfirmed:true,payOnDelivery:true,podTermsAccepted:true}});
  assert.equal(restricted.code,409);
 });
 test("failed delivery requires appropriate reason, wait and payment evidence; terminal orders cannot complete",async()=>{

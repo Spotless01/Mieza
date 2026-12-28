@@ -1,11 +1,11 @@
 const token =
-  localStorage.getItem(
+  sessionStorage.getItem(
     "adminToken"
   );
 
 const adminUser =
   JSON.parse(
-    localStorage.getItem(
+    sessionStorage.getItem(
       "adminUser"
     ) || "null"
   );
@@ -308,9 +308,12 @@ async function changeAdminStatus(
 
 }
 
-function logoutAdmin() {
-  localStorage.removeItem("adminToken");
-  localStorage.removeItem("adminUser");
+async function logoutAdmin() {
+  const oldToken=sessionStorage.getItem("adminToken");
+  if(oldToken){try{await fetch("https://mieza.onrender.com/api/admin-auth/logout",{method:"POST",headers:{Authorization:"Bearer "+oldToken},signal:AbortSignal.timeout(5000)});}catch{}}
+
+  sessionStorage.removeItem("adminToken");
+  sessionStorage.removeItem("adminUser");
 
   window.location.replace(
     "admin-login.html"
