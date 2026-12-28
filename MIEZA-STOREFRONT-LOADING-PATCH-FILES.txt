@@ -1,0 +1,10 @@
+MIEZA-STOREFRONT-LOADING-PATCH-FILES.txt
+MIEZA-STOREFRONT-LOADING.md
+css/storefront-loading.css
+js/shop-page.js
+product.html
+seo/build.mjs
+seo/indexing-layout-check.mjs
+seo/seo.test.mjs
+seo/storefront-reference.mjs
+shop.html

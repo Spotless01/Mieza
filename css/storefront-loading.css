@@ -1,0 +1,37 @@
+/* The published first paint uses the same visual layout as the live storefront.
+   Only transaction details wait for the API; there is no separate preview card. */
+#productPage [data-seo-reference] .storefront-reference-price-row {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+#productPage [data-seo-reference] .product-main-image-box .hero-image { cursor: default; }
+#productPage [data-seo-reference] .product-thumbnail-btn { display: block; cursor: default; box-sizing: border-box; }
+#productPage [data-seo-reference] .product-shop-status.storefront-pending-status {
+  color: #53665f; background: #edf2ef;
+}
+#productPage [data-seo-reference] .floating-back { text-decoration: none; }
+.mieza-shop-storefront [data-seo-reference] .storefront-inline-loading {
+  min-height: 28px;
+}
+.mieza-shop-storefront [data-seo-reference] .storefront-reference-review-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  min-height: 44px; padding: 9px 0 0; color: #53665f;
+}
+.mieza-shop-storefront [data-seo-reference] .storefront-pending-price { color: #53665f; font-size: .82rem; font-weight: 600; }
+.mieza-shop-storefront [data-seo-reference] .storefront-reference-link {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 44px; width: 100%; padding: 8px 5px;
+  border: 1px solid #b7d9c7; border-radius: 9px; background: #edf5f0;
+  color: #064e3b; font-size: .82rem; font-weight: 700; text-decoration: none;
+  box-sizing: border-box;
+}
+.mieza-shop-storefront #shopSearchForm :disabled { cursor: default; opacity: .65; }
+html:not(.mieza-shop-js) [data-seo-reference] .storefront-pending-price { display: none; }
+
+@media (max-width: 768px) {
+  #productPage [data-seo-reference] .storefront-reference-price-row { min-height: 86px; align-items: flex-start; }
+}

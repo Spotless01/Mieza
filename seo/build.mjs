@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import SEO from "../js/seo.js";
+import {productReference,shopReference} from "./storefront-reference.mjs";
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const {ORIGIN,API_ORIGIN,LOGO,esc,text,id,image,town,head,org,website,productMeta,shopMeta,serviceMeta,productPath,shopPath,servicePath}=SEO;
@@ -20,18 +21,24 @@ const productCard=(shop,p)=>'<article class="seo-card">'+pic(image(p.image)||ima
 const shopCard=s=>'<article class="seo-card">'+pic(image(s.thumbnail),s.shopName)+a(shopPath(s._id),s.shopName)+'<small>'+esc(s.shopLocation||"Location confirmed at checkout")+'</small></article>';
 const serviceCard=s=>'<article class="seo-card">'+pic(image(s.image),s.title)+a(servicePath(s._id),s.title)+'<small>'+esc(s.location||"Confirm location with Mieza")+'</small></article>';
 const grid=items=>'<div class="seo-grid">'+items.join("")+'</div>';
-const liveReferenceNote='<p class="seo-note">Catalogue reference. Live details, current price and availability are checked before you can order.</p>';
 const snapshotNote='<p class="seo-note" role="status">Catalogue snapshot. Current availability, price and delivery are checked before ordering.</p>';
 function layout(m,body) {
   return '<!doctype html>\n<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#086b4a">'+head(m)+'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/css/seo-catalog.css"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"><link rel="stylesheet" href="/css/pwa-install.css?v=20261228-install"><script src="/js/app-update.js?v=20261215" defer></script><script src="/js/pwa-install.js?v=20261228-install" defer></script></head><body class="seo-catalog"><header class="seo-catalog-header"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png" alt="Mieza"></a><nav aria-label="Main navigation">'+a("/","Marketplace")+a("/catalog/","Catalogue")+a("/cart.html","Cart")+'</nav></header><div id="miezaInstallSlot"></div><main class="seo-catalog-main">'+body+'</main><footer class="seo-catalog-footer">'+a("/#contact","Contact Mieza")+a("/customer-terms.html","Customer terms")+a("/track-order.html","Track an order")+'</footer></body></html>\n';
 }
 function shell(template,m,body,attributes,mainId) {
   // Reuse the existing storefront, including live add-to-cart and reviews.
-  return template.replace(/<title>[\s\S]*?<\/title>/i,()=> head(m))
+  let html=template.replace(/<title>[\s\S]*?<\/title>/i,()=> head(m))
     .replace(/<head>/i,'<head><base href="/">')
     .replace(/<body([^>]*)>/i,(_match,attrs)=>'<body'+attrs+' '+attributes+'>')
-    // Insert the crawlable snapshot without discarding the product's loading state.
-    .replace('<main id="'+mainId+'">',()=>'<main id="'+mainId+'">'+body);
+    // Place the existing loader inside the matching product/shop layout.
+    .replace(new RegExp('(<main id="'+mainId+'">)([\\s\\S]*?)(</main>)'),(_match,open,loader,close)=>open+body(loader)+close);
+  if(mainId==="shop-container"){
+    // Reserve the final header height; search is unavailable until live data.
+    html=html.replace('class="shop-search-form" role="search" hidden','class="shop-search-form" role="search"')
+      .replace('id="shopProductSearch"','id="shopProductSearch" disabled')
+      .replace('type="submit" aria-label="Search this shop"','type="submit" aria-label="Search this shop" disabled id="shopSearchSubmit"');
+  }
+  return html;
 }
 const collectionMeta=(title,description,p,schema)=>({title,description,path:p,image:LOGO,schema,type:"website"});
 function ensureArray(x,label){if(!Array.isArray(x))throw Error(label+" did not return a catalogue array");return x;}
@@ -42,10 +49,11 @@ function safeShop(s) {
   const seen=new Set();
   for(const p of s.products){
     if(!p||typeof p!=="object"||!text(p.name)||typeof p.price!=="number"||!Number.isFinite(p.price)||p.price<0)throw Error("Malformed public product");
-    const record={_id:validId(p._id,"product"),name:text(p.name),description:text(p.description),category:text(p.category)==="All"?"Other":text(p.category)||"Other",price:p.price,inStock:typeof p.inStock==="boolean"?p.inStock:undefined,customPriceEnabled:p.customPriceEnabled===true,image:image(p.image),images:(Array.isArray(p.images)?p.images:[]).map(image).filter(Boolean)};
+    const record={_id:validId(p._id,"product"),name:text(p.name),description:text(p.description),subcategory:text(p.subcategory),category:text(p.category)==="All"?"Other":text(p.category)||"Other",price:p.price,inStock:typeof p.inStock==="boolean"?p.inStock:undefined,customPriceEnabled:p.customPriceEnabled===true,image:image(p.image),thumbnail:image(p.thumbnail),images:(Array.isArray(p.images)?p.images:[]).map(image).filter(Boolean)};
     if(seen.has(record._id))throw Error("Duplicate product ID in vendor");seen.add(record._id);shop.products.push(record);
   }
-  shop.products=ordered(shop.products,"name");return shop;
+  // Keep the live vendor inventory order so the grid does not jump on hydration.
+  return shop;
 }
 function safeService(s){
   if(!s||typeof s!=="object"||!text(s.title))throw Error("Malformed public service");
@@ -64,12 +72,12 @@ export function buildCatalogue(rawShops,rawServices,templates){
   function addGroup(map,key,entry){if(!key)return;const k=key.toLowerCase();if(!map.has(k))map.set(k,{name:key,items:[]});map.get(k).items.push(entry);}
   for(const s of shops){
     const sp=shopPath(s._id), location=town(s.shopLocation);
-    const shopBody='<section class="seo-snapshot">'+pic(image(s.thumbnail),s.shopName,"seo-hero-img")+'<h1>'+esc(s.shopName)+'</h1><p>'+esc(s.shopLocation)+'</p>'+liveReferenceNote+'<h2>Products from '+esc(s.shopName)+'</h2>'+grid(s.products.map(p=>productCard(s,p)))+(s.products.length?"":"<p>No products are currently listed.</p>")+'<p>'+a("/catalog/","Browse catalogue")+'</p><noscript><p>Enable JavaScript to check current stock and order.</p></noscript></section>';
+    const shopBody=loader=>shopReference(s,loader);
     put(sp,shell(templates.shop,shopMeta(s,sp),shopBody,'data-seo-shop="'+s._id+'" data-seo-snapshot="true"',"shop-container"));
     addGroup(groups,location,{kind:"shop",shop:s});
     for(const p of s.products){
       const pp=productPath(s._id,p._id),m=productMeta(s,p,pp);
-      const productBody='<section class="seo-snapshot">'+a("/catalog/","Catalogue")+' / '+a(sp,s.shopName)+pic(image(p.image)||image(p.images[0]),p.name,"seo-hero-img")+'<h1>'+esc(p.name)+'</h1><p>'+esc(p.category)+'</p><p class="seo-published-commerce"><strong>Last published price: '+esc(price(p))+'</strong>'+(p.inStock===false?" · Out of stock":"")+'</p>'+(p.description?'<h2>Description</h2><p>'+esc(p.description)+'</p>':"")+'<h2>Sold by '+a(sp,s.shopName)+'</h2><p>'+esc(s.shopLocation)+'</p>'+liveReferenceNote+'<noscript><p>Enable JavaScript to check live availability and order.</p></noscript></section>';
+      const productBody=loader=>productReference(s,p,loader);
       put(pp,shell(templates.product,m,productBody,'data-seo-shop="'+s._id+'" data-seo-product="'+p._id+'" data-seo-snapshot="true"',"productPage"));
       const pair={kind:"product",shop:s,product:p};pairs.push(pair);addGroup(groups,location,pair);addGroup(categories,p.category,pair);
     }

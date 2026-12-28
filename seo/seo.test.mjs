@@ -15,10 +15,10 @@ test("generates one crawlable page per listing, plus directory, category and tow
  assert.deepEqual(counts,{vendors:1,products:3,services:1,locations:1,categories:1});
  assert.ok(pages.has(pp)&&pages.has(sp)&&pages.has(SEO.servicePath(e))&&pages.has("/catalog/"));
  const html=pages.get(pp);
- assert.match(html,/<h1>Rice &amp; Chicken<\/h1>/);
+ assert.match(html,/<h1 class="product-title">Rice &amp; Chicken<\/h1>/);
  assert.match(html,/<base href="\/">/);
  assert.match(html,/data-seo-product="bbbbbbbbbbbbbbbbbbbbbbbb"/);
- assert.match(html,/seo-snapshot/);
+ assert.match(html,/data-seo-reference="product"/);
  assert.match(html,/Enable JavaScript to check live availability and order/);
  assert.match(html,/js\/product-page.js/);
  assert.ok(pages.get(sp).includes(pp));
@@ -59,7 +59,7 @@ test("real build preserves public app files; publishes no production secrets",as
  const root=path.resolve("seo-test-output");
  try{
    assert.equal(status.counts.products,3);
-   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
+   for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","css/storefront-loading.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
    for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css"])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
@@ -75,8 +75,8 @@ test("real build preserves public app files; publishes no production secrets",as
    assert.ok(!Object.hasOwn(status.pages,"/about-mieza.html"));
    assert.doesNotMatch(await fs.readFile(path.join(root,"catalog","index.html"),"utf8"),/about-mieza\.html/);
    const builtShop=await fs.readFile(path.join(root,sp.slice(1)),"utf8");
-   assert.match(builtShop,/html\.mieza-shop-js #shop-container > \.seo-snapshot \.seo-hero-img \{ display: none !important; \}/);
-   assert.match(builtShop,/<main id="shop-container"><section class="seo-snapshot">/);
+   assert.match(builtShop,/css\/storefront-loading\.css/);
+   assert.match(builtShop,/<main id="shop-container"><section class="shop-products" data-seo-reference="shop">/);
    assert.match(builtShop,/id="shopLoading"/);
    assert.ok(builtShop.includes(pp));
    const xml=await fs.readFile(path.join(root,"sitemap.xml"),"utf8");assert.ok(xml.includes(SEO.ORIGIN+pp));assert.ok(!xml.includes("admin-"));assert.ok(!xml.includes("about-mieza.html"));
@@ -195,21 +195,22 @@ test("sticky search submits from anywhere and suggestions follow the same market
  nodes.shopSearchInput.value="";submit();assert.equal(nodes.marketplaceResultsTitle.textContent,"Food & Beverages");
 });
 
-test("product SEO pages retain read-only identity and hide stale price and images before first paint",()=>{
+test("product SEO pages render the real storefront geometry before live verification",()=>{
  const html=pages.get(pp);
  for(const source of [templates.product,html]){
    const headEnd=source.indexOf("</head>");
    assert.ok(source.indexOf('document.documentElement.classList.add("mieza-product-js")')<headEnd);
-   assert.ok(source.indexOf('html.mieza-product-js #productPage > .seo-snapshot .seo-hero-img { display: none !important; }')<headEnd);
-   assert.match(source,/html\.mieza-product-js #productPage > \.seo-snapshot \.seo-published-commerce/);
-   assert.doesNotMatch(source,/html\.mieza-product-js #productPage > \.seo-snapshot \{ display: none/);
-   assert.match(source,/#productPage > \.product-loading \{ display: none; \}/);
+   assert.match(source,/#productPage \.product-loading \{ display: none; \}/);
    assert.match(source,/html\.mieza-product-js #productPage > \.product-loading \{\s*display: grid/);
-   assert.match(source,/<main id="productPage">[\s\S]*?id="productLoading"[\s\S]*?Loading product…[\s\S]*?<\/main>/);
+   assert.match(source,/html\.mieza-product-js #productPage \.storefront-inline-loading/);
    assert.equal((source.match(/id="productLoading"/g)||[]).length,1);
+   assert.doesNotMatch(source,/class="seo-snapshot"|Catalogue reference\./);
  }
- assert.match(html,/<main id="productPage"><section class="seo-snapshot">/);
- assert.match(html,/<h1>Rice &amp; Chicken<\/h1>/);
+ assert.match(html,/<main id="productPage"><section class="product-page" data-seo-reference="product">/);
+ assert.match(html,/<div class="product-hero"><div class="product-main-image-box"><img[^>]+class="hero-image"/);
+ assert.match(html,/<div class="product-card">[\s\S]*<h1 class="product-title">Rice &amp; Chicken<\/h1>/);
+ assert.match(html,/<div class="price-row storefront-reference-price-row">[\s\S]*?id="productLoading"/);
+ assert.match(html,/<noscript><span class="seo-published-commerce">Last published price: GH₵40\.00<\/span><\/noscript>/);
  assert.match(html,/Enable JavaScript to check live availability and order/);
  assert.match(html,/data-seo-snapshot="true"/);
  assert.doesNotMatch(pages.get(sp),/mieza-product-js|productLoading/);
@@ -232,7 +233,7 @@ test("product loader remains while the live API is slow, then renders only the r
    const finished=vm.runInContext(source,context);
    await new Promise(r=>setImmediate(r));
    assert.ok(container.innerHTML.includes('id="productLoading"'));
-   assert.equal(loading.message.textContent,"Loading product…");
+   assert.equal(loading.message.textContent,generated?"Checking price and availability…":"Loading product…");
    assert.equal(requests[0].url,"https://mieza.onrender.com/api/marketplace/products/"+b+"?shopId="+a);
    assert.ok(requests[0].opts.signal);
    assert.equal(liveCalls.length,0);
@@ -242,7 +243,7 @@ test("product loader remains while the live API is slow, then renders only the r
    assert.match(container.innerHTML,/Rice &amp; Chicken/);
    assert.match(container.innerHTML,/id="addBtn"/);
    assert.match(container.innerHTML,/Other products from Local &lt;Shop&gt;/);
-   assert.doesNotMatch(container.innerHTML,/seo-snapshot|productLoading|Check live availability/);
+   assert.doesNotMatch(container.innerHTML,/data-seo-reference|seo-snapshot|productLoading|Check live availability/);
    assert.equal(liveCalls.length,1);
    assert.equal(nodes.addBtn.disabled,undefined);
    nodes.plusQty.onclick();
@@ -278,19 +279,19 @@ test("product loader retains read-only listing with retry on temporary failure b
    if(mode==="timeout"){[...timers.values()].find(x=>x.ms===18000).fn();assert.ok(requests[0].opts.signal.aborted);}
    await finished;
    if(mode==="removed"){
-     assert.doesNotMatch(container.innerHTML,/seo-snapshot|productLoading/);
+     assert.doesNotMatch(container.innerHTML,/data-seo-reference|seo-snapshot|productLoading/);
      assert.match(container.innerHTML,/Product no longer available/);
      assert.equal(noindex.length,1);
    }else{
-     assert.match(container.innerHTML,/seo-snapshot/);
-     assert.match(container.innerHTML,/Catalogue reference/);
+     assert.match(container.innerHTML,/data-seo-reference="product"/);
+     assert.match(container.innerHTML,/class="product-hero"/);
      assert.doesNotMatch(container.innerHTML,/id="addBtn"|class="quantity-box"/);
      const loading=context.document.getElementById("productLoading");
      assert.match(loading.message.textContent,/couldn't load this product/);
      assert.equal(loading.retry.hidden,false);
      assert.equal(loading.spinner.hidden,true);
      assert.equal(noindex.length,0);
-     assert.match(container.innerHTML,/Continue shopping/);
+     assert.match(container.innerHTML,/Visit shop/);
    }
    assert.equal(timers.size,0);
  }
@@ -301,7 +302,7 @@ function setupProductLoadMock(generated,bootstrap,vm){
  const container={innerHTML:initial};
  const rootClasses=new Set(),timers=new Map(),requests=[],liveCalls=[],cartCalls=[],noindex=[];
  let timerId=0;
- const loading={spinner:{hidden:false},message:{textContent:"Loading product…"},retry:{hidden:true}};
+ const loading={spinner:{hidden:false},message:{textContent:generated?"Checking price and availability…":"Loading product…"},retry:{hidden:true}};
  loading.querySelector=key=>({".product-loading-spinner":loading.spinner,".product-loading-message":loading.message,".product-loading-retry":loading.retry})[key];
  const nodes={};
  for(const key of ["mainProductImage","qty","plusQty","minusQty","addBtn","productDeliveryEstimate"]){
@@ -324,26 +325,27 @@ function setupProductLoadMock(generated,bootstrap,vm){
  return {context,container,loading,rootClasses,timers,requests,liveCalls,cartCalls,nodes,noindex};
 }
 
-test("shop SEO pages retain crawlable catalogue links and hide stale commerce before first paint",()=>{
+test("shop SEO pages use the real storefront grid, reserve the search bar, and never expose stale commerce",()=>{
  const html=pages.get(sp);
  for(const source of [templates.shop,html]){
    const headEnd=source.indexOf("</head>");
-   for(const marker of ['document.documentElement.classList.add("mieza-shop-js")','html.mieza-shop-js #shop-container > .seo-snapshot .seo-hero-img { display: none !important; }']){
-     const index=source.indexOf(marker);assert.ok(index>=0 && index<headEnd);
-   }
-   assert.match(source,/html\.mieza-shop-js #shop-container > \.seo-snapshot \.seo-card small \{ display: none !important; \}/);
-   assert.doesNotMatch(source,/html\.mieza-shop-js #shop-container > \.seo-snapshot \{ display: none/);
-   assert.match(source,/#shop-container > \.shop-loading \{ display: none; \}/);
+   assert.ok(source.indexOf('document.documentElement.classList.add("mieza-shop-js")')<headEnd);
+   assert.match(source,/#shop-container \.shop-loading \{ display: none; \}/);
    assert.match(source,/html\.mieza-shop-js #shop-container > \.shop-loading \{\s*display: grid/);
-   assert.match(source,/<main id="shop-container">[\s\S]*?id="shopLoading"[\s\S]*?Loading shop…[\s\S]*?<\/main>/);
+   assert.match(source,/html\.mieza-shop-js #shop-container \.storefront-inline-loading/);
    assert.equal((source.match(/id="shopLoading"/g)||[]).length,1);
-   assert.match(source,/js\/shop-page\.js\?v=20261228-indexing/);
+   assert.match(source,/js\/shop-page\.js\?v=20261228-smooth-loading/);
    assert.match(source,/css\/shop-storefront\.css/);
    assert.match(source,/id="floatingCart" class="floating-cart hidden"/);
+   assert.doesNotMatch(source,/class="seo-snapshot"|Catalogue reference\./);
  }
- assert.match(html,/<main id="shop-container"><section class="seo-snapshot">/);
- assert.match(html,/<h1>Local &lt;Shop&gt;<\/h1>/);
- assert.match(html,/Products from Local &lt;Shop&gt;/);
+ assert.match(html,/<main id="shop-container"><section class="shop-products" data-seo-reference="shop">/);
+ assert.match(html,/<div class="shop-profile">[\s\S]*?<h1>Local &lt;Shop&gt;<\/h1>/);
+ assert.match(html,/<div class="shop-profile-copy">[\s\S]*?id="shopLoading"/);
+ assert.match(html,/<div class="shop-product-grid"><article class="shop-product-card">/);
+ assert.match(html,/<form id="shopSearchForm" class="shop-search-form" role="search">/);
+ assert.match(html,/id="shopProductSearch" disabled/);
+ assert.match(html,/aria-label="Search this shop" disabled id="shopSearchSubmit"/);
  assert.ok(html.includes(pp));
  assert.match(html,/Enable JavaScript to check current stock and order/);
  assert.match(html,/data-seo-snapshot="true"/);
@@ -357,7 +359,7 @@ async function setupShopLoadMock(generated,legacySearch="?id="+a){
  const bootstrap=templates.shop.match(/<script>\s*(document\.documentElement\.classList\.add\("mieza-shop-js"\);[\s\S]*?)<\/script>/)[1];
  const initial=(generated?pages.get(sp):templates.shop).match(/<main id="shop-container">([\s\S]*?)<\/main>/)[1];
  const container={innerHTML:initial};
- const loading={spinner:{hidden:false},message:{textContent:"Loading shop…"},retry:{hidden:true}};
+ const loading={spinner:{hidden:false},message:{textContent:generated?"Checking shop availability…":"Loading shop…"},retry:{hidden:true}};
  loading.querySelector=sel=>({".shop-loading-spinner":loading.spinner,".shop-loading-message":loading.message,".shop-loading-retry":loading.retry})[sel];
  const rootClasses=new Set(),timers=new Map(),requests=[],liveCalls=[],noindex=[],cartCalls=[],events={};
  let timerId=0;
@@ -391,7 +393,7 @@ test("shop loader remains during slow shop requests and then renders live produc
    const finished=m.run();
    assert.ok(m.rootClasses.has("mieza-shop-js"));
    assert.match(m.container.innerHTML,/id="shopLoading"/);
-   assert.equal(m.loading.message.textContent,"Loading shop…");
+   assert.equal(m.loading.message.textContent,generated?"Checking shop availability…":"Loading shop…");
    assert.equal(m.liveCalls.length,0);
    assert.equal(m.requests[0].url,"https://mieza.onrender.com/api/shops");
    assert.equal(m.requests[0].opts.cache,"no-store");
@@ -410,7 +412,7 @@ test("shop loader remains during slow shop requests and then renders live produc
    assert.match(m.container.innerHTML,/Add to Cart/);
    assert.match(m.container.innerHTML,/Out of stock/);
    assert.match(m.container.innerHTML,/product\.html\?shopId=aaaaaaaaaaaaaaaaaaaaaaaa&amp;productId=bbbbbbbbbbbbbbbbbbbbbbbb/);
-   assert.doesNotMatch(m.container.innerHTML,/seo-snapshot|shopLoading|Open live shop/);
+   assert.doesNotMatch(m.container.innerHTML,/data-seo-reference|seo-snapshot|shopLoading|Open live shop/);
    assert.equal(m.liveCalls.length,1);
    const product=sample[0].products[0];
    assert.match(m.container.innerHTML,/GH₵40\.00/);
@@ -463,24 +465,24 @@ test("shop failures offer retry, missing shops are handled and unavailable revie
    }
    await finished;
    if(mode==="review-timeout"){
-     assert.doesNotMatch(m.container.innerHTML,/seo-snapshot|shopLoading/);
+     assert.doesNotMatch(m.container.innerHTML,/data-seo-reference|seo-snapshot|shopLoading/);
      assert.match(m.container.innerHTML,/Rice &amp; Chicken/);
      assert.match(m.container.innerHTML,/Reviews are temporarily unavailable/);
      assert.match(m.container.innerHTML,/Rating unavailable/);
      assert.equal(m.liveCalls.length,1);
    }else if(mode==="removed"||mode==="missing-id"){
-     assert.doesNotMatch(m.container.innerHTML,/seo-snapshot|shopLoading/);
+     assert.doesNotMatch(m.container.innerHTML,/data-seo-reference|seo-snapshot|shopLoading/);
      assert.match(m.container.innerHTML,/Shop (no longer available|not found)/);
      assert.equal(m.noindex.length,1);
      if(mode==="missing-id")assert.equal(m.requests.length,0);
    }else{
-     assert.match(m.container.innerHTML,/seo-snapshot/);
-     assert.match(m.container.innerHTML,/Catalogue reference/);
+     assert.match(m.container.innerHTML,/data-seo-reference="shop"/);
+     assert.match(m.container.innerHTML,/class="shop-product-grid"/);
      assert.doesNotMatch(m.container.innerHTML,/shop-add-button|shop-choose-amount/);
      assert.match(m.loading.message.textContent,/couldn't load this shop/);
      assert.equal(m.loading.retry.hidden,false);
      assert.equal(m.loading.spinner.hidden,true);
-     assert.match(m.container.innerHTML,/Continue shopping/);
+     assert.match(m.container.innerHTML,/View product/);
      assert.equal(m.noindex.length,0);
    }
    assert.equal(m.timers.size,0);
@@ -614,15 +616,24 @@ test("canonical link upgrade resolves published product IDs only and never guess
  assert.equal(offlineLinks[10].href,"/#vendor-directory");
 });
 
-test("generated reference has canonical navigation and no purchase action before live data",()=>{
+test("generated storefronts have canonical links, the same content grid, and safe inline retry only",()=>{
  for(const [p,html] of [[pp,pages.get(pp)],[sp,pages.get(sp)]]){
-   const reference=html.match(/<section class="seo-snapshot">[\s\S]*?<\/section>/)[0];
-   assert.match(reference,/Catalogue reference/);
-   assert.doesNotMatch(reference,/href="[^"]*(?:product|shop)\.html\?|<button|addBtn|add-to-cart|onclick=/);
+   const reference=html.match(/<main id="[^"]+">([\s\S]*?)<\/main>/)[1];
+   assert.match(reference,/data-seo-reference=/);
+   assert.match(reference,/storefront-inline-loading/);
+   assert.doesNotMatch(reference,/href="[^"]*(?:product|shop)\.html\?|id="addBtn"|shop-add-button|shop-choose-amount|add-to-cart|quantity-box|Catalogue reference/);
+   // Retry is the only button: hidden until a transient failure.
+   assert.equal((reference.match(/<button\b/g)||[]).length,1);
+   assert.match(reference,/<button[^>]+hidden>Try again<\/button>/);
+   const withJS=reference.replace(/<noscript>[\s\S]*?<\/noscript>/g,"");
+   assert.doesNotMatch(withJS,/GH₵\d|Last published price|SHOP OPEN|SHOP CLOSED|Out of stock/);
    assert.match(html,new RegExp('rel="canonical" href="'+SEO.ORIGIN+p.replaceAll(".","\\.")+'"'));
  }
  assert.ok(pages.get(pp).includes('class="seo-published-commerce"'));
  assert.match(pages.get(sp),/href="\/catalog\/product-/);
+ const grid=pages.get(sp).match(/<div class="shop-product-grid">([\s\S]*?)<\/section>/)[1];
+ const links=[...grid.matchAll(/<a class="shop-product-link" href="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(links,sample[0].products.map(p=>SEO.productPath(a,p._id)));
 });
 
 test("pending live product prices are removed from structured offers without losing product identity",async()=>{
@@ -667,7 +678,7 @@ test("malformed or mismatched product responses cannot change a canonical listin
    };
    await vm.runInContext(source,m.context);
    assert.equal(m.liveCalls.length,0);assert.equal(m.noindex.length,0);
-   assert.match(m.container.innerHTML,/seo-snapshot/);
+   assert.match(m.container.innerHTML,/data-seo-reference="product"/);
    assert.equal(m.loading.retry.hidden,false);
    assert.doesNotMatch(m.container.innerHTML,/id="addBtn"/);
  }

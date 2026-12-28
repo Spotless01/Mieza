@@ -48,18 +48,36 @@ async function frame(route,width,mode){
 const hidden=(w,el)=>!el||w.getComputedStyle(el).display==="none"||el.hidden;
 async function checkPage(route,width,mode){
  const f=await frame(route,width,mode),d=f.contentDocument,w=f.contentWindow,product=route===pp,kind=product?"product":"shop";
- const ref=d.querySelector(".seo-snapshot"),loader=d.getElementById(kind+"Loading");
+ const ref=d.querySelector("[data-seo-reference]"),loader=d.getElementById(kind+"Loading");
  check(ref&&!hidden(w,ref)&&ref.querySelector("h1").textContent.includes(product?"Chicken Wings":"Example Restaurant"),"Reference not visible");
- check(loader&&!hidden(w,loader),"Loader not visible");
+ check(ref.matches(product?".product-page":".shop-products"),"Initial page does not use live storefront layout");
+ check(!d.querySelector(".seo-snapshot"),"Obsolete separate preview card exists");
+ check(loader&&!hidden(w,loader)&&ref.contains(loader)&&loader.classList.contains("storefront-inline-loading"),"Inline loader not visible");
+ const heroSelector=product?".product-main-image-box":".shop-product-image";
+ const hero=ref.querySelector(heroSelector),initialRect=hero.getBoundingClientRect();
+ check(initialRect.width>0&&initialRect.height>0&&hero.querySelector("img"),"Initial listing photo or layout missing");
+ if(!product){
+   check(!hidden(w,d.getElementById("shopSearchForm"))&&d.getElementById("shopProductSearch").disabled&&d.getElementById("shopSearchSubmit").disabled,"Pending shop search must be present but disabled");
+   check(ref.querySelectorAll(".shop-product-card").length===2,"Initial shop grid missing products");
+ }
+ const initialHeaderHeight=d.querySelector("header").getBoundingClientRect().height;
+ const initialViewportWidth=d.documentElement.clientWidth;
  check(!d.querySelector("#addBtn,.shop-add-button"),"Stale purchase action exists");
- for(const el of ref.querySelectorAll(".seo-published-commerce,.seo-card small,.seo-hero-img,.seo-card img"))check(hidden(w,el),"Stale commerce visible");
+ for(const el of ref.querySelectorAll(".seo-published-commerce,.price-badge,.shop-choose-amount,.quantity-box"))check(hidden(w,el),"Unverified commerce visible");
  check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+1,"Horizontal overflow while loading");
  check(d.querySelector('link[rel="canonical"]').href==="https://miezadelivery.com"+route,"Wrong initial canonical");
  if(product)check(!JSON.parse(d.getElementById("miezaSeoSchema").textContent).offers,"Unverified product offer advertised");
  w.releaseLive();
  if(mode==="success"){
    await until(()=>!!d.querySelector(product?"#addBtn":"#shopProductGrid"));
-   check(!d.querySelector(".seo-snapshot"),"Reference duplicates live storefront");
+   check(!d.querySelector("[data-seo-reference],.seo-snapshot"),"Reference duplicates live storefront");
+   const liveRect=d.querySelector(heroSelector).getBoundingClientRect();
+   const scrollbarAllowance=Math.abs(initialViewportWidth-d.documentElement.clientWidth);
+   check(Math.abs(initialRect.width-liveRect.width)<=4+scrollbarAllowance&&Math.abs(initialRect.height-liveRect.height)<=4+scrollbarAllowance,"Listing photo changes size on live render");
+   if(!product) {
+     check(!d.getElementById("shopProductSearch").disabled&&!d.getElementById("shopSearchSubmit").disabled,"Live search not enabled");
+     check(Math.abs(initialHeaderHeight-d.querySelector("header").getBoundingClientRect().height)<=2,"Shop header jumps on live render");
+   }
    check(d.querySelector('link[rel="canonical"]').href==="https://miezadelivery.com"+route,"Wrong live canonical");
    await until(()=>[...d.querySelectorAll("a")].some(a=>a.getAttribute("href")===cp));
    if(product)check(JSON.parse(d.getElementById("miezaSeoSchema").textContent).offers.price==="100.00","Live offer not restored");
@@ -71,7 +89,7 @@ async function checkPage(route,width,mode){
    check(!d.querySelector('meta[name="robots"][content*="noindex"]'),"Transient failure incorrectly marked noindex");
  }else{
    await until(()=>!!d.querySelector('meta[name="robots"][content*="noindex"]'));
-   check(!d.querySelector(".seo-snapshot"),"Removed listing remains visible");
+   check(!d.querySelector("[data-seo-reference],.seo-snapshot"),"Removed listing remains visible");
    check(!d.querySelector("#addBtn,.shop-add-button"),"Removed listing still purchasable");
  }
  f.remove();
@@ -80,7 +98,7 @@ async function checkPage(route,width,mode){
  const lines=[];
  for(const width of [320,390,768,1280]){
    for(const route of [pp,sp])for(const mode of ["success","offline","removed"]){try{await checkPage(route,width,mode);}catch(e){throw Error(width+"px "+mode+" "+(route===pp?"product":"shop")+": "+e.message);}}
-   lines.push(width+"px: visible reference, canonical links, live purchase, retry and removal OK");
+   lines.push(width+"px: same storefront layout, stable photos, safe live controls, retry and removal OK");
  }
  out.textContent="MIEZA_INDEXING_PASS\n"+lines.join("\n");
 }catch(e){out.textContent="MIEZA_INDEXING_FAIL\n"+e.message;}})();

@@ -173,6 +173,8 @@ function renderShop(shop, rating, reviews) {
   if (form) {
     form.hidden = false;
     document.getElementById("shopProductSearch").disabled = false;
+    const submit = document.getElementById("shopSearchSubmit");
+    if (submit) submit.disabled = false;
   }
 }
 

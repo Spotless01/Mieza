@@ -4,31 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mieza Shop</title>
-  <!-- Keep a read-only catalogue reference while live commerce loads. -->
+  <!-- The first paint uses the same storefront layout as the live page. -->
   <style>
-    #shop-container > .shop-loading { display: none; }
-    html.mieza-shop-js #shop-container > .seo-snapshot .seo-published-commerce,
-    html.mieza-shop-js #shop-container > .seo-snapshot .seo-hero-img { display: none !important; }
-    html.mieza-shop-js #shop-container > .seo-snapshot + .shop-loading { min-height: 0; }
-    html.mieza-shop-js #shop-container > .seo-snapshot .seo-card img,
-    html.mieza-shop-js #shop-container > .seo-snapshot .seo-card small { display: none !important; }
-    html.mieza-shop-js #shop-container > .seo-snapshot .seo-grid {
-      max-height: 180px; overflow-y: auto; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr));
-    }
+    #shop-container .shop-loading { display: none; }
     html.mieza-shop-js #shop-container > .shop-loading {
       display: grid; justify-items: center; align-content: center; gap: 12px;
       min-height: 50vh; padding: 24px; text-align: center; color: #064e3b;
       box-sizing: border-box;
     }
-    #shop-container > .shop-loading [hidden] { display: none !important; }
+    html.mieza-shop-js #shop-container .storefront-inline-loading {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      color: #53665f; font-size: .86rem; line-height: 1.4; min-width: 0;
+    }
+    #shop-container .shop-loading [hidden] { display: none !important; }
     .shop-loading .shop-loading-spinner {
-      width: 30px; height: 30px; border: 3px solid #dce8e2;
+      flex: none; width: 30px; height: 30px; border: 3px solid #dce8e2;
       border-top-color: #086b4a; border-radius: 50%;
       animation: shop-loading-spin .8s linear infinite;
     }
+    #shop-container .storefront-inline-loading .shop-loading-spinner { width: 16px; height: 16px; border-width: 2px; }
     .shop-loading .shop-loading-message { margin: 0; font-weight: 600; }
     #shop-container .shop-loading-retry {
-      width: auto; min-height: 44px; padding: 10px 22px;
+      width: auto; min-height: 44px; padding: 10px 16px;
       border: 0; border-radius: 10px; background: #086b4a; color: white;
       font: inherit; font-weight: 600; cursor: pointer;
     }
@@ -45,7 +42,7 @@
   <script>
     document.documentElement.classList.add("mieza-shop-js");
     // If the external shop script cannot start, offer a retry instead of
-    // leaving a spinner indefinitely; the read-only listing remains accessible.
+    // leaving a spinner indefinitely; the listing remains accessible.
     window.miezaShopLoadingWatchdog = setTimeout(function () {
       var loading = document.getElementById("shopLoading");
       if (!loading) return;
@@ -67,6 +64,7 @@
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261217">
 <link rel="stylesheet" href="css/seo-catalog.css">
 <link rel="stylesheet" href="css/shop-storefront.css?v=20261225-shop">
+<link rel="stylesheet" href="css/storefront-loading.css?v=20261228-smooth-loading">
 <meta name="theme-color" content="#086b4a">
 <link rel="manifest" href="/manifest.json">
 <link rel="stylesheet" href="/css/pwa-install.css?v=20261228-install">
@@ -115,8 +113,8 @@
 
 <!-- SCRIPTS -->
 <script src="js/cart.js?v=20261228-security"></script>
-<script src="js/seo.js?v=20261228-indexing"></script>
-<script src="js/shop-page.js?v=20261228-indexing"></script>
+<script src="js/seo.js?v=20261228-smooth-loading"></script>
+<script src="js/shop-page.js?v=20261228-smooth-loading"></script>
 
 
 <script src="js/analytics.js" defer></script>
