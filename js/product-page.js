@@ -25,6 +25,9 @@ let currentViewerIndex = 0;
 // =====================================
 
 async function loadProduct() {
+  window.MiezaSEO?.loadPublished?.();
+  // Do not advertise an offer until the live price/stock is verified.
+  window.MiezaSEO?.suspendOffer?.();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
   try {
@@ -39,10 +42,16 @@ async function loadProduct() {
       } else {
         // Fallback for older embedded-product records and legacy API responses.
         const legacyResponse = await fetch(`${API_URL}/shops`, { cache: "no-store", signal: controller.signal });
+        let confirmedCatalogue = false;
         if (legacyResponse.ok) {
           const legacyPayload = await legacyResponse.json();
-          const shops = Array.isArray(legacyPayload) ? legacyPayload : (legacyPayload.shops || legacyPayload.data || []);
+          const shops = Array.isArray(legacyPayload) ? legacyPayload : (legacyPayload?.shops || legacyPayload?.data);
+          if (!Array.isArray(shops) || shops.some(s => !s || !s._id || !Array.isArray(s.products))) {
+            throw new Error("Invalid public catalogue response");
+          }
+          confirmedCatalogue = true;
           for (const candidateShop of shops) {
+            if (shopId && String(candidateShop._id) !== String(shopId)) continue;
             const candidate = (candidateShop.products || []).find(item =>
               String(item._id) === String(productId)
             );
@@ -59,7 +68,7 @@ async function loadProduct() {
           }
         }
         if (!payload) {
-          if (response.status === 404 && legacyResponse.ok) {
+          if (response.status === 404 && confirmedCatalogue) {
             window.MiezaSEO?.noindex();
             container.innerHTML = '<div class="product-load-error"><h2>Product no longer available</h2><a href="/catalog/">Browse other products</a></div>';
             return;
@@ -79,15 +88,25 @@ async function loadProduct() {
       }
     }
     if (payload?.data && !payload.product) payload = payload.data;
-    if (!payload?.shop || !payload?.product) throw new Error("Product response did not include product and shop");
+    if (!payload?.shop || !payload?.product || !payload.shop._id ||
+        String(payload.product._id) !== String(productId) ||
+        (shopId && String(payload.shop._id) !== String(shopId))) {
+      throw new Error("Product response did not match the requested listing");
+    }
     renderProduct(payload.shop, payload.product, payload.shopProducts || []);
     window.MiezaSEO?.liveProduct(payload.shop, payload.product);
     loadDeliveryEstimate();
   } catch (err) {
     console.error("Product loading error:", err);
-    // Do not switch to the SEO snapshot in the interactive storefront, even
-    // if the network fails. Give customers a retry and a way back instead.
-    container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue.</p><button class="product-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="index.html#shops-section">Continue shopping</a></p></div>`;
+    // Generated pages retain read-only identity and links, never stale commerce controls.
+    const loading = document.getElementById("productLoading");
+    if (document.body.dataset.seoProduct && loading) {
+      loading.querySelector(".product-loading-spinner").hidden = true;
+      loading.querySelector(".product-loading-message").textContent = "We couldn't load this product. Please try again.";
+      loading.querySelector(".product-loading-retry").hidden = false;
+      return;
+    }
+    container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue.</p><button class="product-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
   } finally {
     clearTimeout(timeout);
     clearTimeout(window.miezaProductLoadingWatchdog);
@@ -315,7 +334,7 @@ function renderProduct(
 
     <div class="breadcrumb">
 
-      <a href="index.html">
+      <a href="/">
         Home
       </a>
 
@@ -429,7 +448,7 @@ function renderProduct(
           </div>
           <div class="seller-more-grid">
             ${sellerProducts.slice(0, 8).map(item => `
-              <a class="seller-more-card" href="product.html?productId=${encodeURIComponent(item._id)}">
+              <a class="seller-more-card" href="product.html?shopId=${encodeURIComponent(shop._id)}&amp;productId=${encodeURIComponent(item._id)}">
                 <img src="${escapeHtml(item.image || item.images?.[0] || "images/default-product.png")}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.src='images/default-product.png'">
                 <strong>${escapeHtml(item.name)}</strong>
                 <b>₵${Number(item.price || 0).toFixed(2)}</b>

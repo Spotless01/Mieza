@@ -16,3 +16,7 @@
 .vendor-body #notificationDropdown .notice-dismiss{flex:0 0 auto;width:36px;min-width:36px;margin:6px 2px;padding:6px}
 .vendor-body .vendor-header>div:first-child{min-width:0;overflow-wrap:anywhere}
 .vendor-body .header-actions{flex-shrink:0}
+
+/* Optional guidance for better listings; never prevents saving. */
+.vendor-listing-hint{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:8px;border:1px solid #b98c28;background:#fff6db;color:#533600;font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.vendor-listing-hint[hidden]{display:none!important}

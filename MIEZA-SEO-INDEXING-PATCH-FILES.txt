@@ -1,0 +1,16 @@
+MIEZA-SEO-INDEXING-PATCH-FILES.txt
+MIEZA-SEO-INDEXING.md
+backend/admin-ui/js/seo.js
+css/vendor-dashboard-refresh.css
+index.html
+js/dashboard.js
+js/product-page.js
+js/seo.js
+js/shop-page.js
+js/vendor-listing-quality.js
+product.html
+seo/build.mjs
+seo/indexing-layout-check.mjs
+seo/seo.test.mjs
+shop-dashboard.html
+shop.html

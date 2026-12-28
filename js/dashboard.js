@@ -382,6 +382,7 @@ async function loadProducts() {
         ? currentShop.products
         : [];
 
+    refreshVendorListingHints();
     const container =
       document.getElementById(
         "products"
@@ -588,13 +589,26 @@ function selectVendorTab(tab) {
 function toggleVendorAdd(open) {
   document.getElementById('vendorAddProduct').hidden=!open;
   document.querySelector('.products-list').hidden=open;
-  if(open) document.getElementById('productName').focus();
+  if(open) { refreshVendorListingHints(); document.getElementById('productName').focus(); }
 }
 document.querySelectorAll('[data-vendor-tab]').forEach(b=>b.addEventListener('click',()=>selectVendorTab(b.dataset.vendorTab)));
 function filterVendorProducts(){const q=document.getElementById('vendorProductSearch').value.trim().toLowerCase();document.querySelectorAll('#products .product-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(q));}
 document.getElementById('vendorProductSearch').addEventListener('input',filterVendorProducts);
 const editor = document.getElementById('vendorEditor');
 const editField = key=>document.getElementById('vendorEdit'+key);
+function refreshVendorListingHints(){
+  const quality=window.MiezaListingQuality;
+  if(!quality)return;
+  quality.show(document.getElementById('vendorAddListingHint'),currentShopProducts,{
+    name:document.getElementById('productName')?.value,description:document.getElementById('productDescription')?.value
+  });
+  quality.show(editField('ListingHint'),currentShopProducts,{
+    name:editField('Name')?.value,description:editField('Description')?.value,editingId:vendorEditingId
+  });
+}
+for(const id of ['productName','productDescription','vendorEditName','vendorEditDescription']){
+  document.getElementById(id)?.addEventListener('input',refreshVendorListingHints);
+}
 function previewVendorImages(urls){const box=editField('Images');box.replaceChildren();urls.forEach(url=>{const img=document.createElement('img');img.src=url;img.alt='Product image preview';box.append(img);});}
 function releaseVendorPreviews(){vendorPreviewUrls.forEach(u=>URL.revokeObjectURL(u));vendorPreviewUrls=[];}
 function editProduct(productId){
@@ -604,7 +618,7 @@ function editProduct(productId){
  for(const [key,value] of Object.entries({Name:product.name,Price:product.price,Category:product.category||'Other',Subcategory:product.subcategory,Description:product.description}))editField(key).value=value??'';
  if(!editField('Category').value)editField('Category').value='Other';
  editField('NonReturnable').checked=product.nonReturnable!==false;editField('Pod').checked=product.payOnDeliveryEnabled===true;syncVendorPod();editField('Stock').checked=product.inStock!==false;editField('Flexible').checked=!!product.customPriceEnabled;
- previewVendorImages(product.images?.length?product.images:product.image?[product.image]:[]);editor.showModal();
+ previewVendorImages(product.images?.length?product.images:product.image?[product.image]:[]);refreshVendorListingHints();editor.showModal();
 }
 editField('Close').onclick=()=>editor.close();editor.addEventListener('cancel',e=>{if(editField('Save').disabled)e.preventDefault();});editor.addEventListener('close',releaseVendorPreviews);
 function refreshVendorPreview(){releaseVendorPreviews();const files=Array.from(editField('Files').files);const url=editField('Url').value.trim();const product=currentShopProducts.find(p=>String(p._id)===String(vendorEditingId));if(files.length){vendorPreviewUrls=files.slice(0,8).map(f=>URL.createObjectURL(f));previewVendorImages(vendorPreviewUrls);}else if(/^https:\/\//i.test(url)){previewVendorImages([url]);}else{previewVendorImages(product?.images?.length?product.images:product?.image?[product.image]:[]);}}

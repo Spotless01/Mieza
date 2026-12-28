@@ -35,12 +35,13 @@ async function loadShopReviews(shopId) {
 }
 
 async function loadShop() {
+  window.MiezaSEO?.loadPublished?.();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     if (!shopId) {
       window.MiezaSEO?.noindex();
-      container.innerHTML = '<div class="shop-load-error"><h2>Shop not found</h2><a href="index.html#shops-section">Browse other shops</a></div>';
+      container.innerHTML = '<div class="shop-load-error"><h2>Shop not found</h2><a href="/#shops-section">Browse other shops</a></div>';
       return;
     }
     let shops;
@@ -50,7 +51,7 @@ async function loadShop() {
       });
       if (!res.ok) throw new Error("Shop lookup failed");
       shops = await res.json();
-      if (!Array.isArray(shops)) throw new Error("Invalid shop response");
+      if (!Array.isArray(shops) || shops.some(s => !s || !s._id || !Array.isArray(s.products))) throw new Error("Invalid shop response");
     } finally {
       clearTimeout(timeout);
     }
@@ -58,7 +59,7 @@ async function loadShop() {
     const shop = shops.find(s => String(s._id) === String(shopId));
     if (!shop) {
       window.MiezaSEO?.noindex();
-      container.innerHTML = '<div class="shop-load-error"><h2>Shop no longer available</h2><a href="index.html#shops-section">Browse other shops</a></div>';
+      container.innerHTML = '<div class="shop-load-error"><h2>Shop no longer available</h2><a href="/#shops-section">Browse other shops</a></div>';
       return;
     }
 
@@ -67,8 +68,15 @@ async function loadShop() {
     window.MiezaSEO?.liveShop(shop);
   } catch (err) {
     console.error("Shop loading error:", err);
-    // Never expose the stale SEO snapshot to interactive customers on failure.
-    container.innerHTML = `<div class="shop-load-error"><h2>We couldn't load this shop</h2><p>This may be a temporary connection issue.</p><button class="shop-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="index.html#shops-section">Continue shopping</a></p></div>`;
+    // Generated pages retain read-only identity and links, never stale commerce controls.
+    const loading = document.getElementById("shopLoading");
+    if (document.body.dataset.seoShop && loading) {
+      loading.querySelector(".shop-loading-spinner").hidden = true;
+      loading.querySelector(".shop-loading-message").textContent = "We couldn't load this shop. Please try again.";
+      loading.querySelector(".shop-loading-retry").hidden = false;
+      return;
+    }
+    container.innerHTML = `<div class="shop-load-error"><h2>We couldn't load this shop</h2><p>This may be a temporary connection issue.</p><button class="shop-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
   } finally {
     clearTimeout(timeout);
     clearTimeout(window.miezaShopLoadingWatchdog);

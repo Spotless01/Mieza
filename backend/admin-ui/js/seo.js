@@ -84,18 +84,40 @@
     canonical.href=ORIGIN+m.path;
     let ld=document.getElementById("miezaSeoSchema");if(!ld){ld=document.createElement("script");ld.type="application/ld+json";ld.id="miezaSeoSchema";document.head.append(ld);}ld.textContent=JSON.stringify(m.schema);
   }
-  let publishedPages=null, publishedRequest=null;
+  let publishedPages=null, publishedRequest=null, productURLs=new Map();
+  function publishedProductIndex(pages) {
+    const index=new Map();
+    for (const path of Object.keys(pages||{})) {
+      const match=path.match(/^\/catalog\/product-([a-f0-9]{24})-([a-f0-9]{24})\.html$/);
+      if (!match) continue;
+      const pid=match[2];
+      // Fail closed if an ID occurs under multiple sellers.
+      index.set(pid,index.has(pid)?null:path);
+    }
+    return index;
+  }
+  function publishedProductPath(s,p) {
+    const pid=id(p), sid=id(s);
+    if (!pid || (s && !sid)) return "";
+    const path=sid?productPath(sid,pid):productURLs.get(pid);
+    return path && publishedPages && Object.hasOwn(publishedPages,path)?path:"";
+  }
   function refreshLinks() {
-    if (!publishedPages || typeof document==="undefined") return;
-    for (const link of document.querySelectorAll('a[href*="product.html?"],a[href*="shop.html?"]')) {
-      // Keep retry/live links in snapshots unchanged; never rewrite an external link.
-      if(link.closest(".seo-snapshot"))continue;
-      const u=new URL(link.href,location.href);
+    if (typeof document==="undefined") return;
+    for (const link of document.querySelectorAll('a[href*="product.html?"],a[href*="shop.html?"],a[href*="index.html"]')) {
+      // Never rewrite an external link or a query whose meaning is unknown.
+      let u;try{u=new URL(link.href,location.href);}catch{continue;}
       if(u.origin!==location.origin)continue;
+      if(u.pathname==="/index.html" && !u.search){link.href="/"+u.hash;continue;}
+      if(!publishedPages)continue;
       let target="";
-      if(u.pathname==="/product.html")target=productPath(u.searchParams.get("shopId"),u.searchParams.get("productId")||u.searchParams.get("id")||u.searchParams.get("product"));
-      else if(u.pathname==="/shop.html")target=shopPath(u.searchParams.get("id"));
-      if(target && Object.prototype.hasOwnProperty.call(publishedPages,target))link.href=target;
+      if(u.pathname==="/product.html" && [...u.searchParams.keys()].every(k=>["shopId","productId","id","product"].includes(k))) {
+        const ids=["productId","id","product"].flatMap(k=>u.searchParams.getAll(k));
+        const shops=u.searchParams.getAll("shopId");
+        if(ids.length===1 && shops.length<=1 && (!shops.length||id(shops[0])))target=publishedProductPath(shops[0],ids[0]);
+      }
+      else if(u.pathname==="/shop.html" && [...u.searchParams.keys()].length===1)target=shopPath(u.searchParams.get("id"));
+      if(target && Object.prototype.hasOwnProperty.call(publishedPages,target))link.href=target+u.hash;
     }
   }
   function loadPublished(){
@@ -105,8 +127,8 @@
         const res=await fetch("/catalog/status.json",{cache:"no-store",signal:AbortSignal.timeout(5000)});
         if(!res.ok)return null;
         const status=await res.json();
-        if(status.version!==1||!status.pages||typeof status.pages!=="object")return null;
-        publishedPages=status.pages;refreshLinks();return publishedPages;
+        if(status.version!==1||!status.pages||typeof status.pages!=="object"||Array.isArray(status.pages))return null;
+        publishedPages=status.pages;productURLs=publishedProductIndex(publishedPages);refreshLinks();return publishedPages;
       }catch{return null;}
     })();
     return publishedRequest;
@@ -120,13 +142,22 @@
     }catch{}
   }
   function liveProduct(shop,p) {
-    const generated=productPath(shop._id,p._id), path=location.pathname===generated?generated:legacyProduct(shop._id,p._id);
+    const generated=productPath(shop._id,p._id), path=location.pathname===generated || publishedProductPath(shop._id,p._id)?generated:legacyProduct(shop._id,p._id);
     const make=url=>productMeta(shop,p,url);setMeta(make(path));void loadPublished();refreshLinks();void preferPublished(generated,make);
   }
   function liveShop(shop) {
-    const generated=shopPath(shop._id),path=location.pathname===generated?generated:legacyShop(shop._id);
+    const generated=shopPath(shop._id),path=location.pathname===generated || (publishedPages && Object.hasOwn(publishedPages,generated))?generated:legacyShop(shop._id);
     const make=url=>shopMeta(shop,url);setMeta(make(path));void loadPublished();refreshLinks();void preferPublished(generated,make);
   }
+  function suspendOffer(){
+    if(typeof document==="undefined")return;
+    const node=document.getElementById("miezaSeoSchema");
+    if(!node)return;
+    try{
+      const schema=JSON.parse(node.textContent);
+      if(schema["@type"]==="Product" && schema.offers){delete schema.offers;node.textContent=JSON.stringify(schema);}
+    }catch{}
+  }
   function noindex(){let e=document.querySelector('meta[name="robots"]');if(!e){e=document.createElement("meta");e.name="robots";document.head.append(e);}e.content="noindex, follow";document.getElementById("miezaSeoSchema")?.remove();}
-  return {ORIGIN,API_ORIGIN,LOGO,SOCIAL,text,esc,json,id,truncate,image,town,productPath,shopPath,servicePath,legacyProduct,legacyShop,org,website,productMeta,shopMeta,serviceMeta,head,liveProduct,liveShop,noindex,loadPublished,refreshLinks};
+  return {ORIGIN,API_ORIGIN,LOGO,SOCIAL,text,esc,json,id,truncate,image,town,productPath,shopPath,servicePath,legacyProduct,legacyShop,org,website,productMeta,shopMeta,serviceMeta,head,liveProduct,liveShop,noindex,suspendOffer,loadPublished,refreshLinks};
 });

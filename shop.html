@@ -4,10 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mieza Shop</title>
-  <!-- Set the enhanced state before the first paint, including on generated SEO URLs. -->
+  <!-- Keep a read-only catalogue reference while live commerce loads. -->
   <style>
     #shop-container > .shop-loading { display: none; }
-    html.mieza-shop-js #shop-container > .seo-snapshot { display: none !important; }
+    html.mieza-shop-js #shop-container > .seo-snapshot .seo-published-commerce,
+    html.mieza-shop-js #shop-container > .seo-snapshot .seo-hero-img { display: none !important; }
+    html.mieza-shop-js #shop-container > .seo-snapshot + .shop-loading { min-height: 0; }
+    html.mieza-shop-js #shop-container > .seo-snapshot .seo-card img,
+    html.mieza-shop-js #shop-container > .seo-snapshot .seo-card small { display: none !important; }
+    html.mieza-shop-js #shop-container > .seo-snapshot .seo-grid {
+      max-height: 180px; overflow-y: auto; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr));
+    }
     html.mieza-shop-js #shop-container > .shop-loading {
       display: grid; justify-items: center; align-content: center; gap: 12px;
       min-height: 50vh; padding: 24px; text-align: center; color: #064e3b;
@@ -38,7 +45,7 @@
   <script>
     document.documentElement.classList.add("mieza-shop-js");
     // If the external shop script cannot start, offer a retry instead of
-    // leaving a spinner on screen or flashing stale catalogue content.
+    // leaving a spinner indefinitely; the read-only listing remains accessible.
     window.miezaShopLoadingWatchdog = setTimeout(function () {
       var loading = document.getElementById("shopLoading");
       if (!loading) return;
@@ -69,10 +76,10 @@
 
 <header class="shop-storefront-header" id="shopStorefrontHeader">
   <div class="shop-nav">
-    <a class="shop-brand" href="index.html" aria-label="Mieza home">
+    <a class="shop-brand" href="/" aria-label="Mieza home">
       <img src="icons/mieza-logo.png" alt="Mieza" width="86" height="44">
     </a>
-    <a class="shop-back" href="index.html#vendor-directory">← Marketplace</a>
+    <a class="shop-back" href="/#vendor-directory">← Marketplace</a>
     <a class="shop-cart-link" href="cart.html">Cart <span id="cartCount">0</span></a>
   </div>
   <form id="shopSearchForm" class="shop-search-form" role="search" hidden>
@@ -92,6 +99,7 @@
     <span class="shop-loading-spinner" aria-hidden="true"></span>
     <p class="shop-loading-message" role="status">Loading shop…</p>
     <button class="shop-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
+    <a href="/#shops-section">Continue shopping</a>
   </div>
 </main>
 
@@ -107,8 +115,8 @@
 
 <!-- SCRIPTS -->
 <script src="js/cart.js?v=20261228-security"></script>
-<script src="js/seo.js?v=20261224"></script>
-<script src="js/shop-page.js?v=20261225-shop"></script>
+<script src="js/seo.js?v=20261228-indexing"></script>
+<script src="js/shop-page.js?v=20261228-indexing"></script>
 
 
 <script src="js/analytics.js" defer></script>

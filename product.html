@@ -4,10 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product - Mieza</title>
-  <!-- Set the enhanced state before the first paint, including on generated SEO URLs. -->
+  <!-- Keep a read-only catalogue reference while live commerce loads. -->
   <style>
     #productPage > .product-loading { display: none; }
-    html.mieza-product-js #productPage > .seo-snapshot { display: none !important; }
+    html.mieza-product-js #productPage > .seo-snapshot .seo-published-commerce,
+    html.mieza-product-js #productPage > .seo-snapshot .seo-hero-img { display: none !important; }
+    html.mieza-product-js #productPage > .seo-snapshot + .product-loading { min-height: 0; }
     html.mieza-product-js #productPage > .product-loading {
       display: grid; justify-items: center; align-content: center; gap: 12px;
       min-height: 50vh; padding: 24px; text-align: center; color: #064e3b;
@@ -33,7 +35,7 @@
   <script>
     document.documentElement.classList.add("mieza-product-js");
     // If the external product script cannot start, offer a retry instead of
-    // leaving a spinner on screen or flashing stale catalogue content.
+    // leaving a spinner indefinitely; the read-only listing remains accessible.
     window.miezaProductLoadingWatchdog = setTimeout(function () {
       var loading = document.getElementById("productLoading");
       if (!loading) return;
@@ -73,6 +75,7 @@
     <span class="product-loading-spinner" aria-hidden="true"></span>
     <p class="product-loading-message" role="status">Loading product…</p>
     <button class="product-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
+    <a href="/#shops-section">Continue shopping</a>
   </div>
 </main>
 
@@ -98,8 +101,8 @@
 </a>
 
 <script src="js/cart.js?v=20261228-security"></script>
-<script src="js/seo.js?v=20261224"></script>
-<script src="js/product-page.js?v=20261225-loading"></script>
+<script src="js/seo.js?v=20261228-indexing"></script>
+<script src="js/product-page.js?v=20261228-indexing"></script>
 
 
 <script src="js/analytics.js" defer></script>

@@ -57,7 +57,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
-<style>.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/vendor-dashboard-refresh.css?v=2"></head>
+<style>.notice-row{display:flex;align-items:flex-start;background:#fff;color:#152b24;border-bottom:1px solid #dce8e1;gap:4px;touch-action:pan-y}.notice-row .notice-content{flex:1;min-width:0;text-align:left;display:grid;gap:5px;padding:12px;background:#fff!important;color:#152b24!important;border:0;white-space:normal;overflow-wrap:anywhere;font:inherit;box-shadow:none}.notice-row .notice-content *{color:#152b24!important}.notice-row .notice-dismiss{flex:none;background:#e8f6ef!important;color:#086b4a!important;border:0;border-radius:8px;padding:6px 10px;margin:8px;cursor:pointer}.notice-row small{font-size:.8rem}.notice-list{max-height:min(390px,60vh)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff;color:#152b24;border-radius:12px;box-shadow:0 8px 24px #0002}.notice-target{outline:3px solid #f2bd45;scroll-margin-top:100px}</style><link rel="stylesheet" href="css/vendor-dashboard-refresh.css?v=20261228-listing-quality"></head>
 
 <body class="vendor-body">
 
@@ -221,6 +221,7 @@
       <input
         id="productName"
         placeholder="Product name"
+        aria-describedby="vendorAddListingHint"
       >
 
       <input
@@ -258,8 +259,10 @@
 
       <textarea
         id="productDescription"
-        placeholder="Description"
+        placeholder="Description (size, material, ingredients or useful details)"
+        aria-describedby="vendorAddListingHint"
       ></textarea>
+      <p id="vendorAddListingHint" class="vendor-listing-hint" role="status" aria-live="polite" hidden></p>
 
       <input
         id="productImage"
@@ -318,9 +321,10 @@
 
 </main>
 
-<dialog id="vendorEditor" aria-labelledby="vendorEditorTitle"><form id="vendorEditForm"><div class="vendor-section-heading"><h2 id="vendorEditorTitle">Edit product</h2><button type="button" class="vendor-secondary" id="vendorEditClose" aria-label="Close editor">×</button></div><div id="vendorEditImages" class="vendor-image-preview"></div><label for="vendorEditFiles">Replace images (up to 8)</label><input id="vendorEditFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="vendorEditUrl">Or replace with an image link</label><input id="vendorEditUrl" type="url" placeholder="https://…"><small>Leave both empty to keep existing images. New images replace the existing gallery.</small><label for="vendorEditName">Product name</label><input id="vendorEditName" required><label for="vendorEditPrice">Price (GH₵)</label><input id="vendorEditPrice" type="number" min="0.01" step="0.01" required><label for="vendorEditCategory">Category</label><select id="vendorEditCategory" required></select><label for="vendorEditSubcategory">Subcategory (optional)</label><input id="vendorEditSubcategory"><label for="vendorEditDescription">Description</label><textarea id="vendorEditDescription" rows="4"></textarea><label class="vendor-check"><input id="vendorEditStock" type="checkbox"> Available for purchase</label><label class="vendor-check"><input id="vendorEditFlexible" type="checkbox"> Allow flexible price</label><label class="vendor-check"><input id="vendorEditNonReturnable" type="checkbox"> Non-returnable / perishable</label><label class="vendor-check"><input id="vendorEditPod" type="checkbox"> Allow Pay on Delivery</label><small>Food and non-returnable products require advance payment.</small><p id="vendorEditMessage" role="status" aria-live="polite"></p><button id="vendorEditSave" type="submit">Save changes</button></form></dialog>
+<dialog id="vendorEditor" aria-labelledby="vendorEditorTitle"><form id="vendorEditForm"><div class="vendor-section-heading"><h2 id="vendorEditorTitle">Edit product</h2><button type="button" class="vendor-secondary" id="vendorEditClose" aria-label="Close editor">×</button></div><div id="vendorEditImages" class="vendor-image-preview"></div><label for="vendorEditFiles">Replace images (up to 8)</label><input id="vendorEditFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="vendorEditUrl">Or replace with an image link</label><input id="vendorEditUrl" type="url" placeholder="https://…"><small>Leave both empty to keep existing images. New images replace the existing gallery.</small><label for="vendorEditName">Product name</label><input id="vendorEditName" required aria-describedby="vendorEditListingHint"><label for="vendorEditPrice">Price (GH₵)</label><input id="vendorEditPrice" type="number" min="0.01" step="0.01" required><label for="vendorEditCategory">Category</label><select id="vendorEditCategory" required></select><label for="vendorEditSubcategory">Subcategory (optional)</label><input id="vendorEditSubcategory"><label for="vendorEditDescription">Description</label><textarea id="vendorEditDescription" rows="4" aria-describedby="vendorEditListingHint"></textarea><p id="vendorEditListingHint" class="vendor-listing-hint" role="status" aria-live="polite" hidden></p><label class="vendor-check"><input id="vendorEditStock" type="checkbox"> Available for purchase</label><label class="vendor-check"><input id="vendorEditFlexible" type="checkbox"> Allow flexible price</label><label class="vendor-check"><input id="vendorEditNonReturnable" type="checkbox"> Non-returnable / perishable</label><label class="vendor-check"><input id="vendorEditPod" type="checkbox"> Allow Pay on Delivery</label><small>Food and non-returnable products require advance payment.</small><p id="vendorEditMessage" role="status" aria-live="polite"></p><button id="vendorEditSave" type="submit">Save changes</button></form></dialog>
 <script src="js/notification-ui.js"></script>
-<script src="js/dashboard.js?v=20261217-vendor-tabs"></script>
+<script src="js/vendor-listing-quality.js?v=20261228"></script>
+<script src="js/dashboard.js?v=20261228-listing-quality"></script>
 
 </body>
 </html>

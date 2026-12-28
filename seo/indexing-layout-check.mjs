@@ -1,0 +1,106 @@
+// Synthetic, local-only browser check. No request goes to Mieza production.
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+import http from "node:http";
+import {fileURLToPath} from "node:url";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {buildCatalogue} from "./build.mjs";
+import SEO from "../js/seo.js";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const candidates=[process.env.MIEZA_BROWSER,...[process.env["ProgramFiles(x86)"],process.env.ProgramFiles,process.env.LOCALAPPDATA].filter(Boolean).flatMap(p=>[path.join(p,"Microsoft/Edge/Application/msedge.exe"),path.join(p,"Google/Chrome/Application/chrome.exe")]),"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].filter(Boolean);
+let browser;
+for(const p of candidates){try{await fs.access(p);browser=p;break;}catch{}}
+if(!browser)throw Error("No Chrome/Edge executable found. Set MIEZA_BROWSER.");
+const a="a".repeat(24),b="b".repeat(24),c="c".repeat(24);
+const shop={_id:a,thumbnail:"/images/default-shop.png",shopName:"Example Restaurant",shopLocation:"Obuasi, Ghana",openingHours:{days:[0,1,2,3,4,5,6],open:"00:00",close:"23:59"},products:[{_id:b,name:"Chicken Wings – 5 Pieces",description:"Five pieces of chicken wings.",category:"Food & Beverages",image:"/images/default-product.png",price:100,inStock:true},{_id:c,name:"Chicken Wings – 3 Pieces",description:"Three pieces of chicken wings.",category:"Food & Beverages",image:"/images/default-product.png",price:60,inStock:true}]};
+const product=shop.products[0],pp=SEO.productPath(a,b),sp=SEO.shopPath(a),cp=SEO.productPath(a,c);
+const templates={product:await fs.readFile(path.join(root,"product.html"),"utf8"),shop:await fs.readFile(path.join(root,"shop.html"),"utf8")};
+const {pages}=buildCatalogue([shop],[],templates);
+const status={version:1,pages:Object.fromEntries([...pages.keys()].map(p=>[p,"hash"]))};
+const fixture=(html,mode)=>html.replaceAll('src="https://miezadelivery.com/images/','src="/images/').replace("</head>",'<script>const fixtureMode='+JSON.stringify(mode)+';const fixtureShop='+JSON.stringify(shop)+';const fixtureProduct='+JSON.stringify(product)+';const fixtureStatus='+JSON.stringify(status)+';'+String.raw`
+let release;const pending=new Promise(r=>release=r);window.releaseLive=release;
+const json=data=>new Response(JSON.stringify(data));
+window.fetch=async url=>{
+ const key=String(url);
+ if(key.includes("/catalog/status.json"))return json(fixtureStatus);
+ if(key.includes("/config/delivery-estimate"))return json({minMinutes:20,maxMinutes:50});
+ if(key.includes("/reviews/shop-rating/"))return json({average:0,total:0});
+ if(key.includes("/reviews/shop/"))return json([]);
+ if(key.endsWith("/shops")||key.includes("/marketplace/products/")){
+   await pending;
+   if(fixtureMode==="offline")throw Error("synthetic offline");
+   if(fixtureMode==="removed")return key.endsWith("/shops")?json([]):new Response("{}",{status:404});
+   return key.endsWith("/shops")?json([fixtureShop]):json({shop:fixtureShop,product:fixtureProduct,shopProducts:fixtureShop.products.slice(1)});
+ }
+ throw Error("Unexpected external request: "+key);
+};
+</script></head>`).replace(/<script[^>]*src="(?:\/?js\/)(?:app-update|analytics|pwa-install)\.js[^"]*"[^>]*><\/script>/g,"");
+const runner='<!doctype html><meta charset="utf-8"><pre id="result">PENDING</pre><script>const pp='+JSON.stringify(pp)+';const sp='+JSON.stringify(sp)+';const cp='+JSON.stringify(cp)+';'+String.raw`
+const out=document.getElementById("result"),pause=ms=>new Promise(r=>setTimeout(r,ms));
+const check=(test,msg)=>{if(!test)throw Error(msg);};
+async function until(predicate){for(let i=0;i<80;i++){if(predicate())return;await pause(25);}throw Error("Timed out waiting for page state");}
+async function frame(route,width,mode){
+ const f=document.createElement("iframe");f.style.cssText="width:"+width+"px;height:850px;border:0;display:block";
+ const ready=new Promise(r=>f.onload=r);f.src=route+"?fixture="+mode;document.body.append(f);await ready;return f;
+}
+const hidden=(w,el)=>!el||w.getComputedStyle(el).display==="none"||el.hidden;
+async function checkPage(route,width,mode){
+ const f=await frame(route,width,mode),d=f.contentDocument,w=f.contentWindow,product=route===pp,kind=product?"product":"shop";
+ const ref=d.querySelector(".seo-snapshot"),loader=d.getElementById(kind+"Loading");
+ check(ref&&!hidden(w,ref)&&ref.querySelector("h1").textContent.includes(product?"Chicken Wings":"Example Restaurant"),"Reference not visible");
+ check(loader&&!hidden(w,loader),"Loader not visible");
+ check(!d.querySelector("#addBtn,.shop-add-button"),"Stale purchase action exists");
+ for(const el of ref.querySelectorAll(".seo-published-commerce,.seo-card small,.seo-hero-img,.seo-card img"))check(hidden(w,el),"Stale commerce visible");
+ check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+1,"Horizontal overflow while loading");
+ check(d.querySelector('link[rel="canonical"]').href==="https://miezadelivery.com"+route,"Wrong initial canonical");
+ if(product)check(!JSON.parse(d.getElementById("miezaSeoSchema").textContent).offers,"Unverified product offer advertised");
+ w.releaseLive();
+ if(mode==="success"){
+   await until(()=>!!d.querySelector(product?"#addBtn":"#shopProductGrid"));
+   check(!d.querySelector(".seo-snapshot"),"Reference duplicates live storefront");
+   check(d.querySelector('link[rel="canonical"]').href==="https://miezadelivery.com"+route,"Wrong live canonical");
+   await until(()=>[...d.querySelectorAll("a")].some(a=>a.getAttribute("href")===cp));
+   if(product)check(JSON.parse(d.getElementById("miezaSeoSchema").textContent).offers.price==="100.00","Live offer not restored");
+   check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+1,"Horizontal overflow live");
+ }else if(mode==="offline"){
+   await until(()=>!loader.querySelector("button").hidden);
+   check(!hidden(w,ref)&&loader.querySelector("p").textContent.includes("couldn't load"),"Offline identity or error missing");
+   check(!d.querySelector("#addBtn,.shop-add-button"),"Offline purchase action");
+   check(!d.querySelector('meta[name="robots"][content*="noindex"]'),"Transient failure incorrectly marked noindex");
+ }else{
+   await until(()=>!!d.querySelector('meta[name="robots"][content*="noindex"]'));
+   check(!d.querySelector(".seo-snapshot"),"Removed listing remains visible");
+   check(!d.querySelector("#addBtn,.shop-add-button"),"Removed listing still purchasable");
+ }
+ f.remove();
+}
+(async()=>{try{
+ const lines=[];
+ for(const width of [320,390,768,1280]){
+   for(const route of [pp,sp])for(const mode of ["success","offline","removed"]){try{await checkPage(route,width,mode);}catch(e){throw Error(width+"px "+mode+" "+(route===pp?"product":"shop")+": "+e.message);}}
+   lines.push(width+"px: visible reference, canonical links, live purchase, retry and removal OK");
+ }
+ out.textContent="MIEZA_INDEXING_PASS\n"+lines.join("\n");
+}catch(e){out.textContent="MIEZA_INDEXING_FAIL\n"+e.message;}})();
+</script>`;
+const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".ico":"image/x-icon"};
+const imageFixture=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jmmkAAAAASUVORK5CYII=","base64");
+const server=http.createServer(async(req,res)=>{
+ try{
+   const u=new URL(req.url,"http://localhost"),p=u.pathname;
+   if(p==="/test.html"){res.setHeader("Content-Type",mime[".html"]);res.end(runner);return;}
+   if(p==="/images/default-product.png"||p==="/images/default-shop.png"){res.setHeader("Content-Type",mime[".png"]);res.end(imageFixture);return;}
+   if(p===pp||p===sp){res.setHeader("Content-Type",mime[".html"]);res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'");res.end(fixture(pages.get(p),u.searchParams.get("fixture")));return;}
+   if(!/^\/(css|js|icons|images)\/[a-zA-Z0-9._-]+$/.test(p)&&!/^\/favicon[\w.-]*$/.test(p)){res.writeHead(404).end();return;}
+   const data=await fs.readFile(path.join(root,p.slice(1)));res.setHeader("Content-Type",mime[path.extname(p)]||"application/octet-stream");res.end(data);
+ }catch{res.writeHead(404).end();}
+});
+const tmp=await fs.mkdtemp(path.join(os.tmpdir(),"mieza-indexing-"));
+try{
+ await new Promise((r,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",r);});
+ const {stdout}=await promisify(execFile)(browser,["--no-sandbox","--headless=new","--disable-gpu","--disable-background-networking","--disable-background-timer-throttling","--no-first-run","--no-default-browser-check","--user-data-dir="+path.join(tmp,"profile"),"--window-size=1440,900","--virtual-time-budget=45000","--dump-dom","http://127.0.0.1:"+server.address().port+"/test.html"],{timeout:90000,maxBuffer:8*1024*1024});
+ const result=stdout.match(/<pre id="result">([\s\S]*?)<\/pre>/)?.[1]||"No browser result";
+ console.log(result);if(!result.startsWith("MIEZA_INDEXING_PASS"))process.exitCode=1;
+}finally{await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
