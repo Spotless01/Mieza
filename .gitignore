@@ -32,3 +32,11 @@ backend/create-test-okada-driver.js
 /_site/
 /seo-test-output/
 /indexnow-plan.json
+
+# Private key material and local backup artifacts
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.zip

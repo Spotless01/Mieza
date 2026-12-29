@@ -50,10 +50,6 @@ async function sendSMS(
 
     }
 
-    console.log(
-      "Sending SMS to:",
-      formattedPhone
-    );
 
     const response =
       await axios.post(
@@ -69,6 +65,8 @@ async function sendSMS(
           ]
         },
         {
+          timeout: 15000,
+          maxRedirects: 0,
           headers: {
             "api-key":
               process.env.ARKESEL_API_KEY,
@@ -79,20 +77,12 @@ async function sendSMS(
         }
       );
 
-    console.log(
-      "SMS SUCCESS:",
-      response.data
-    );
 
     return response.data;
 
   } catch (err) {
 
-    console.log(
-      "SMS FAILED:",
-      err.response?.data ||
-      err.message
-    );
+    console.error("SMS request failed:", err.name || "Error");
 
     throw err;
 

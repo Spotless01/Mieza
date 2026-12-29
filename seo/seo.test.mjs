@@ -55,12 +55,16 @@ test("generated links resolve to published catalogue files and sitemap includes 
  assert.deepEqual(changed({[pp]:"old","/catalog/removed.html":"gone"},{[pp]:"new","/catalog/":"new"}).sort(),[SEO.ORIGIN+pp,SEO.ORIGIN+"/catalog/removed.html",SEO.ORIGIN+"/catalog/"].sort());
 });
 test("real build preserves public app files; publishes no production secrets",async()=>{
- const status=await build("seo-test-output",{shops:sample,services});
+ const fixtures=["js/__private_test.pem","css/__private_test.json","images/__private_test.bak"];
+ for(const file of fixtures)await fs.writeFile(file,"NONSECRET TEST FIXTURE",{flag:"wx"});
+ let status;
+ try{status=await build("seo-test-output",{shops:sample,services});}
+ finally{await Promise.all(fixtures.map(file=>fs.rm(file,{force:true})));}
  const root=path.resolve("seo-test-output");
  try{
    assert.equal(status.counts.products,3);
    for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","css/storefront-loading.css","css/homepage-loading.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
-   for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css"])await assert.rejects(fs.access(path.join(root,name)));
+   for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css","admin-delivery-partners.html","js/admin-delivery-partners.js","css/admin-delivery-partners.css",...fixtures])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
    assert.match(await fs.readFile(path.join(root,"admin-featured.html"),"utf8"),/name="robots" content="noindex, follow"/);

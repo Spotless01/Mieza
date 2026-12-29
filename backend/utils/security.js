@@ -45,6 +45,7 @@ function securityHeaders(req,res,next) {
     "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
     "Cache-Control":"no-store"
   });
+  if(req.secure)res.set("Strict-Transport-Security","max-age=31536000");
   next();
 }
 function allowedOrigins(env=process.env) {

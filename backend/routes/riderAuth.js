@@ -879,7 +879,7 @@ miezadelivery.com/admin-login.html`
         "RIDER REGISTRATION ERROR:"
       );
 
-      console.error(err);
+      console.error("Request failed:", err.name || "Error");
 
 
       res.status(500).json({

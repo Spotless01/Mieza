@@ -4,11 +4,12 @@ const router = express.Router();
 
 router.get("/payment-options", (req,res)=>res.json({payOnDelivery:process.env.ENABLE_PAY_ON_DELIVERY !== "false"}));
 router.get("/mapbox", (req, res) => {
-
-  res.json({
-    token: process.env.MAPBOX_TOKEN
-  });
-
+  // Public Mapbox tokens are meant for browsers; secret tokens never are.
+  const token = process.env.MAPBOX_PUBLIC_TOKEN || process.env.MAPBOX_TOKEN || "";
+  if (!/^pk\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token) || token.length > 2048) {
+    return res.status(503).json({ message: "Map service is not currently available." });
+  }
+  return res.json({ token });
 });
 
 const Settings =
@@ -28,7 +29,7 @@ router.get("/delivery-estimate", async (req, res) => {
     }
     return res.json({ minMinutes, maxMinutes });
   } catch (err) {
-    console.error("Delivery estimate lookup failed:", err.message);
+    console.error("Delivery estimate lookup failed:", err.name || "Error");
     return res.status(503).json({ message: "Delivery estimate is not currently available." });
   }
 });
@@ -53,7 +54,7 @@ router.get("/settings", async (req, res) => {
   } catch (err) {
 
     res.status(500).json({
-      message: err.message
+      message: "Unable to complete request."
     });
 
   }

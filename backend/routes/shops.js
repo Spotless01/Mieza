@@ -437,7 +437,7 @@ if (subcategory !== undefined) {
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
     }
   }
@@ -472,7 +472,7 @@ router.delete(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
     }
   }
@@ -552,7 +552,7 @@ router.get(
 
     } catch (err) {
 
-      console.log(err);
+      console.error("Request failed:", err.name || "Error");
 
       res.status(500).json({
         message: "Server error"
@@ -607,7 +607,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -664,7 +664,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }

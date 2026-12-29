@@ -110,7 +110,7 @@ res.json({
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -152,7 +152,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -192,7 +192,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -249,7 +249,7 @@ vendorEmail:
   } catch (err) {
 
     res.status(500).json({
-      message: err.message
+      message: "Unable to complete request."
     });
 
   }
@@ -467,7 +467,7 @@ vendorCommissionPaid,
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -620,7 +620,7 @@ commissionPaid,
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -1353,7 +1353,7 @@ router.get(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -1904,7 +1904,7 @@ settings.paystackSplitEnabled =
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -1951,7 +1951,7 @@ res.json({
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -1998,7 +1998,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2044,7 +2044,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2103,7 +2103,7 @@ router.delete(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2162,7 +2162,7 @@ router.delete(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2599,7 +2599,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2636,7 +2636,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2673,7 +2673,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2711,7 +2711,7 @@ router.delete(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -2767,7 +2767,7 @@ router.get(
         status: status || "all"
       });
     } catch (err) {
-      console.error("Admin ride activity error:", err.message);
+      console.error("Admin ride activity error:", err.name || "Error");
       res.status(500).json({ message: "Unable to load ride activity." });
     }
   }

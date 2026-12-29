@@ -247,7 +247,7 @@ Thank you for shopping with Mieza.`
 
   console.log(
     "Customer SMS failed:",
-    err.message
+    err.name || "Error"
   );
 
 }
@@ -336,7 +336,7 @@ try {
 
   console.log(
     "Customer email failed:",
-    err.message
+    err.name || "Error"
   );
 
 }
@@ -410,14 +410,14 @@ ${pod ? "PAY ON DELIVERY: Prepare the order now. Confirm MoMo payment when the r
   );
 
   console.log(
-    `Vendor SMS sent to ${shop.phone}`
+    `Vendor SMS sent`
   );
 
 } catch (smsError) {
 
   console.log(
     "Vendor SMS failed:",
-    smsError.message
+    smsError.name || "Error"
   );
 
 }
@@ -493,14 +493,14 @@ try {
   );
 
   console.log(
-    `Vendor email sent to ${shop.email}`
+    `Vendor email sent`
   );
 
 } catch (mailError) {
 
   console.log(
     "Vendor email failed:",
-    mailError.message
+    mailError.name || "Error"
   );
 
 }
@@ -552,16 +552,16 @@ Open the Mieza admin dashboard to review.`;
         notifiedEmails.add(admin.email.toLowerCase());
         notificationTasks.push(
           sendEmail(admin.email, adminSubject, adminHtml)
-            .then(() => console.log(`New order email sent to ${admin.role}: ${admin.email}`))
-            .catch(error => console.error(`New order email failed for ${admin.email}:`, error.message))
+            .then(() => console.log(`New order email sent to administrator`))
+            .catch(error => console.error(`New order email failed:`, error.name || "Error"))
         );
       }
 
       if (admin.phone) {
         notificationTasks.push(
           sendSMS(admin.phone, adminText)
-            .then(() => console.log(`New order SMS sent to ${admin.role}: ${admin.phone}`))
-            .catch(error => console.error(`New order SMS failed for ${admin.phone}:`, error.message))
+            .then(() => console.log(`New order SMS sent to administrator`))
+            .catch(error => console.error(`New order SMS failed:`, error.name || "Error"))
         );
       }
     }
@@ -576,8 +576,8 @@ Open the Mieza admin dashboard to review.`;
     if (legacyAdminEmail && !ownerEmailExists && !notifiedEmails.has(legacyAdminEmail)) {
       notificationTasks.push(
         sendEmail(legacyAdminEmail, adminSubject, adminHtml)
-          .then(() => console.log(`Legacy founder order email sent to ${legacyAdminEmail}`))
-          .catch(error => console.error(`Legacy founder order email failed:`, error.message))
+          .then(() => console.log(`Legacy founder order email sent`))
+          .catch(error => console.error(`Legacy founder order email failed:`, error.name || "Error"))
       );
     }
 
@@ -587,7 +587,7 @@ Open the Mieza admin dashboard to review.`;
       `${notificationResults.filter(result => result.status === "rejected").length} rejected.`
     );
   } catch (adminNotificationError) {
-    console.error("Unable to prepare admin order notifications:", adminNotificationError.message);
+    console.error("Unable to prepare admin order notifications:", adminNotificationError.name || "Error");
   }
 
 }
@@ -596,10 +596,10 @@ Open the Mieza admin dashboard to review.`;
 
   } catch (err) {
 
-    console.log(err);
+    console.error("Request failed:", err.name || "Error");
 
     res.status(500).json({
-      message: err.message
+      message: "Unable to complete request."
     });
   }
 });
@@ -625,7 +625,7 @@ router.get(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
     }
   }
@@ -690,7 +690,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -773,7 +773,7 @@ if (
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -1309,7 +1309,7 @@ order.customerNotifications.push({
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
     }
   }

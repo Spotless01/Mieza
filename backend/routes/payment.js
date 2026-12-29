@@ -22,7 +22,7 @@ router.get("/verify/:reference", require("../middleware/adminMiddleware"), requi
 
     const response = await axios.get(
       `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${credentials.secretKey}` }, timeout: 15000 }
+      { headers: { Authorization: `Bearer ${credentials.secretKey}` }, timeout: 15000, maxRedirects: 0 }
     );
 
     return res.status(200).json({
@@ -31,11 +31,11 @@ router.get("/verify/:reference", require("../middleware/adminMiddleware"), requi
       data: response.data?.data ? {reference:response.data.data.reference,status:response.data.data.status,amount:response.data.data.amount,currency:response.data.data.currency} : null
     });
   } catch (err) {
-    const status = err.response?.status || 500;
-    console.error("Paystack verification failed:", err.response?.data?.message || err.message);
+    const status = err.response?.status === 404 ? 404 : 502;
+    console.error("Paystack verification failed:", err.name || "Error");
     return res.status(status).json({
       status: false,
-      message: err.response?.data?.message || "Unable to verify payment at this time."
+      message: "Unable to verify payment at this time."
     });
   }
 });
@@ -49,7 +49,7 @@ router.post("/webhook", async (req, res) => {
 
     const signature = req.get("x-paystack-signature") || "";
     const rawBody = req.rawBody;
-    if (!signature || !rawBody) return res.sendStatus(400);
+    if (!/^[a-f0-9]{128}$/i.test(signature) || !Buffer.isBuffer(rawBody)) return res.sendStatus(400);
 
     const expected = crypto.createHmac("sha512", credentials.secretKey).update(rawBody).digest("hex");
     const suppliedBuffer = Buffer.from(signature, "hex");
@@ -60,11 +60,11 @@ router.post("/webhook", async (req, res) => {
 
     const event = req.body?.event;
     const transferReference = req.body?.data?.reference;
-    if (typeof event !== "string") return res.sendStatus(400);
+    if (typeof event !== "string" || event.length > 80) return res.sendStatus(400);
 
     // Transfer states are only finalised by a signed Paystack webhook, not by
     // the initial API response (which may only mean the transfer was queued).
-    if (["transfer.success", "transfer.failed", "transfer.reversed"].includes(event) && transferReference) {
+    if (["transfer.success", "transfer.failed", "transfer.reversed"].includes(event) && typeof transferReference === "string" && transferReference.length > 0 && transferReference.length <= 100) {
       const settlement = await Settlement.findOne({ paystackTransferReference: transferReference });
       if (settlement) {
         const nextStatus = event === "transfer.success" ? "completed" : "failed";
@@ -80,10 +80,10 @@ router.post("/webhook", async (req, res) => {
       }
     }
 
-    console.info("Authenticated Paystack webhook received:", event);
+    console.info("Authenticated Paystack webhook received.");
     return res.sendStatus(200);
   } catch (err) {
-    console.error("Paystack webhook error:", err.message);
+    console.error("Paystack webhook error:", err.name || "Error");
     return res.sendStatus(500);
   }
 });

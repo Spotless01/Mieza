@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Delivery Partners | Mieza Admin</title>
+<link rel="stylesheet" href="css/admin-delivery-partners.css">
+</head>
+<body>
+<header><a href="admin-dashboard.html">← Admin dashboard</a><span>MIEZA · OPERATIONS</span></header>
+<main>
+<h1>Delivery Partners</h1>
+<p class="intro">Prepare Dawurobo's integration without changing the way existing orders are delivered.</p>
+<section id="gate" role="status" aria-live="polite">Verifying secure owner access…</section>
+<div id="workspace" hidden>
+<section class="panel partner">
+  <div><h2>Dawurobo</h2><p>Sandbox only · Live dispatch locked</p></div>
+  <span class="pill" id="mode">Checking…</span>
+  <div class="actions"><button type="button" id="refresh">Refresh status</button><button type="button" id="health" disabled>Test API connection</button></div>
+</section>
+<section class="panel"><h2>Connection and readiness</h2>
+<dl>
+  <div><dt>Staging credentials</dt><dd id="credentials">—</dd></div>
+  <div><dt>Signed webhook</dt><dd id="webhook">—</dd></div>
+  <div><dt>Confirmed test bookings</dt><dd id="bookings">—</dd></div>
+  <div><dt>Order read / track</dt><dd id="reads">—</dd></div>
+  <div><dt>Marketplace dispatch</dt><dd>Disabled (existing riders unchanged)</dd></div>
+</dl>
+<p id="setup">Configure staging secrets in the backend environment. Never enter API keys in this browser.</p>
+</section>
+<section class="panel">
+<h2>Sandbox delivery tests</h2>
+<p>Three synthetic Accra parcels, using test addresses and contacts only. These do not represent Obuasi coverage, real customer orders, or negotiated prices. Create, read, track and cancel test deliveries.</p>
+<div id="tests" class="test-list"></div>
+</section>
+<section class="panel"><h2>Before activating live deliveries</h2>
+<ul><li>Confirm single-order pickup, Obuasi coverage and food delivery.</li><li>Agree rates, payment collection, cancellations, returns and proof of delivery.</li><li>Complete staging checks, data-sharing terms and a controlled pilot.</li></ul>
+<p>Production activation is not available in this release.</p>
+</section>
+</div>
+</main>
+<script src="js/admin-access.js?v=20261228-mfa"></script>
+<script src="js/admin-delivery-partners.js"></script>
+</body>
+</html>

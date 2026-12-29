@@ -98,7 +98,7 @@ router.post("/", require("../utils/orderAccess").requireOrderAccess(req=>req.bod
 
   catch(err){
 
-    console.log(err);
+    console.error("Request failed:", err.name || "Error");
 
     res.status(500).json({
       message:

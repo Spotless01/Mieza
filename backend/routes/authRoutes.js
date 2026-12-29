@@ -122,7 +122,7 @@ if (!shop.isActive) {
 
   } catch (err) {
 
-    console.error(err);
+    console.error("Request failed:", err.name || "Error");
 
     res.status(500).json({
       message: "Server error"

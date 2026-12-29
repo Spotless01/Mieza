@@ -38,7 +38,7 @@ router.get(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -67,7 +67,7 @@ router.put(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }
@@ -98,7 +98,7 @@ router.get(
     } catch (err) {
 
       res.status(500).json({
-        message: err.message
+        message: "Unable to complete request."
       });
 
     }

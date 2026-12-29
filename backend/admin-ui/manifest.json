@@ -1,6 +1,7 @@
 [
   "admin-analytics.html",
   "admin-dashboard.html",
+  "admin-delivery-partners.html",
   "admin-featured.html",
   "admin-login.html",
   "admin-security.html",
@@ -10,6 +11,7 @@
   "admin-shop-details.html",
   "admin-users.html",
   "change-admin-password.html",
+  "css/admin-delivery-partners.css",
   "css/admin-delivery-reports.css",
   "css/admin-featured.css",
   "css/admin-security.css",
@@ -22,6 +24,7 @@
   "js/admin-alerts.js",
   "js/admin-analytics.js",
   "js/admin-dashboard.js",
+  "js/admin-delivery-partners.js",
   "js/admin-delivery-reports.js",
   "js/admin-featured.js",
   "js/admin-login.js",

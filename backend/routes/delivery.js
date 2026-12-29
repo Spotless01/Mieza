@@ -181,10 +181,10 @@ const PER_KM_RATE =
 
   } catch (err) {
 
-    console.log(err);
+    console.error("Request failed:", err.name || "Error");
 
     res.status(500).json({
-      message: err.message
+      message: "Unable to complete request."
     });
 
   }
