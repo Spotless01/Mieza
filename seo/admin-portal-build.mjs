@@ -5,7 +5,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const dest=path.join(root,"backend/admin-ui");
-const html=["admin-login.html","admin-dashboard.html","admin-security.html","admin-delivery-partners.html","admin-analytics.html","admin-featured.html","admin-seo.html","admin-settings.html","admin-settlements.html","admin-shop-details.html","admin-users.html","change-admin-password.html"];
+const html=["admin-login.html","admin-dashboard.html","admin-security.html","admin-delivery-partners.html","admin-delivery-network.html","admin-analytics.html","admin-featured.html","admin-seo.html","admin-settings.html","admin-settlements.html","admin-shop-details.html","admin-users.html","change-admin-password.html"];
 const files=new Map();
 for(const name of html){
   let body=await fs.readFile(path.join(root,name),"utf8");

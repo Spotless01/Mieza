@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Delivery Partners | Mieza Admin</title>
+<link rel="stylesheet" href="css/admin-delivery-partners.css">
+<link rel="stylesheet" href="css/admin-delivery-network.css">
+<script src="/js/admin-origin.js"></script></head>
+<body>
+<header><a href="admin-dashboard.html">← Admin dashboard</a><span>MIEZA · OPERATIONS</span></header>
+<main>
+<h1>Delivery Partners</h1>
+<p class="intro">Manage logistics partners, compare planned coverage and rehearse assignment and fallback workflows.</p>
+<div class="notice"><strong>Live dispatch locked</strong><p>Directory and simulations only. Existing Mieza rider operations, payments and customer orders are unchanged.</p></div>
+<div id="networkStatus" role="status" aria-live="polite">Verifying secure owner access…</div>
+<div id="networkWorkspace" hidden>
+<div class="network-toolbar"><a class="action-link" href="admin-delivery-partners.html">Dawurobo API sandbox →</a><button type="button" id="networkRefresh" class="secondary">Refresh</button></div>
+<div class="network-metrics" aria-label="Directory summary">
+<div><span>Partners</span><strong id="partnerCount">—</strong></div><div><span>Planning enabled</span><strong id="enabledCount">—</strong></div><div><span>Recent simulations</span><strong id="trialCount">—</strong></div>
+</div>
+<nav class="network-tabs" aria-label="Delivery network sections">
+<button type="button" data-tab="directory" aria-current="page">Partner directory</button>
+<button type="button" data-tab="planner" class="secondary">Routing simulator</button>
+<button type="button" data-tab="results" class="secondary">Trial results</button>
+</nav>
+<section id="network-directory" class="workspace-panel">
+<div class="section-head"><div><h2>Partner directory</h2><p>Manually configured terms; no provider is enabled for real deliveries.</p></div><button id="addPartner" type="button">Add partner</button></div>
+<form id="partnerEditor" class="panel network-form" hidden>
+<div class="section-head"><h2 id="editorTitle">Add partner</h2><button type="button" id="closeEditor" class="secondary">Close</button></div>
+<div class="form-grid">
+<label>Company name<input id="partnerName" maxlength="80" required placeholder="e.g. Local courier"></label>
+<label>Integration type<select id="partnerMode"><option value="manual">Manual partner</option><option value="api_pending">API integration pending</option><option value="dawurobo_sandbox">Dawurobo sandbox adapter</option><option value="internal">Existing Mieza riders</option></select></label>
+</div>
+<label class="toggle-row"><input id="partnerEnabled" type="checkbox"> Enable for planning simulations only</label>
+<p class="hint" id="editorHint">New partners start disabled. Save first, then edit and explicitly enable planning.</p>
+<h3>Coverage and indicative rates</h3>
+<p>Enter exact town-to-town coverage and estimates in GH₵. Local food and parcel routes use the same town at both ends; intercity routes use different towns. Unknown rates may remain blank.</p>
+<div id="coverageRows"></div>
+<button type="button" id="addCoverage" class="secondary">+ Add coverage route</button>
+<div class="form-actions"><button type="submit" id="savePartner">Save partner</button></div>
+</form>
+<div id="partnerList" class="partner-grid"></div>
+</section>
+<section id="network-planner" class="workspace-panel" hidden>
+<div class="section-head"><div><h2>Routing simulator</h2><p>Use towns only — never enter customer addresses, phone numbers or real order IDs.</p></div></div>
+<form id="plannerForm" class="panel network-form">
+<div class="form-grid">
+<label>Pickup town<input id="planOrigin" required maxlength="60" placeholder="Obuasi"></label>
+<label>Destination town<input id="planDestination" required maxlength="60" placeholder="Obuasi"></label>
+<label>Delivery type<select id="planService"><option value="food">Local food</option><option value="parcel">Local parcel</option><option value="intercity">Intercity parcel</option></select></label>
+<label>Preference<select id="planPreference"><option value="cost">Lowest estimated fee</option><option value="speed">Shortest maximum ETA</option></select></label>
+</div>
+<div class="form-actions"><button type="submit">Compare eligible partners</button></div>
+</form>
+<div id="comparison" class="panel" hidden>
+<h3>Planning comparison</h3><p>Estimates are stored configuration, not live quotes or proof of availability.</p>
+<div id="candidateList"></div>
+<div id="incompleteList"></div>
+<div id="trialCreate" class="form-actions" hidden><label>Simulation assignment<select id="selectPartner"></select></label><button type="button" id="createTrial">Create simulation</button></div>
+</div>
+</section>
+<section id="network-results" class="workspace-panel" hidden>
+<div class="section-head"><div><h2>Trial results</h2><p>Most recent 30 simulated trials. These are not real bookings, delivery performance or settlements.</p></div></div>
+<div id="trialMetrics" class="network-metrics"></div>
+<div id="trialList"></div>
+</section>
+</div>
+</main>
+<script src="js/admin-access.js?v=20261228-mfa"></script>
+<script src="js/admin-delivery-network.js"></script>
+</body>
+</html>

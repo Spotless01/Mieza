@@ -109,6 +109,7 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/checkout-verification", require("./routes/checkoutVerification").router);
 app.use("/api/sms-preferences", require("./routes/smsPreferences"));
 app.use("/api/admin/delivery-partners", deliveryPartners.makeRouter());
+app.use("/api/admin/delivery-network", require("./routes/deliveryNetwork").makeRouter());
 app.use("/api/admin/customer-sms", require("./routes/smsBroadcast"));
 app.use("/api/delivery-failures", require("./routes/deliveryFailures"));
 app.use("/api/orders", orderRoutes);
