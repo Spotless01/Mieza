@@ -17,7 +17,7 @@ function adminPortal(req,res,next){
     "Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://miezadelivery.com; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
   });
   // The isolated Delivery Partners page has no inline JS or CSS.
-  if(["admin-delivery-partners.html","admin-delivery-network.html"].includes(file))res.set("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'");
+  if(["admin-delivery-partners.html","admin-delivery-network.html","admin-delivery-integration.html"].includes(file))res.set("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'");
   return res.sendFile(file,{root:directory,dotfiles:"deny"});
 }
 async function catalogueStatus(req,res,next){

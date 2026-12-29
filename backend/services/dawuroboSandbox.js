@@ -25,6 +25,11 @@ function configuration(env = process.env) {
   return { enabled, configured: valid, webhookConfigured: webhookValid, key, secret, webhook,
     namespace: valid ? hash(key) : "" };
 }
+function proofId(env=process.env) {
+  const c=configuration(env);
+  if(!c.configured)return null;
+  return hash(JSON.stringify([c.key,c.secret,c.webhook,env.MIEZA_DAWUROBO_CREDENTIAL_GENERATION||"environment"]));
+}
 function safeConfiguration(env) {
   const {enabled, configured, webhookConfigured} = configuration(env);
   return {enabled, configured, webhookConfigured, productionDispatch:false};
@@ -120,6 +125,8 @@ function verifyTestWebhook(raw, signatureValue, {env=process.env,now=Date.now}={
     const t=typeof data.timestamp==="string"?Date.parse(data.timestamp):NaN;
     if(!Number.isFinite(t)||t>now()+60000||t<now()-2*3600000)throw new PartnerError("STALE_TEST",422);
   }
-  return {event,digest:hash(raw),namespace:c.namespace};
+  const digest=hash(raw);
+  return {event,digest,namespace:c.namespace,proof:data.timestamp===undefined?null:proofId(env),
+    receiptId:crypto.createHmac("sha256",c.webhook).update(digest).digest("hex")};
 }
-module.exports={PartnerError,slots,configuration,safeConfiguration,requireConfig,signature,call,fixture,safeSummary,remoteId,verifyTestWebhook};
+module.exports={PartnerError,slots,configuration,proofId,safeConfiguration,requireConfig,signature,call,fixture,safeSummary,remoteId,verifyTestWebhook};

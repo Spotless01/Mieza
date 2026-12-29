@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Logistics Integration Centre | Mieza Admin</title>
+<link rel="stylesheet" href="css/admin-delivery-partners.css">
+<link rel="stylesheet" href="css/admin-delivery-network.css">
+<link rel="stylesheet" href="css/admin-delivery-integration.css">
+</head>
+<body>
+<header><a href="admin-delivery-network.html">← Delivery Partners</a><span>MIEZA · OPERATIONS</span></header>
+<main>
+<h1>Logistics Integration Centre</h1>
+<p class="intro">Manage partner onboarding, secure staging credentials and integration readiness.</p>
+<div class="notice"><strong>Live dispatch locked</strong><p>Staging only. Real orders, riders, payments and settlements are unchanged.</p></div>
+<div id="integrationStatus" role="status" aria-live="polite">Verifying secure owner access…</div>
+<div id="integrationWorkspace" hidden>
+<div class="network-toolbar"><a class="action-link" href="admin-delivery-network.html">Partner directory &amp; routing simulator</a><button type="button" id="integrationRefresh" class="secondary">Refresh</button></div>
+<section class="panel">
+<div class="section-head"><div><h2>Dawurobo API</h2><p>Reviewed staging adapter · no production credentials</p></div><span id="integrationMode" class="pill neutral">Checking</span></div>
+<dl>
+<div><dt>Credential source</dt><dd id="credentialSource">—</dd></div>
+<div><dt>Encrypted vault</dt><dd id="vaultReady">—</dd></div>
+<div><dt>Staging credentials</dt><dd id="credentialState">—</dd></div>
+<div><dt>Backend sandbox gate</dt><dd id="serverGate">—</dd></div>
+<div><dt>Last API connection check</dt><dd id="healthState">—</dd></div>
+<div><dt>Current signed webhook test</dt><dd id="webhookState">—</dd></div>
+</dl>
+<p id="vaultHint">Credential values are never displayed after saving.</p>
+<div class="actions"><button type="button" id="openCredentials" disabled>Set staging credentials</button><button type="button" id="openEnable" disabled>Enable sandbox</button><button type="button" id="pauseSandbox" class="secondary" disabled>Pause sandbox</button><button type="button" id="testHealth" class="secondary" disabled>Test API connection</button></div>
+<form id="credentialForm" class="network-form sensitive-form" autocomplete="off" hidden>
+<h3 id="credentialTitle">Set staging credentials</h3>
+<p id="replaceHint" hidden>Pause the sandbox, wait at least one minute, reconcile existing or uncertain test bookings with Dawurobo, and revoke old credentials before replacement.</p>
+<div class="form-grid">
+<label>Staging API key<input id="stagingKey" type="password" autocomplete="off" maxlength="267" required spellcheck="false"></label>
+<label>Staging signing secret<input id="signingSecret" type="password" autocomplete="off" maxlength="259" required spellcheck="false"></label>
+<label>Staging webhook secret<input id="webhookSecret" type="password" autocomplete="off" maxlength="512" required spellcheck="false"></label>
+</div>
+<label class="toggle-row" id="reconcileLabel" hidden><input type="checkbox" id="reconciled"> Old credentials revoked and previous tests reconciled.</label>
+<div class="form-grid step-grid">
+<label>Current admin password<input id="credentialPassword" type="password" autocomplete="off" maxlength="72" required></label>
+<label>Fresh authenticator code<input id="credentialCode" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+</div>
+<p class="hint">Use a new six-digit code, not the code you just used to sign in. Credentials are encrypted on the backend and the sandbox stays paused after saving.</p>
+<div class="form-actions"><button type="submit">Encrypt and save</button><button type="button" class="secondary" id="closeCredentials">Cancel</button></div>
+</form>
+<form id="enableForm" class="network-form sensitive-form" autocomplete="off" hidden>
+<h3>Enable staging sandbox</h3>
+<p>Only synthetic test bookings can be created. This does not activate marketplace dispatch.</p>
+<div class="form-grid">
+<label>Current admin password<input id="enablePassword" type="password" autocomplete="off" maxlength="72" required></label>
+<label>Fresh authenticator code<input id="enableCode" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+</div>
+<div class="form-actions"><button type="submit">Enable staging only</button><button type="button" class="secondary" id="closeEnable">Cancel</button></div>
+</form>
+</section>
+<section class="panel">
+<h2>Sandbox evidence</h2>
+<p>Connection and signed callback evidence is scoped to the current credentials. Booking counts use the current staging API account; they are not real delivery performance.</p>
+<div class="network-metrics">
+<div><span>Confirmed test bookings</span><strong id="testBookings">—</strong></div>
+<div><span>Read / track tested</span><strong id="testReads">—</strong></div>
+<div><span>Confirmed cancellation</span><strong id="testCancels">—</strong></div>
+<div><span>Unconfirmed bookings</span><strong id="testUnknown">—</strong></div>
+</div>
+<p>Signed test callback URL (share with the partner, not the secret):</p>
+<code class="callback-url">https://mieza.onrender.com/api/delivery-partners/dawurobo/webhook</code>
+<p class="hint">Only timestamped, authenticated test events count as current webhook evidence. Existing order events never update marketplace orders here.</p>
+<a class="action-link" href="admin-delivery-partners.html">Open Dawurobo sandbox tests →</a>
+</section>
+<section class="panel">
+<h2>Partner onboarding review</h2>
+<p>Record the operational checks you have actually completed for each external partner. A checked item is your manual record, not automatic provider verification or production approval.</p>
+<label class="partner-select">Partner<select id="reviewPartner"></select></label>
+<form id="reviewForm" class="network-form" hidden>
+<p id="reviewSummary"></p>
+<div id="reviewChecks"></div>
+<div class="form-actions"><button type="submit">Save review checklist</button></div>
+</form>
+<p id="futureAdapter" class="hint"></p>
+</section>
+<section class="panel"><h2>Future live operations</h2><p>Dispatch, payment collection, vendor and carrier settlements and real performance reports require a separate approved production integration. No activation control is exposed in this release.</p><a class="action-link" href="admin-delivery-network.html">Review simulated outcomes in Delivery Partners</a></section>
+</div>
+</main>
+<script src="js/admin-access.js?v=20261228-mfa"></script>
+<script src="js/admin-delivery-integration.js"></script>
+</body>
+</html>

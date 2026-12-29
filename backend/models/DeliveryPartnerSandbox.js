@@ -10,8 +10,9 @@ const testSchema=new mongoose.Schema({
 },{timestamps:true,versionKey:false});
 const receiptSchema=new mongoose.Schema({
   _id:String,namespace:{type:String,required:true,select:false},event:String,
-  receivedAt:{type:Date,default:Date.now},expiresAt:{type:Date,required:true}
+  proof:{type:String,select:false},receivedAt:{type:Date,default:Date.now},expiresAt:{type:Date,required:true}
 },{versionKey:false});
 receiptSchema.index({expiresAt:1},{expireAfterSeconds:0});
 receiptSchema.index({namespace:1,receivedAt:-1});
+receiptSchema.index({proof:1,receivedAt:-1});
 module.exports={SandboxTest:mongoose.model("DeliveryPartnerSandbox",testSchema),SandboxReceipt:mongoose.model("DeliveryPartnerSandboxReceipt",receiptSchema)};

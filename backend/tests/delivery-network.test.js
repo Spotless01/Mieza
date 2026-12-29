@@ -143,7 +143,13 @@ test("network routes cannot call external providers, read orders or move money; 
     assert.ok(JSON.parse(read("backend/admin-ui/manifest.json")).includes(file));
     assert.ok(read("seo/build.mjs").includes(file.split("/").at(-1)));
   }
-  assert.match(read("backend/utils/adminPortal.js"),/\["admin-delivery-partners.html","admin-delivery-network.html"\].includes\(file\)/);
+  const {adminPortal}=require("../utils/adminPortal");
+  for(const file of ["admin-delivery-partners.html","admin-delivery-network.html","admin-delivery-integration.html"]){
+    const headers={};
+    adminPortal({headers:{host:"mieza.onrender.com"},method:"GET",path:"/"+file},{set:(k,v)=>typeof k==="string"?headers[k]=v:Object.assign(headers,k),sendFile:f=>assert.equal(f,file)},()=>assert.fail("Protected page was not served"));
+    assert.match(headers["Content-Security-Policy"],/script-src 'self'; style-src 'self'; connect-src 'self'/);
+    assert.doesNotMatch(headers["Content-Security-Policy"],/unsafe-inline/);
+  }
   const js=read("js/admin-delivery-network.js");assert.doesNotMatch(js,/innerHTML|outerHTML|insertAdjacentHTML|eval\(/);
   assert.match(js,/credentials:"same-origin"/);
 });

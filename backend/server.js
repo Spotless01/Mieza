@@ -83,7 +83,9 @@ app.get("/catalog/status.json",catalogueStatus);
 app.use("/api",rateLimit({windowMs:60000,max:600}));
 // Sandbox webhook must verify the original bytes, before the JSON parser.
 const deliveryPartners = require("./routes/deliveryPartners");
-app.post("/api/delivery-partners/dawurobo/webhook", rateLimit({windowMs:60000,max:60}), express.raw({type:"application/json",limit:"64kb",inflate:false}), deliveryPartners.makeWebhook());
+const deliveryIntegration = require("./routes/deliveryIntegration");
+const deliveryAdapterOptions = deliveryIntegration.adapters();
+app.post("/api/delivery-partners/dawurobo/webhook", rateLimit({windowMs:60000,max:60}), express.raw({type:"application/json",limit:"64kb",inflate:false}), deliveryPartners.makeWebhook(deliveryAdapterOptions));
 app.use(express.json({
   limit:"128kb",
   verify: (req, res, buffer) => {
@@ -108,7 +110,8 @@ app.use("/api/featured-products", require("./routes/featuredProducts"));
 app.use("/api/services", serviceRoutes);
 app.use("/api/checkout-verification", require("./routes/checkoutVerification").router);
 app.use("/api/sms-preferences", require("./routes/smsPreferences"));
-app.use("/api/admin/delivery-partners", deliveryPartners.makeRouter());
+app.use("/api/admin/delivery-partners", deliveryPartners.makeRouter(deliveryAdapterOptions));
+app.use("/api/admin/delivery-integration", deliveryIntegration.makeRouter());
 app.use("/api/admin/delivery-network", require("./routes/deliveryNetwork").makeRouter());
 app.use("/api/admin/customer-sms", require("./routes/smsBroadcast"));
 app.use("/api/delivery-failures", require("./routes/deliveryFailures"));

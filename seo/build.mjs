@@ -138,12 +138,12 @@ export async function build(out, {shops,services}={}){
   const catalog=buildCatalogue(shops??await getJSON("/api/shops"),services??await getJSON("/api/services"),{product,shop});
   await fs.rm(target,{recursive:true,force:true});await fs.mkdir(target,{recursive:true});
   for(const name of await fs.readdir(ROOT)){
-    if(["admin-delivery-partners.html","admin-delivery-network.html"].includes(name))continue;
+    if(["admin-delivery-partners.html","admin-delivery-network.html","admin-delivery-integration.html"].includes(name))continue;
     if(fsSync.lstatSync(path.join(ROOT,name)).isSymbolicLink())continue;
     if(/^[\w.-]+\.html$/.test(name)||["CNAME","robots.txt","sitemap.xml","manifest.json","manifest-checksum.txt","twa-manifest.json","service-worker.js","favicon.ico","favicon.png","favicon-16.png","store_icon.png",".nojekyll"].includes(name))await fs.copyFile(path.join(ROOT,name),path.join(target,name));
   }
   for(const name of ["css","js","images","icons",".well-known"]){
-    try{await fs.cp(path.join(ROOT,name),path.join(target,name),{recursive:true,filter:(src)=>{const base=path.basename(src);if(["admin-delivery-partners.js","admin-delivery-partners.css","admin-delivery-network.js","admin-delivery-network.css"].includes(base))return false; if(fsSync.lstatSync(src).isSymbolicLink())return false; if(fsSync.lstatSync(src).isDirectory())return !base.startsWith(".")||base===".well-known";return !base.startsWith(".")&&({css:/\.css$/i,js:/\.js$/i,images:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,icons:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,".well-known":/^(?:assetlinks\.json|security\.txt|apple-app-site-association)$/}[name]).test(base);}});}catch(e){if(e.code!=="ENOENT")throw e;}
+    try{await fs.cp(path.join(ROOT,name),path.join(target,name),{recursive:true,filter:(src)=>{const base=path.basename(src);if(["admin-delivery-partners.js","admin-delivery-partners.css","admin-delivery-network.js","admin-delivery-network.css","admin-delivery-integration.js","admin-delivery-integration.css"].includes(base))return false; if(fsSync.lstatSync(src).isSymbolicLink())return false; if(fsSync.lstatSync(src).isDirectory())return !base.startsWith(".")||base===".well-known";return !base.startsWith(".")&&({css:/\.css$/i,js:/\.js$/i,images:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,icons:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,".well-known":/^(?:assetlinks\.json|security\.txt|apple-app-site-association)$/}[name]).test(base);}});}catch(e){if(e.code!=="ENOENT")throw e;}
   }
   await fs.writeFile(path.join(target,".nojekyll"),"");
   const fixed=["/","/customer-terms.html","/shop-register.html","/rider-register.html"];
