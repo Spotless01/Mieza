@@ -2,37 +2,18 @@ const router=require("express").Router();
 const Subscription=require("../models/PushSubscription");
 const admin=require("../middleware/adminMiddleware");
 const role=require("../middleware/requireAdminRole");
+const {proof,matching,endpointAllowed}=require("../utils/pushSubscription");
+const {rateLimit}=require("../utils/security");
+const registrationLimit=rateLimit({windowMs:60000,max:30});
 const enabled=()=>Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT);
 router.get("/key",(req,res)=>res.json({key:enabled()?process.env.VAPID_PUBLIC_KEY:null}));
 
-router.post("/admin-subscribe",admin,(req,res,next)=>{req.adminSubscription=true;next();},subscribe);
-router.post("/subscribe",subscribe);
+router.post("/admin-subscribe",registrationLimit,admin,(req,res,next)=>{req.adminSubscription=true;next();},subscribe);
+router.post("/subscribe",registrationLimit,subscribe);
 async function subscribe(req, res) {
-  const { endpoint, keys } = req.body || {};
-
-  let u;
-
-  try {
-    u = new URL(endpoint);
-  } catch {
-    return res.sendStatus(400);
-  }
-
-  if (
-    u.protocol !== "https:" ||
-    !(
-      ["fcm.googleapis.com",
-       "updates.push.services.mozilla.com",
-       "web.push.apple.com"].includes(u.hostname) ||
-      u.hostname.endsWith(".notify.windows.com") ||
-      u.hostname.endsWith(".push.apple.com")
-    ) ||
-    !keys ||
-    !/^[A-Za-z0-9_-]{87}$/.test(keys.p256dh) ||
-    !/^[A-Za-z0-9_-]{22}$/.test(keys.auth)
-  ) {
-    return res.sendStatus(400);
-  }
+  const subscription=proof(req.body);
+  if(!subscription)return res.sendStatus(400);
+  const {keys}=subscription;
 
   try {
     if (Subscription.db.readyState !== 1) {
@@ -42,9 +23,9 @@ async function subscribe(req, res) {
     }
 
     await Subscription.updateOne(
-      { endpoint },
+      matching(subscription),
       {
-        ...(req.adminSubscription ? {$setOnInsert:{customer:false}} : {}),
+        ...(req.adminSubscription ? {$setOnInsert:{customer:false},$unset:{supportChatId:1,supportExpiresAt:1,supportLastPushAt:1}} : {}),
         $set: {
           ...(req.adminSubscription ? {adminId:req.admin.id} : {customer:true}),
           keys: {
@@ -59,6 +40,8 @@ async function subscribe(req, res) {
     return res.sendStatus(204);
 
   } catch (error) {
+    // An endpoint is unique: never replace keys for an existing browser without proof.
+    if(error?.code===11000)return res.status(409).json({message:"Notification subscription changed. Turn notifications off and on again."});
     console.error("Push subscription failed:", error.name);
 
     return res.status(503).json({
@@ -67,13 +50,19 @@ async function subscribe(req, res) {
   }
 }
 
-router.post("/admin-unsubscribe",admin,async(req,res)=>{await Subscription.updateOne({endpoint:req.body.endpoint,adminId:req.admin.id},{$unset:{adminId:1}});res.sendStatus(204);});
-router.post("/unsubscribe", async (req, res) => {
+router.post("/admin-unsubscribe",registrationLimit,admin,async(req,res)=>{
+  if(!endpointAllowed(req.body?.endpoint))return res.sendStatus(400);
+  try{
+    await Subscription.updateOne({endpoint:req.body.endpoint,adminId:req.admin.id},{$unset:{adminId:1}},{maxTimeMS:10000});
+    res.sendStatus(204);
+  }catch(e){console.error("Admin push unsubscribe failed:",e?.name||"Error");res.sendStatus(503);}
+});
+router.post("/unsubscribe", registrationLimit, async (req, res) => {
   const { endpoint, auth } = req.body || {};
 
   if (
-    typeof endpoint !== "string" ||
-    typeof auth !== "string"
+    !endpointAllowed(endpoint) ||
+    typeof auth !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(auth)
   ) {
     return res.sendStatus(400);
   }

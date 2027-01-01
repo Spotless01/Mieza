@@ -105,6 +105,7 @@
         await post("/subscribe", subscription.toJSON());
         lastSyncedEndpoint = subscription.endpoint;
         lastSync = Date.now();
+        window.dispatchEvent(new Event("mieza-push-changed"));
       }
       return subscription;
     }
@@ -262,7 +263,7 @@
 
         <p style="font-size:14px;line-height:1.6;color:#53665f">
           Turn on notifications to receive exciting offers,
-          discounts, giveaways and important updates from Mieza.
+          discounts, giveaways support replies and important updates from Mieza.
         </p>
 
         <button id="miezaInviteEnable"
@@ -441,11 +442,12 @@
 
           alert(
             "Notifications enabled! You will now receive " +
-            "important offers and updates from Mieza."
+            "important offers, support replies and updates from Mieza."
           );
 
         } else {
           save(PREF, "disabled");
+          window.dispatchEvent(new Event("mieza-push-changed"));
           postpone(3);
           clearTimeout(retryTimer);
           repairNeeded = false;

@@ -1,6 +1,7 @@
 "use strict";
 const express=require("express");
 const core=require("../services/supportChat");
+const replyPush=require("../services/supportReplyPush");
 const auth=require("../middleware/adminMiddleware");
 const {rateLimit}=require("../utils/security");
 const allowedOrigins=new Set(["https://miezadelivery.com","https://www.miezadelivery.com","https://spotless01.github.io"]);
@@ -11,7 +12,7 @@ const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(e){console.error("S
 const noCache=(req,res,next)=>{res.set("Cache-Control","no-store");if(!["GET","HEAD"].includes(req.method)&&!req.is("application/json"))return fail(res,415,"JSON required.");next();};
 const credential=req=>{const header=req.get("Authorization");return typeof header==="string"&&header.startsWith("Support ")&&core.validToken(header.slice(8))?core.hash(header.slice(8)):null;};
 const sameMessage=(doc,m,sender,actor)=>doc?.messages.some(x=>x.id===m.id&&x.sender===sender&&x.text===m.text&&(!actor||String(doc.assignedTo)===actor));
-function publicRouter({db=core.store,now=()=>new Date(),notify=id=>core.notifyNewChat(id)}={}){
+function publicRouter({db=core.store,now=()=>new Date(),notify=id=>core.notifyNewChat(id),push=replyPush}={}){
   const r=express.Router();
   r.use(noCache,(req,res,next)=>{
     if(req.get("Origin")&&!allowedOrigins.has(req.get("Origin")))return fail(res,403,"Origin not allowed.");
@@ -20,16 +21,31 @@ function publicRouter({db=core.store,now=()=>new Date(),notify=id=>core.notifyNe
   r.get("/contact",wrap(async(req,res)=>{const numbers=await db.contacts();res.json({phones:numbers.length?numbers:[core.FALLBACK]});}));
   r.use("/chat",(req,res,next)=>{req.chatId=credential(req);if(!req.chatId)return fail(res,401,"Conversation credential required.");next();});
   r.get("/chat",wrap(async(req,res)=>{const doc=await db.get(req.chatId,now());if(!doc)return missing(res);res.json(core.conversation(doc));}));
+  async function tryLink(id,doc,details){
+    if(!details)return false;
+    try{return await push.link(id,doc,details);}catch(e){console.warn("Support push link unavailable:",e?.name||"Error");return false;}
+  }
+  r.post("/chat/push",rateLimit({windowMs:60000,max:10,key:req=>req.chatId}),wrap(async(req,res)=>{
+    const doc=await db.get(req.chatId,now());if(!doc)return missing(res);
+    res.json({linked:await tryLink(req.chatId,doc,req.body)});
+  }));
+  r.post("/chat/push/unlink",rateLimit({windowMs:60000,max:10,key:req=>req.chatId}),wrap(async(req,res)=>{
+    if(!core.empty(req.body))return fail(res,400,"Invalid unlink request.");
+    await push.unlink(req.chatId);res.json({linked:false});
+  }));
   r.post("/chat",rateLimit({windowMs:3600000,max:8}),wrap(async(req,res)=>{
-    const m=core.input(req.body);if(!m)return fail(res,400,"Enter a message of 1 to 1200 characters.");
+    const optional=req.body&&typeof req.body==="object"&&!Array.isArray(req.body)&&Object.hasOwn(req.body,"push");
+    const {push:details,...message}=optional?req.body:{push:null};
+    const m=core.input(optional?message:req.body);if(!m)return fail(res,400,"Enter a message of 1 to 1200 characters.");
     const time=now(),id=req.chatId;
+    const response=async doc=>({...core.conversation(doc),...(optional?{pushLinked:await tryLink(id,doc,details)}:{})});
     const existing=await db.get(id,time);
-    if(existing)return res.json(core.conversation(existing));
+    if(existing)return res.json(await response(existing));
     if(!await db.reserve("chats",core.MAX_STARTS,time))return fail(res,429,"Chat capacity reached. Please use a support line.");
     let doc;try{doc=await db.create(id,{...m,sender:"customer",at:time},time);}catch(e){
-      if(e.code!==11000)throw e;doc=await db.get(id,time);if(!doc)return missing(res);return res.json(core.conversation(doc));
+      if(e.code!==11000)throw e;doc=await db.get(id,time);if(!doc)return missing(res);return res.json(await response(doc));
     }
-    res.status(201).json(core.conversation(doc));
+    res.status(201).json(await response(doc));
     // A failed or interrupted SMS never discards a saved chat; not retried.
     Promise.resolve().then(()=>notify(id)).catch(()=>{});
   }));
@@ -42,7 +58,7 @@ function publicRouter({db=core.store,now=()=>new Date(),notify=id=>core.notifyNe
   }));
   return r;
 }
-function adminRouter({db=core.store,authenticate=auth,now=()=>new Date(),env=process.env}={}){
+function adminRouter({db=core.store,authenticate=auth,now=()=>new Date(),env=process.env,notifyReply=id=>replyPush.notify(id)}={}){
   const r=express.Router();
   r.use(noCache,authenticate,(req,res,next)=>{
     if(req.admin?.transport!=="cookie"||req.admin?.mfa!==true)return fail(res,403,"Use the secure administrator portal with two-factor authentication.");
@@ -77,8 +93,12 @@ function adminRouter({db=core.store,authenticate=auth,now=()=>new Date(),env=pro
     const m=core.input(req.body);if(!m)return fail(res,400,"Enter a message of 1 to 1200 characters.");
     const time=now(),actor=req.admin.id;
     let doc=await db.append(req.params.id,{...m,sender:"support",at:time,actor},time,actor);
+    const created=!!doc;
     if(!doc){doc=await db.get(req.params.id,time);if(!doc||!canRead(req,doc))return missing(res);if(!sameMessage(doc,m,"support",actor))return conflict(res);}
     res.json(view(req,doc));
+    // Only the successful atomic append can trigger an alert. Never retry a
+    // notification from a replayed message or let push failure affect the chat.
+    if(created)Promise.resolve().then(()=>notifyReply(req.params.id)).catch(()=>{});
   }));
   return r;
 }

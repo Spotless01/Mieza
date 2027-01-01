@@ -13,6 +13,10 @@ const read=n=>fs.readFile(path.join(ROOT,n),"utf8");
 const publicCss=(await Promise.all(["style","mieza-unified-theme","marketplace","shop-storefront","customer-support"].map(n=>read("css/"+n+".css")))).join("\n");
 const fixturePublic=String.raw`
 let chat=parent.fixtureSavedChat||null, failOnce=!chat;
+Object.defineProperty(window,"Notification",{configurable:true,value:{permission:"granted"}});
+Object.defineProperty(window,"PushManager",{configurable:true,value:function(){}});
+Object.defineProperty(navigator,"serviceWorker",{configurable:true,value:{getRegistration:async()=>({pushManager:{getSubscription:async()=>({toJSON:()=>({endpoint:"https://fcm.googleapis.com/fcm/send/fixture",keys:{p256dh:"fixture-public",auth:"fixture-auth"}})})}})}});
+
 window.fixtureCalls=[];window.confirm=()=>true;
 window.fetch=async(url,op={})=>{
  const p=url.replace("https://mieza.onrender.com/api/support",""),body=op.body?JSON.parse(op.body):null;
@@ -21,7 +25,9 @@ window.fetch=async(url,op={})=>{
  const response=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json"}});
  if(p==="/contact")return response({phones:["+233501234567","+233551836194"]});
  if(!/^Support [a-f0-9]{64}$/.test(op.headers.Authorization))throw Error("missing scoped capability");
- if(p==="/chat"&&op.method==="POST"){chat=chat||{state:"waiting",count:1,messages:[{...body,sender:"customer",at:new Date().toISOString()}]};parent.fixtureSavedChat=chat;if(failOnce){failOnce=false;throw Error("uncertain response");}return response(chat);}
+ if(p==="/chat"&&op.method==="POST"){chat=chat||{state:"waiting",count:1,messages:[{id:body.id,text:body.text,sender:"customer",at:new Date().toISOString()}]};parent.fixtureSavedChat=chat;if(failOnce){failOnce=false;throw Error("uncertain response");}return response({...chat,pushLinked:!!body.push});}
+ if(p==="/chat/push")return response({linked:true});
+ if(p==="/chat/push/unlink")return response({linked:false});
  if(p==="/chat")return response(chat||{message:"missing"},chat?200:404);
  if(p==="/chat/message"){chat.state="assigned";chat.messages.push({...body,sender:"customer",at:new Date().toISOString()});chat.count++;return response(chat);}
  throw Error("unexpected fixture request");
@@ -50,7 +56,7 @@ const runner=String.raw`<!doctype html><meta charset="utf-8"><pre id="result">PE
 const out=document.getElementById("result"),sleep=()=>new Promise(r=>setTimeout(r,130)),check=(v,m)=>{if(!v)throw Error(m)};
 async function frame(width,path){const f=document.createElement("iframe");f.style.cssText="display:block;border:0;width:"+width+"px;height:790px";const loaded=new Promise(r=>f.onload=r);f.src=path;document.body.append(f);await loaded;await sleep();return f;}
 async function test(w){
- sessionStorage.clear();localStorage.clear();window.fixtureSavedChat=null;
+ sessionStorage.clear();localStorage.clear();localStorage.setItem("mieza_notification_preference","enabled");window.fixtureSavedChat=null;
  let f=await frame(w,"/customer"),d=f.contentDocument,$=id=>d.getElementById(id);
  const launch=$("miezaHelpButton"),cart=$("floatingCart");check(launch.textContent.includes("Need Help?"),"Missing help button");
  check(launch.getBoundingClientRect().bottom<cart.getBoundingClientRect().top,"Help overlaps floating cart");
@@ -60,7 +66,7 @@ async function test(w){
  check($("miezaHelpMessages").textContent.includes("Welcome to Mieza"),"Missing welcome");
  $("miezaHelpText").value="<img src=x onerror=alert(1)> hello";$("miezaHelpForm").requestSubmit();await sleep();check($("miezaHelpNotice").textContent.includes("not confirmed"),"Uncertain response falsely confirmed");
  $("miezaHelpForm").requestSubmit();await sleep();check($("miezaHelpState").textContent==="Waiting for support","Waiting state missing");
- const calls=f.contentWindow.fixtureCalls.filter(x=>x.method==="POST");check(calls.length===2&&calls[0].body.id===calls[1].body.id&&calls[0].authorization===calls[1].authorization,"Retry identity changed");
+ const calls=f.contentWindow.fixtureCalls.filter(x=>x.method==="POST");check(calls.length===2&&calls[0].body.id===calls[1].body.id&&calls[0].authorization===calls[1].authorization,"Retry identity changed");check(calls[0].body.push?.keys.auth==="fixture-auth"&&$("miezaHelpPush").textContent.includes("enabled for this chat"),"Opted-in subscription not linked");
  check(!$("miezaHelpMessages").querySelector("img")&&$("miezaHelpMessages").textContent.includes("<img"),"Unsafe chat display");
  const saved=JSON.parse(localStorage.getItem("miezaSupportChat:v2"));check(/^[a-f0-9]{64}$/.test(saved.token)&&!JSON.stringify(saved).includes("hello")&&Object.keys(saved).length===3,"Unsafe remembered chat");
  // Customer closes/navigates away. The fixture retains the server-side chat.
@@ -71,7 +77,11 @@ async function test(w){
  $("miezaHelpButton").click();await sleep();
  check($("miezaHelpMessages").textContent.includes("We can help!")&&$("miezaHelpState").textContent==="Awaiting your reply","Remembered chat missing");
  check(!$("miezaHelpSend").disabled,"Customer cannot reply");
- $("miezaHelpRemember").click();check(!localStorage.getItem("miezaSupportChat:v2"),"Shared-device preference ignored");
+ // Notification click uses only the fixed URL fragment and remembered capability.
+ $("miezaHelpClose").click();f.remove();sessionStorage.clear();
+ f=await frame(w,"/customer#support-chat");d=f.contentDocument;
+ check($("miezaHelpDialog").open&&$("miezaHelpMessages").textContent.includes("We can help!"),"Push deep link did not open the saved conversation");
+ $("miezaHelpRemember").click();check(!localStorage.getItem("miezaSupportChat:v2"),"Shared-device preference ignored");await sleep();check(f.contentWindow.fixtureCalls.some(x=>x.p==="/chat/push/unlink"),"Shared-device opt-out did not unlink");
 
  $("miezaHelpClose").click();await sleep();check(!$("miezaHelpDialog").open,"Chat did not close");f.remove();
  f=await frame(w,"/admin");d=f.contentDocument;$=id=>d.getElementById(id);
@@ -81,7 +91,7 @@ async function test(w){
  const button=$("supportList").querySelector("button");f.contentWindow.fixtureSlow=true;d.dispatchEvent(new Event("visibilitychange"));await sleep();check(f.contentWindow.fixtureRelease&&!button.disabled&&!$("supportReplySend").disabled,"Background refresh locked controls");check($("supportList").querySelector("button")===button,"Poll replaced unchanged button");
  $("supportReplyText").value="We can help";$("supportReply").requestSubmit();await sleep();check($("supportMessages").textContent.includes("We can help")&&$("supportThreadState").textContent==="Awaiting customer","Reply failed while polling");f.contentWindow.fixtureRelease();await sleep();check($("supportThreadState").textContent==="Awaiting customer","Stale poll rolled back reply");
  $("supportCloseNoReply").click();await sleep();check($("supportList").textContent.includes("Open conversation")&&d.querySelector('[data-view="closed_no_reply"]').getAttribute("aria-pressed")==="true","No-response queue missing");
- f.remove();return w+"px: launcher, cart clearance, chat, retry, resume, slow poll, reply and no-response closure OK";
+ f.remove();return w+"px: launcher, cart clearance, chat, recovery, push linking, deep link, opt-out, slow poll and closure OK";
 }
 (async()=>{try{const lines=[];for(const w of [320,390,768,1280])lines.push(await test(w));out.textContent="MIEZA_SUPPORT_CHAT_PASS\n"+lines.join("\n");}catch(e){out.textContent="MIEZA_SUPPORT_CHAT_FAIL\n"+e.message;}})();
 </script>`;

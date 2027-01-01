@@ -51,17 +51,22 @@ test("atomic store predicates and private schema retention",async t=>{
   assert.equal(SupportChat.schema.path("messages").schema.path("actor").options.select,false);
 });
 test("HTTP support queue: private chat capabilities, idempotent send, exclusive claims, MFA, resolution, no other-user data",async t=>{
-  const f=fixture(),alerts=[],app=express();app.use(express.json({limit:"16kb"}));
-  app.use("/public",routes.publicRouter({db:f.db,notify:id=>alerts.push(id)}));
-  app.use("/admin",routes.adminRouter({db:f.db,authenticate:(req,res,next)=>{const who=req.get("x-fixture-agent");if(!who)return res.sendStatus(401);req.admin={id:who,role:who===OWNER?"owner":"support",transport:req.get("x-fixture-transport")||"cookie",mfa:req.get("x-fixture-mfa")!=="false"};next();}}));
+  const f=fixture(),alerts=[],replies=[],links=[],unlinks=[],app=express();app.use(express.json({limit:"16kb"}));
+  app.use("/public",routes.publicRouter({db:f.db,notify:id=>alerts.push(id),push:{link:async(id,doc,details)=>{links.push({id,details});return details.fixture==="proof";},unlink:async id=>unlinks.push(id)}}));
+  app.use("/admin",routes.adminRouter({db:f.db,notifyReply:id=>replies.push(id),authenticate:(req,res,next)=>{const who=req.get("x-fixture-agent");if(!who)return res.sendStatus(401);req.admin={id:who,role:who===OWNER?"owner":"support",transport:req.get("x-fixture-transport")||"cookie",mfa:req.get("x-fixture-mfa")!=="false"};next();}}));
   const server=app.listen(0);t.after(()=>server.close());await new Promise(r=>server.once("listening",r));const base="http://127.0.0.1:"+server.address().port;
   const ask=async(path,{token:tok,agent,body,headers={}}={})=>{const r=await fetch(base+path,{method:body?"POST":"GET",headers:{...(tok?{Authorization:"Support "+tok}:{}),...(agent?{"x-fixture-agent":agent}:{}),...(body?{"Content-Type":"application/json"}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json().catch(()=>null),cache:r.headers.get("cache-control")};};
   const a=token(),b=token(),m=message("<img src=x onerror=alert(1)> hello");
   assert.equal((await ask("/public/chat",{body:m})).status,401);
   assert.equal((await ask("/public/chat",{token:a,body:m,headers:{Origin:"https://evil.invalid"}})).status,403);
-  let r=await ask("/public/chat",{token:a,body:m});assert.equal(r.status,201);assert.equal(r.cache,"no-store");assert.equal(r.data.messages[0].text,m.text);assert(!JSON.stringify(r.data).includes(core.hash(a)));assert.equal(r.data.messages[0].actor,undefined);
+  let r=await ask("/public/chat",{token:a,body:{...m,push:{fixture:"proof"}}});assert.equal(r.status,201);assert.equal(r.data.pushLinked,true);assert.deepEqual(links,[{id:core.hash(a),details:{fixture:"proof"}}]);assert.equal(r.cache,"no-store");assert.equal(r.data.messages[0].text,m.text);assert(!JSON.stringify(r.data).includes(core.hash(a)));assert.equal(r.data.messages[0].actor,undefined);
   assert.equal((await ask("/public/chat",{token:a,body:m})).status,200);assert.equal(alerts.length,1);
   assert.equal((await ask("/public/chat",{token:b})).status,404);
+  assert.equal((await ask("/public/chat/push",{body:{fixture:"proof"}})).status,401);
+  assert.equal((await ask("/public/chat/push",{token:b,body:{fixture:"proof"}})).status,404);
+  assert.equal((await ask("/public/chat/push",{token:a,body:{fixture:"proof"}})).data.linked,true);
+  assert.equal((await ask("/public/chat/push/unlink",{token:a,body:{id:core.hash(b)}})).status,400);
+  assert.equal((await ask("/public/chat/push/unlink",{token:a,body:{}})).data.linked,false);assert.deepEqual(unlinks,[core.hash(a)]);
   assert.equal((await ask("/public/chat",{token:core.hash(a)})).status,404);
   assert.equal((await ask("/admin")).status,401);
   assert.equal((await ask("/admin",{agent:AGENT,headers:{"x-fixture-mfa":"false"}})).status,403);
@@ -79,6 +84,7 @@ test("HTTP support queue: private chat capabilities, idempotent send, exclusive 
   assert.equal((await ask("/admin?view=awaiting_customer",{agent:loser})).data.chats.length,0);
   assert.equal((await ask("/admin/"+id+"/close_no_reply",{agent:loser,body:{revision:2}})).status,409);
   await ask("/admin/"+id+"/message",{agent:winner,body:reply});
+  assert.deepEqual(replies,[id]);
   r=await ask("/public/chat",{token:a});assert.equal(r.data.messages.length,2);assert.equal(r.data.messages[1].text,reply.text);
   const follow=message("Thank you");await ask("/public/chat/message",{token:a,body:follow});await ask("/public/chat/message",{token:a,body:follow});assert.equal(f.docs.get(id).count,3);assert.equal(f.docs.get(id).state,"assigned");
   assert.equal((await ask("/admin/"+id+"/close_no_reply",{agent:winner,body:{revision:2}})).status,409);
@@ -97,6 +103,7 @@ test("HTTP support queue: private chat capabilities, idempotent send, exclusive 
   assert.equal((await ask("/admin?view=resolved",{agent:winner})).data.chats.length,1);
   assert.equal((await ask("/public/chat/message",{token:c,body:message("Late reply")})).status,409);
   assert.equal((await ask("/admin/"+cid+"/message",{agent:winner,body:message("Late agent")})).status,409);
+  assert.deepEqual(replies,[id,cid]);
   assert.equal((await ask("/admin/"+cid,{agent:loser})).status,404);
   f.docs.get(id).expiresAt=new Date(0);assert.equal((await ask("/public/chat",{token:a})).status,404);
 });
