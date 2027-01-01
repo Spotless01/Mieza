@@ -81,8 +81,8 @@ async function testWidth(width){
   for(const mode of ["usable","improving"]){
    q("#mode").value=mode;q("#gps").click();await until(()=>q("#lat").value==="6.2"&&!q("#gps").disabled);
    assert(q(".location-manual-toggle").hidden,"Usable or improving GPS revealed manual fallback");
-   assert(q("#status").textContent.includes("Location captured"),"Missing capture confirmation");
-   if(mode==="usable")assert(q("#status").textContent.includes("135 m"),"Missing accuracy estimate");
+   assert(q("#status").textContent==="","GPS success status should be empty");
+   
   }
   q("#mode").value="unavailable";q("#gps").click();await until(()=>!q(".location-manual-toggle").hidden);
   assert(!q("#lat").value,"Unavailable GPS reused old location");f.remove();

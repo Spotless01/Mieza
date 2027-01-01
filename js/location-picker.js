@@ -190,11 +190,7 @@
         }catch{}
         if(epoch!==generation)return;
         selected=true;
-        status.textContent=source==="gps"
-          ? (accuracy>PREFERRED_ACCURACY_METRES
-            ? "Location captured (GPS estimate: about "+Math.ceil(accuracy)+" m). Check the area shown; if it is wrong, retry near your exact location."
-            : "Location captured successfully (estimated GPS accuracy: "+Math.ceil(accuracy)+" m).")
-          : "Location confirmed.";
+        status.textContent=source==="gps"?"":"Location confirmed.";
         await onCommit(lat,lng);
       }catch(e){status.textContent=e?.message||"Location saved, but the request failed. Please try again.";}
       finally{if(epoch===generation){committing=false;setWorking(false);button.textContent="Change location";}}

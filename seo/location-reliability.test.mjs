@@ -84,7 +84,7 @@ test("strict coordinate validation rejects coercion, non-finite values and defau
  assert.equal(Location.point(position(-1)),null);assert.equal(Location.point(position(5,91,0)),null);
 });
 test("all three form integrations require confirmed coordinates; checkout clears the old signed quote",()=>{
- for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270101-gps-recovery/);assert.match(read(p),/location-picker\.css/);}
+ for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270101-gps-clean/);assert.match(read(p),/location-picker\.css/);}
  const checkout=read("js/checkout.js"),vendor=read("js/shop-register.js");
  assert.match(checkout,/!locationPicker\?\.ready\(\)/);assert.match(vendor,/!locationPicker\?\.ready\(\)/);
  assert.match(checkout,/onReset:[\s\S]*?deliveryQuoteKey=null[\s\S]*?shopDeliveryQuoteTokens=\{\}/);
@@ -198,5 +198,5 @@ test("usable GPS automatically commits the best location without exposing the ma
  const f=pickerFixture({mode:"usable"});await f.button.click();
  assert.equal(f.picker.ready(),true);assert.deepEqual(f.commits,[[6.2,-1.67]]);
  assert.equal(f.q(".location-manual-toggle").hidden,true);assert.equal(f.q(".location-manual").hidden,true);
- assert.match(f.status.textContent,/GPS estimate: about 135 m/);
+ assert.equal(f.status.textContent,"");
 });
