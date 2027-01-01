@@ -1,6 +1,11 @@
 const express = require("express");
 
 const router = express.Router();
+const placeLookup=require("../services/locationLookup").createLocationLookup();
+const {rateLimit}=require("../utils/security");
+const placeBudget=rateLimit({windowMs:60000,max:15});
+router.post("/location-search",placeBudget,placeLookup.search);
+router.post("/location-label",placeBudget,placeLookup.reverse);
 
 router.get("/payment-options", (req,res)=>res.json({payOnDelivery:process.env.ENABLE_PAY_ON_DELIVERY !== "false"}));
 router.get("/mapbox", (req, res) => {

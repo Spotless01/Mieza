@@ -45,7 +45,7 @@
       loading.querySelector(".product-loading-message").textContent =
         "We couldn't load this product. Please try again.";
       loading.querySelector(".product-loading-retry").hidden = false;
-    }, 25000);
+    }, 85000);
   </script>
   <link rel="stylesheet" href="css/style.css">
 
@@ -75,7 +75,7 @@
 <div id="miezaInstallSlot"></div>
 
 <main id="productPage">
-  <div class="product-loading" id="productLoading">
+  <div class="product-loading" id="productLoading" data-nosnippet>
     <span class="product-loading-spinner" aria-hidden="true"></span>
     <p class="product-loading-message" role="status">Loading product…</p>
     <button class="product-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
@@ -105,8 +105,8 @@
 </a>
 
 <script src="js/cart.js?v=20261228-security"></script>
-<script src="js/seo.js?v=20261228-smooth-loading"></script>
-<script src="js/product-page.js?v=20261228-smooth-loading"></script>
+<script src="js/seo.js?v=20270101-reliability"></script>
+<script src="js/product-page.js?v=20270101-reliability"></script>
 
 
 <script src="js/analytics.js" defer></script>

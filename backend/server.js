@@ -97,6 +97,10 @@ app.use(express.json({
 
 // Never echo malformed support payloads or parsing details.
 app.use((err,req,res,next)=>{
+  if(/^\/api\/config\/location-(?:search|label)\/?$/.test(req.path)){
+    res.set("Cache-Control","no-store");
+    return res.status(err.status===413?413:400).json({message:"Invalid location lookup."});
+  }
   if(!/^\/api\/(?:support(?:\/|$)|admin\/support(?:\/|$))/.test(req.path))return next(err);
   res.set("Cache-Control","no-store");
   return res.status(err.status===413?413:400).json({message:"Invalid support request."});

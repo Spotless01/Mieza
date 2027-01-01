@@ -23,6 +23,13 @@ const Rider = require("../models/Rider");
 const Settings =
 require("../models/Settings");
 
+// Payment references are lookup aids supplied by the customer/browser, never
+// proof that funds have been received. Treat them as bounded plain text.
+function validOptionalReference(value) {
+  return value===undefined || (typeof value==="string" && value.length<=200 && !/[<>\x00-\x1f\x7f]/.test(value));
+}
+const emailText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 function generateDeliveryPin() {
   return require("node:crypto").randomInt(100000,1000000).toString();
 }
@@ -44,16 +51,18 @@ router.post("/", async (req, res) => {
     if(!checkoutId) return res.status(403).json({message:"Verify your phone number by SMS before placing your order."});
     if(req.body.customerTermsAccepted!==true || req.body.termsVersion!==TERMS_VERSION || req.body.orderConfirmed!==true) return res.status(400).json({message:"Accept the customer terms and confirm your order."});
     const {isId,validText}=require("../utils/security");
-    if(!isId(req.body.shopId)||!validText(req.body.customerName,120)||!validText(req.body.customerAddress,500)||
+    if(!isId(req.body.shopId)||!validText(req.body.customerName,120)||!validText(req.body.customerAddress,500)||/[<>\x00-\x1f\x7f]/.test(req.body.customerAddress)||
       (req.body.customerEmail!==undefined&&(typeof req.body.customerEmail!=="string"||req.body.customerEmail.length>254))||
-      (req.body.paymentReference!==undefined&&(typeof req.body.paymentReference!=="string"||req.body.paymentReference.length>200))||
+      !validOptionalReference(req.body.paymentReference)||!validOptionalReference(req.body.paymentInstructionReference)||
+      (req.body.vendorPaymentDeclared!==undefined&&typeof req.body.vendorPaymentDeclared!=="boolean")||
       !Array.isArray(req.body.items)||req.body.items.length<1||req.body.items.length>100||
       req.body.items.some(item=>!item||!isId(item.productId)))return res.status(400).json({message:"Check your order information and try again."});
+    if(!require("../utils/coordinates").coordinates(req.body.customerLatitude,req.body.customerLongitude))return res.status(400).json({message:"Confirm valid delivery coordinates."});
     const prior=await Order.findOne({checkoutId,shopId:req.body.shopId});
     if(prior)return res.status(200).json({_id:prior._id,message:"Order already submitted",accessToken:issueOrderAccess(prior._id)});
     const podRequested=req.body.payOnDelivery===true;
     if(podRequested && (req.body.podTermsAccepted!==true || await Order.exists({customerPhone:phone,"failureReview.restricted":true}))) return res.status(409).json({message:"Pay on Delivery is restricted or its terms have not been accepted. Choose Pay Now or contact support."});
-    if(!podRequested && !String(req.body.paymentReference||"").trim())return res.status(400).json({message:"Enter the vendor payment transaction reference."});
+
     let subtotal = 0;
 
 const settings =
@@ -157,13 +166,27 @@ const deliveryPin =
 if(!Number.isFinite(deliveryFee)||deliveryFee<0||deliveryFee>1000000)return res.status(400).json({message:"Invalid delivery fee. Calculate your location again."});
 const expectedMethod=shop.payoutMethod==="bank"?"vendor_direct_bank":"vendor_direct_momo";
 if(req.body.paymentMethod!==expectedMethod)return res.status(409).json({message:"Vendor payment method changed. Refresh checkout."});
-const pod = req.body.payOnDelivery === true;
-if (pod && (process.env.ENABLE_PAY_ON_DELIVERY === "false" || req.body.paymentMethod !== "vendor_direct_momo" || shop.payoutMethod !== "momo" || !shop.momoNumber || !shop.momoName || !shop.momoNetwork)) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
+const pod = podRequested;
+if (pod && (process.env.ENABLE_PAY_ON_DELIVERY === "false" || expectedMethod !== "vendor_direct_momo" || shop.payoutMethod !== "momo" || !shop.momoNumber || !shop.momoName || !shop.momoNetwork)) return res.status(409).json({message:"Pay on delivery is unavailable for this order."});
+const paymentReference=pod?"":(req.body.paymentReference||"").trim();
+const paymentInstructionReference=(req.body.paymentInstructionReference||"").trim();
+// A bank-transfer reference remains mandatory. For MoMo, the existing
+// customer payment checkbox now serves as an explicit declaration; no ID
+// is required. Keep older clients with a supplied reference compatible.
+// Neither a declaration nor a reference can confirm receipt or unlock delivery.
+const vendorPaymentDeclared=!pod&&req.body.vendorPaymentDeclared===true;
+if(!pod){
+  if(expectedMethod==="vendor_direct_bank"&&!paymentReference)
+    return res.status(400).json({message:"Enter the bank transaction ID."});
+  if(req.body.vendorPaymentDeclared===false||(!vendorPaymentDeclared&&!paymentReference))
+    return res.status(400).json({message:"Confirm that you have paid the vendor before placing your order."});
+}
 const order = new Order({
 
   customerName: req.body.customerName, customerPhone: phone, customerEmail: req.body.customerEmail, customerAddress: req.body.customerAddress,
   customerLatitude: req.body.customerLatitude, customerLongitude: req.body.customerLongitude, shopId: shop._id, items: req.body.items,
-  paymentMethod: req.body.paymentMethod, paymentReference: pod ? "" : req.body.paymentReference, paymentInstructionReference: req.body.paymentInstructionReference,
+  paymentMethod: expectedMethod, paymentReference, paymentInstructionReference,
+  customerPaymentDeclaredAt: vendorPaymentDeclared?new Date():undefined,
   checkoutId,customerPhoneVerifiedAt:new Date(), customerTermsVersion:TERMS_VERSION, customerTermsAcceptedAt:new Date(),customerOrderConfirmedAt:new Date(),podTermsAcceptedAt:pod?new Date():undefined,
   payOnDelivery: pod, paymentStatus: pod ? "awaiting_customer_payment" : "awaiting_vendor_confirmation", status: pod ? "processing" : "awaiting_vendor_confirmation",
   country: "GH",
@@ -223,7 +246,9 @@ try {
 
 `MIEZA
 
-Order Confirmed ✅
+Order Submitted ✅
+
+${pod ? "Pay the vendor when the rider arrives." : "The vendor must confirm your product payment before preparing your order."}
 
 Tracking ID:
 ${trackingId}
@@ -269,11 +294,11 @@ try {
     "Your Mieza Delivery PIN",
 
     `
-    <h2>Mieza Order Confirmed ✅</h2>
+    <h2>Mieza Order Submitted ✅</h2>
 
-    <p>Hello ${order.customerName},</p>
+    <p>Hello ${emailText(order.customerName)},</p>
 
-    <p>Your order has been received successfully.</p>
+    <p>Your order has been received successfully. ${pod ? "Pay the vendor when the rider arrives." : "The vendor must confirm your product payment before preparing your order."}</p>
 
     <p><strong>Tracking ID:</strong>
     ${trackingId}</p>
@@ -403,10 +428,9 @@ Order:
 Product amount:
 GH₵${subtotal.toFixed(2)}
 
-Customer transaction ID:
-${order.paymentReference || "Not provided"}
-
-${pod ? "PAY ON DELIVERY: Prepare the order now. Confirm MoMo payment when the rider arrives at the customer." : "Please log in, confirm the payment in your MoMo or bank account, and process the order."}`
+${order.paymentReference ? "Customer transaction ID: "+order.paymentReference+"\n" : ""}
+${order.paymentInstructionReference ? "Mieza reference: "+order.paymentInstructionReference+"\n" : ""}
+${pod ? "PAY ON DELIVERY: Prepare the order now. Confirm MoMo payment when the rider arrives at the customer." : "Payment awaiting confirmation. Check your account for the exact amount and ensure the receipt is not for another order before confirming and preparing this order."}`
   );
 
   console.log(
@@ -436,7 +460,7 @@ try {
       <h2>New Order Received</h2>
 
       <p>
-        ${pod ? "A customer placed a pay-on-delivery order. Prepare it before payment." : "A customer has submitted an order and payment details for confirmation."}
+        ${pod ? "A customer placed a pay-on-delivery order. Prepare it before payment." : "A customer has submitted an advance-payment order. Payment receipt has not yet been verified."}
       </p>
 
       <p>
@@ -446,42 +470,36 @@ try {
 
       <p>
         <strong>Customer:</strong>
-        ${req.body.customerName}
+        ${emailText(req.body.customerName)}
       </p>
 
       <p>
         <strong>Phone:</strong>
-        ${req.body.customerPhone}
+        ${emailText(phone)}
       </p>
 
       <p>
         <strong>Address:</strong>
-        ${req.body.customerAddress}
+        ${emailText(req.body.customerAddress)}
       </p>
 
       <p>
         <strong>Products:</strong>
       </p>
 
-      <pre>${productsList}</pre>
+      <pre>${emailText(productsList)}</pre>
 
       <p>
-        <strong>${pod ? "Product amount due on delivery:" : "Product amount paid to you:"}</strong>
+        <strong>${pod ? "Product amount due on delivery:" : "Product amount to verify:"}</strong>
         GH₵${subtotal.toFixed(2)}
       </p>
 
-      <p>
-        <strong>Customer transaction ID:</strong>
-        ${order.paymentReference || "Not provided"}
-      </p>
+      ${order.paymentReference ? `<p><strong>Customer transaction ID:</strong> ${emailText(order.paymentReference)}</p>` : ""}
+      ${order.paymentInstructionReference ? `<p><strong>Mieza payment reference:</strong> ${emailText(order.paymentInstructionReference)}</p>` : ""}
+      ${!pod && expectedMethod==="vendor_direct_momo" && !order.paymentReference ? "<p>MoMo checkout does not require a transaction ID. Match the actual payment in your account to this order.</p>" : ""}
 
       <p>
-        <strong>Mieza payment reference:</strong>
-        ${order.paymentInstructionReference || "Not available"}
-      </p>
-
-      <p>
-        ${pod ? "Prepare the order and mark it ready for pickup. Confirm MoMo payment only when received during delivery." : "Log in to your dashboard, verify the payment in your MoMo or bank account, and confirm or reject it."}
+        ${pod ? "Prepare the order and mark it ready for pickup. Confirm MoMo payment only when received during delivery." : "Check your MoMo or bank account for the exact amount and ensure that receipt is not already used for another order. Confirm or reject payment in your dashboard."}
       </p>
 
       <p>
@@ -533,12 +551,12 @@ Open the Mieza admin dashboard to review.`;
     const adminHtml = `
       <h2>New Mieza Order Alert</h2>
       <p>A new order has been placed on Mieza.</p>
-      <p><strong>Shop:</strong> ${shop.shopName}</p>
-      <p><strong>Customer:</strong> ${req.body.customerName}</p>
-      <p><strong>Phone:</strong> ${req.body.customerPhone}</p>
-      <p><strong>Address:</strong> ${req.body.customerAddress}</p>
+      <p><strong>Shop:</strong> ${emailText(shop.shopName)}</p>
+      <p><strong>Customer:</strong> ${emailText(req.body.customerName)}</p>
+      <p><strong>Phone:</strong> ${emailText(phone)}</p>
+      <p><strong>Address:</strong> ${emailText(req.body.customerAddress)}</p>
       <p><strong>Products:</strong></p>
-      <pre>${productsList}</pre>
+      <pre>${emailText(productsList)}</pre>
       <p><strong>Order ID:</strong> ${order._id}</p>
       <p><strong>Total:</strong> GH₵ ${Number(totalAmount).toFixed(2)}</p>
       <p><a href="https://miezadelivery.com/admin-login.html">Open Mieza Admin Dashboard</a></p>
@@ -889,7 +907,7 @@ Thank you for using Mieza.`
             `
               <h2>Payment Confirmed ✅</h2>
 
-              <p>Hello ${order.customerName},</p>
+              <p>Hello ${emailText(order.customerName)},</p>
 
               <p>
                 The vendor has confirmed receiving your payment.
@@ -964,7 +982,7 @@ Please check your transaction details and contact the vendor or Mieza support.`
           `
             <h2>Payment Could Not Be Confirmed</h2>
 
-            <p>Hello ${order.customerName},</p>
+            <p>Hello ${emailText(order.customerName)},</p>
 
             <p>
               The vendor could not verify the payment for your order.
@@ -1275,7 +1293,7 @@ order.customerNotifications.push({
     `
     <h2>Mieza Order Update</h2>
 
-    <p>Hello ${order.customerName},</p>
+    <p>Hello ${emailText(order.customerName)},</p>
 
     <p>Your order status has changed.</p>
 

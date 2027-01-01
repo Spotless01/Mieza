@@ -10,14 +10,14 @@ const push=require('web-push');
 const minute=60000;
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let running=false;
-async function notifyAdmins(o,title,message,report=false){
- const admins=await Admin.find({isActive:true}).select('phone email');
+async function notifyAdmins(o,title,message,report=false,{pushClient=push}={}){
+ const admins=await Admin.find({isActive:true,role:{$in:['owner','cofounder','staff']}}).select('phone email sessionVersion');
  if(title!=="New marketplace order" || !await Notification.exists({shopId:null,orderId:o._id,title:"New Marketplace Order"})) await Notification.create({shopId:null,orderId:o._id,title,message});
  const jobs=[];
  if(report) for(const a of admins){if(a.phone)jobs.push(sms(a.phone,message));if(a.email)jobs.push(email(a.email,title,`<p>${esc(message)}</p>`));}
- if(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT){
- push.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
- for(const s of await Subscription.find({adminId:{$in:admins.map(a=>a._id)}})) jobs.push(push.sendNotification({endpoint:s.endpoint,keys:s.keys},JSON.stringify({title,body:message.slice(0,300),path:'/admin-dashboard.html'}),{TTL:3600,timeout:10000}).catch(async e=>{if([404,410].includes(e.statusCode))await Subscription.deleteOne({_id:s._id});else throw e;}));
+ if(admins.length && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT){
+ pushClient.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+ for(const s of await Subscription.find({$or:admins.map(a=>({adminId:a._id,adminSessionVersion:Number(a.sessionVersion||0)}))}).select('+adminSessionVersion')) jobs.push(pushClient.sendNotification({endpoint:s.endpoint,keys:s.keys},JSON.stringify({title:'Mieza admin alert',body:'New activity needs your attention. Sign in to review your dashboard.',path:'/admin-dashboard.html'}),{TTL:3600,timeout:10000}).catch(async e=>{if([404,410].includes(e.statusCode))await Subscription.deleteOne({_id:s._id});else throw e;}));
  }
  for(const r of await Promise.allSettled(jobs))if(r.status==='rejected')console.error('Order alert delivery failed:',r.reason?.message);
 }

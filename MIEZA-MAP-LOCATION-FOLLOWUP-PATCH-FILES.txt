@@ -1,0 +1,16 @@
+MIEZA-MAP-LOCATION-FOLLOWUP-PATCH-FILES.txt
+MIEZA-MAP-LOCATION-FOLLOWUP.md
+backend/routes/config.js
+backend/routes/riderAuth.js
+backend/server.js
+backend/services/locationLookup.js
+backend/tests/location-lookup.test.js
+cart.html
+css/location-picker.css
+js/location-picker.js
+js/partner-registration.js
+js/rider-register.js
+rider-register.html
+seo/location-reliability-preview.mjs
+seo/location-reliability.test.mjs
+shop-register.html

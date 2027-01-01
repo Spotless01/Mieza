@@ -46,7 +46,7 @@ test("customer send route retains authorization, accepts new catalogue URL, reje
  const sent=[],removed=[];
  stub(t,push,"setVapidDetails",()=>{});
  stub(t,Subscription,"find",q=>{
-   assert.deepEqual(q,{customer:{$ne:false},$or:[{customer:true},{adminId:null}]});
+   assert.deepEqual(q,{customer:{$ne:false},adminId:null});
    return {cursor:async function*(){for(const endpoint of ["valid","expired","reject","timeout"])yield {_id:endpoint,endpoint,keys:{}};}};
  });
  stub(t,Subscription,"deleteOne",async({ _id })=>{removed.push(_id);});

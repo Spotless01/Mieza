@@ -10,6 +10,7 @@ require("../utils/distance");
 const Settings =
 require("../models/Settings");
 const jwt = require("jsonwebtoken");
+const {coordinates}=require("../utils/coordinates");
 const {createDeliveryQuoteToken} = require("../utils/checkoutPolicy");
 
 // ====================================
@@ -27,6 +28,7 @@ router.post("/calculate", async (req, res) => {
       weatherCondition
     } = req.body;
 
+    if(!coordinates(customerLatitude,customerLongitude))return res.status(400).json({message:"Invalid delivery coordinates"});
     const shop =
       await Shop.findById(shopId);
 
@@ -60,7 +62,7 @@ router.post("/calculate", async (req, res) => {
 
     }
 
-    if(!Number.isFinite(Number(customerLatitude))||!Number.isFinite(Number(customerLongitude))||Math.abs(Number(customerLatitude))>90||Math.abs(Number(customerLongitude))>180)return res.status(400).json({message:"Invalid delivery coordinates"});
+    if(!coordinates(shop.latitude,shop.longitude))return res.status(400).json({message:"Shop location not set"});
     const distanceKm =
       calculateDistance(
 

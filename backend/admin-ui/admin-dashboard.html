@@ -134,7 +134,7 @@ content="width=device-width, initial-scale=1.0">
 
   <div class="admin-actions">
 <button id="broadcastHubToggle" class="owner-only" type="button" aria-expanded="false" aria-controls="broadcastHub">Broadcast Centre</button>
-<button id="adminAlertToggle" type="button">Enable admin alerts</button>
+<button id="adminAlertToggle" type="button" disabled>Enable admin alerts</button><button id="adminAlertCancel" type="button" hidden>Turn off saved alert preference</button><p id="adminAlertStatus" role="status" aria-live="polite"></p>
     <button onclick="toggleAdminNotifications()">
       🔔 Notifications
       <span id="adminNotificationCount">0</span>
@@ -966,13 +966,13 @@ content="width=device-width, initial-scale=1.0">
 <script src="js/notification-ui.js"></script>
 <script src="js/admin-delivery-reports.js?v=20261226-reports"></script>
 <script src="js/admin-notifications.js?v=20261228-receipts"></script>
-<script src="js/admin-dashboard.js?v=20261228-receipts"></script>
+<script src="js/admin-dashboard.js?v=20270101-alerts"></script>
 <script src="js/admin-workspace.js?v=20261226-reports" defer></script>
 <script src="js/admin-services.js?v=20261228-security"></script>
 
 <script src="js/admin-push.js?v=20261228-security" defer></script>
 <script src="js/vendor-broadcast.js?v=20261228-security" defer></script>
 <script src="js/customer-sms-broadcast.js?v=20261228-security" defer></script>
-<script src="js/admin-alerts.js?v=20261228-security" defer></script>
+<script src="js/admin-alerts.js?v=20270101-alerts" defer></script>
 </body>
 </html>

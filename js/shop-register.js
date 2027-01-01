@@ -131,174 +131,13 @@ document.getElementById(
   "getShopLocation"
 );
 
-if (locationBtn) {
-
-  locationBtn.addEventListener(
-    "click",
-    () => {
-
-      if (!navigator.geolocation) {
-
-        alert(
-          "Geolocation is not supported on this device."
-        );
-
-        return;
-      }
-
-      locationBtn.disabled = true;
-
-      locationBtn.textContent =
-        "Waiting for GPS...";
-
-      const watchId =
-        navigator.geolocation.watchPosition(
-
-          async position => {
-
-            const accuracy =
-              position.coords.accuracy;
-
-            console.log(
-              "Shop GPS Accuracy:",
-              accuracy
-            );
-
-            if (accuracy > 200) {
-
-              locationBtn.textContent =
-                `Waiting for better GPS (${Math.round(accuracy)}m)...`;
-
-              return;
-
-            }
-
-            if (accuracy > 50) {
-
-              locationBtn.textContent =
-                `Improving GPS (${Math.round(accuracy)}m)...`;
-
-              return;
-
-            }
-
-            navigator.geolocation.clearWatch(
-              watchId
-            );
-
-            const latitude =
-              position.coords.latitude;
-
-            const longitude =
-              position.coords.longitude;
-
-            document.getElementById(
-              "latitude"
-            ).value = latitude;
-
-            document.getElementById(
-              "longitude"
-            ).value = longitude;
-
-            document.getElementById(
-              "shopLocation"
-            ).value =
-              "Fetching shop address...";
-
-            try {
-
-              const response =
-                await fetch(
-                  `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-                );
-
-              const data =
-                await response.json();
-
-              console.log(
-                "SHOP NOMINATIM RESPONSE:",
-                data
-              );
-
-              if (
-                data &&
-                data.display_name
-              ) {
-
-                document.getElementById(
-                  "shopLocation"
-                ).value =
-                  data.display_name;
-
-              } else {
-
-                document.getElementById(
-                  "shopLocation"
-                ).value =
-                  `${latitude}, ${longitude}`;
-
-              }
-
-            } catch (err) {
-
-              console.log(
-                "Shop reverse geocoding failed:",
-                err
-              );
-
-              document.getElementById(
-                "shopLocation"
-              ).value =
-                `${latitude}, ${longitude}`;
-
-            }
-
-            document.getElementById(
-              "locationStatus"
-            ).textContent =
-              `✅ Shop location captured:
-${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-
-            locationBtn.textContent =
-              "Shop Location Captured ✓";
-
-            console.log(
-              "Shop Coordinates:",
-              latitude,
-              longitude
-            );
-
-          },
-
-          error => {
-
-            console.log(error);
-
-            alert(
-              "Unable to retrieve shop location."
-            );
-
-            locationBtn.disabled =
-              false;
-
-            locationBtn.textContent =
-              "📍 Use Exact Shop Location";
-
-          },
-
-          {
-            enableHighAccuracy: true,
-            timeout: 30000,
-            maximumAge: 0
-          }
-
-        );
-
-    }
-  );
-
-}
-
+const locationPicker = locationBtn && window.MiezaLocation?.mount({
+  button:locationBtn,address:document.getElementById("shopLocation"),
+  status:document.getElementById("locationStatus"),
+  latitude:document.getElementById("latitude"),longitude:document.getElementById("longitude"),
+  locked:()=>Boolean(payBtn?.disabled)
+});
+document.getElementById("shop-register-form").miezaLocationReady=()=>Boolean(locationPicker?.ready());
 
   if (!payBtn) return;
 
@@ -371,13 +210,14 @@ if (
 }
 
 if (
+  !locationPicker?.ready() ||
   !latitude ||
   !longitude ||
   !shopLocation
 ) {
 
   alert(
-    "Please click 'Use Exact Shop Location' before registering."
+    "Please confirm the exact shop location before registering."
   );
 
   return;

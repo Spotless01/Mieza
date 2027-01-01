@@ -3,6 +3,7 @@ const schema=new mongoose.Schema({
   endpoint:{type:String,unique:true,required:true},
   keys:{p256dh:String,auth:String},
   adminId:{type:mongoose.Schema.Types.ObjectId,ref:"Admin",default:null},
+  adminSessionVersion:{type:Number,min:0,select:false},
   customer:{type:Boolean,default:true},
   // Private link to the hash of a support capability, never to a raw token.
   supportChatId:{type:String,match:/^[a-f0-9]{64}$/,select:false},

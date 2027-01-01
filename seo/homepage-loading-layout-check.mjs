@@ -74,7 +74,7 @@ async function testWidth(width){
  check(!hidden(w,get("marketplaceLoadActions"))&&hidden(w,get("marketplaceLoadRetry"))&&!hidden(w,get("marketplaceLoadSpinner")),"Slow mode must offer catalogue only");
  check(get("marketplaceLoadActions").querySelector("a").getAttribute("href")==="/catalog/","Wrong fallback link");
  geometry(f);
- w.advance(20000);
+ w.advance(65000);
  await until(()=>!hidden(w,get("marketplaceLoadRetry")));
  check(hidden(w,get("marketplaceLoadSpinner"))&&w.requestAborted(0),"Timeout did not finish loading");
  geometry(f);

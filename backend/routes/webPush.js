@@ -14,6 +14,7 @@ async function subscribe(req, res) {
   const subscription=proof(req.body);
   if(!subscription)return res.sendStatus(400);
   const {keys}=subscription;
+  if(req.adminSubscription && (req.body.accountId!==req.admin.id||!Number.isInteger(req.admin.sessionVersion)))return res.sendStatus(403);
 
   try {
     if (Subscription.db.readyState !== 1) {
@@ -23,11 +24,11 @@ async function subscribe(req, res) {
     }
 
     await Subscription.updateOne(
-      matching(subscription),
+      req.adminSubscription?matching(subscription):{...matching(subscription),adminId:null},
       {
-        ...(req.adminSubscription ? {$setOnInsert:{customer:false},$unset:{supportChatId:1,supportExpiresAt:1,supportLastPushAt:1}} : {}),
+        ...(req.adminSubscription ? {$unset:{supportChatId:1,supportExpiresAt:1,supportLastPushAt:1}} : {}),
         $set: {
-          ...(req.adminSubscription ? {adminId:req.admin.id} : {customer:true}),
+          ...(req.adminSubscription ? {adminId:req.admin.id,adminSessionVersion:req.admin.sessionVersion,customer:false} : {customer:true}),
           keys: {
             p256dh: keys.p256dh,
             auth: keys.auth
@@ -51,9 +52,11 @@ async function subscribe(req, res) {
 }
 
 router.post("/admin-unsubscribe",registrationLimit,admin,async(req,res)=>{
-  if(!endpointAllowed(req.body?.endpoint))return res.sendStatus(400);
+  const subscription=proof(req.body);
+  if(!subscription)return res.sendStatus(400);
+  if(req.body.accountId!==req.admin.id)return res.sendStatus(403);
   try{
-    await Subscription.updateOne({endpoint:req.body.endpoint,adminId:req.admin.id},{$unset:{adminId:1}},{maxTimeMS:10000});
+    await Subscription.updateOne({...matching(subscription),adminId:req.admin.id,adminSessionVersion:req.admin.sessionVersion},{$unset:{adminId:1,adminSessionVersion:1}},{maxTimeMS:10000});
     res.sendStatus(204);
   }catch(e){console.error("Admin push unsubscribe failed:",e?.name||"Error");res.sendStatus(503);}
 });
@@ -120,7 +123,7 @@ function createCustomerPushHandler({getPush=()=>require("web-push")}={}){return 
   let sent=0,failed=0;
   const failures={expired:0,providerRejected:0,unconfirmed:0};
   try{
-    for await(const sub of Subscription.find({customer:{$ne:false},$or:[{customer:true},{adminId:null}]}).cursor()){
+    for await(const sub of Subscription.find({customer:{$ne:false},adminId:null}).cursor()){
       try{
         await push.sendNotification({endpoint:sub.endpoint,keys:sub.keys},payload,{TTL:86400,timeout:10000});
         sent++;

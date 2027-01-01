@@ -29,7 +29,7 @@ let marketplaceState = "loading";
 let marketplaceRequestActive = false;
 const marketplaceLoadPanel = document.getElementById("marketplaceLoadPanel");
 const MARKETPLACE_SLOW_MS = 10000;
-const MARKETPLACE_TIMEOUT_MS = 30000;
+const MARKETPLACE_TIMEOUT_MS = 75000;
 
 function showMarketplaceLoadState(state) {
   if (!marketplaceLoadPanel || !productsGrid) return;

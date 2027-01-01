@@ -29,7 +29,7 @@ async function loadProduct() {
   // Do not advertise an offer until the live price/stock is verified.
   window.MiezaSEO?.suspendOffer?.();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), 75000);
   try {
     let payload = null;
     if (!productId) { window.MiezaSEO?.noindex(); throw new Error("Missing product ID"); }
@@ -106,7 +106,7 @@ async function loadProduct() {
       loading.querySelector(".product-loading-retry").hidden = false;
       return;
     }
-    container.innerHTML = `<div class="product-load-error"><h2>We couldn't load this product</h2><p>This may be a temporary connection issue.</p><button class="product-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
+    container.innerHTML = `<div class="product-load-error" data-nosnippet><h2>We couldn't load this product</h2><p>This may be a temporary connection issue.</p><button class="product-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
   } finally {
     clearTimeout(timeout);
     clearTimeout(window.miezaProductLoadingWatchdog);

@@ -50,7 +50,7 @@
       loading.querySelector(".shop-loading-message").textContent =
         "We couldn't load this shop. Please try again.";
       loading.querySelector(".shop-loading-retry").hidden = false;
-    }, 25000);
+    }, 85000);
   </script>
   <link rel="stylesheet" href="css/style.css">
 
@@ -94,7 +94,7 @@
 
 <!-- SHOP CONTENT -->
 <main id="shop-container">
-  <div class="shop-loading" id="shopLoading">
+  <div class="shop-loading" id="shopLoading" data-nosnippet>
     <span class="shop-loading-spinner" aria-hidden="true"></span>
     <p class="shop-loading-message" role="status">Loading shop…</p>
     <button class="shop-loading-retry" type="button" onclick="window.location.reload()" hidden>Try again</button>
@@ -114,8 +114,8 @@
 
 <!-- SCRIPTS -->
 <script src="js/cart.js?v=20261228-security"></script>
-<script src="js/seo.js?v=20261228-smooth-loading"></script>
-<script src="js/shop-page.js?v=20261228-smooth-loading"></script>
+<script src="js/seo.js?v=20270101-reliability"></script>
+<script src="js/shop-page.js?v=20270101-reliability"></script>
 
 
 <script src="js/analytics.js" defer></script>

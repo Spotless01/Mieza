@@ -91,7 +91,7 @@ test("existing subscription registration cannot overwrite another browser's keys
   async function run(fn,body,extra={}){
     let status=200;await fn({body,...extra},{sendStatus(n){status=n;},status(n){status=n;return this;},json(){}});return status;
   }
-  assert.equal(await run(find("/subscribe"),a),204);assert.deepEqual(calls[0].q,matching(a));
+  assert.equal(await run(find("/subscribe"),a),204);assert.deepEqual(calls[0].q,{...matching(a),adminId:null});
   assert.equal(calls[0].u.$set.customer,true);
   Subscription.updateOne=async()=>{throw Object.assign(Error("duplicate endpoint"),{code:11000});};
   assert.equal(await run(find("/subscribe"),a),409);
@@ -112,4 +112,28 @@ test("service worker presents only generic support alert and opens fixed same-or
   await run("notificationclick",{notification:{data:{path:"https://evil.invalid"},close(){}}});
   assert.deepEqual(opened,["https://miezadelivery.com"+PATH]);
   await run("push",{data:{json:()=>({title:"Sale",body:"Today",path:"/index.html",image:"https://example.invalid/p.png"})}});assert.equal(shown[1].t,"Sale");assert.equal(shown[1].o.tag,undefined);
+});
+
+test("admin push registration and revocation require matching account intent, cryptographic proof and current session version",async t=>{
+  const router=require("../routes/webPush"),a=credentials("admin-private"),account="a".repeat(24),other="b".repeat(24);
+  const oldUpdate=Subscription.updateOne,oldReady=Subscription.db.readyState;
+  t.after(()=>{Subscription.updateOne=oldUpdate;Subscription.db.readyState=oldReady;});
+  Subscription.db.readyState=1;
+  const calls=[];
+  Subscription.updateOne=async(q,u)=>{calls.push({q,u});return {matchedCount:1};};
+  const find=p=>router.stack.find(l=>l.route?.path===p).route.stack.at(-1).handle;
+  const admin={id:account,sessionVersion:3,role:"owner"};
+  async function run(path,body){
+    let status=200;
+    await find(path)({body,admin,adminSubscription:true},{sendStatus(n){status=n;},status(n){status=n;return this;},json(){}});
+    return status;
+  }
+  assert.equal(await run("/admin-subscribe",{...a,accountId:other}),403);
+  assert.equal(await run("/admin-subscribe",{...a,accountId:account}),204);
+  assert.equal(calls[0].u.$set.adminId,account);assert.equal(calls[0].u.$set.adminSessionVersion,3);assert.equal(calls[0].u.$set.customer,false);
+  assert.equal(await run("/admin-unsubscribe",{endpoint:a.endpoint,accountId:account}),400);
+  assert.equal(await run("/admin-unsubscribe",{...a,accountId:other}),403);
+  assert.equal(await run("/admin-unsubscribe",{...a,accountId:account}),204);
+  assert.deepEqual(calls[1].q,{...matching(a),adminId:account,adminSessionVersion:3});
+  assert.deepEqual(calls[1].u.$unset,{adminId:1,adminSessionVersion:1});
 });

@@ -29,6 +29,7 @@ const orderSchema = new mongoose.Schema({
   customerTermsVersion: String,
   customerTermsAcceptedAt: Date,
   customerOrderConfirmedAt: Date,
+  customerPaymentDeclaredAt: Date,
   podTermsAcceptedAt: Date,
   paymentCollection: {deliveryFeeAmount:Number, deliveryFeeMethod:String, productPaidToVendor:Boolean, recordedAt:Date, riderId:String},
   failedDelivery: {reason:String, note:String, contactAttempts:Number, waitedMinutes:Number, reportedAt:Date, returnArrivedAt:Date, returnedAt:Date, disposition:String},

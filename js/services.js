@@ -4,16 +4,27 @@
   if (!grid) return;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const makeWhatsApp = service => {
-    const message = `Hello Mieza, I would like to enquire about this service:\\nService: ${service.title}\\nCategory: ${service.category}\\nLocation: ${service.location || "Please advise"}\\nPlease explain availability, the price and payment process.`;
+    const message = `Hello Mieza, I would like to enquire about this service:\nService: ${service.title}\nCategory: ${service.category}\nLocation: ${service.location || "Please advise"}\nPlease explain availability, the price and payment process.`;
     return `https://wa.me/233551836194?text=${encodeURIComponent(message)}`;
   };
+  let active=false;
   async function load() {
+    if(active)return;active=true;
+    const controller=new AbortController();let slow,deadline;
+    grid.innerHTML='<div class="mieza-services-empty" data-nosnippet><p role="status">Loading services…</p><a href="/catalog/">Browse the catalogue</a></div>';
+    slow=setTimeout(()=>{const p=grid.querySelector('[role="status"]');if(p)p.textContent="Services are taking a little longer to load…";},10000);
     try {
-      const response = await fetch(API);
-      if (!response.ok) throw new Error("Services could not be loaded");
-      const services = await response.json();
+      const request=(async()=>{
+        const response=await fetch(API,{signal:controller.signal});
+        if(!response.ok)throw Error("Services could not be loaded");
+        const data=await response.json();
+        if(!Array.isArray(data)||data.some(s=>!s||typeof s.title!=="string"))throw Error("Invalid services response");
+        return data;
+      })();
+      const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>{controller.abort();reject(Error("Services request timed out"));},75000);});
+      const services=await Promise.race([request,timeout]);
       if (!services.length) {
-        grid.innerHTML = `<div class="mieza-services-empty"><h3>New services are coming</h3><p>Contact Mieza and tell us which service you need. We will help you with the next steps.</p><a href="https://wa.me/233551836194?text=Hello%20Mieza%2C%20I%20am%20looking%20for%20a%20local%20service." target="_blank" rel="noopener">Ask Mieza on WhatsApp</a></div>`;
+        grid.innerHTML = '<div class="mieza-services-empty" data-nosnippet><h3>No services listed right now</h3><p>Contact Mieza for help finding the service you need.</p><a href="https://wa.me/233551836194" target="_blank" rel="noopener">Ask Mieza on WhatsApp</a></div>';
         return;
       }
       grid.innerHTML = services.map(service => `
@@ -27,10 +38,11 @@
             <a href="${makeWhatsApp(service)}" target="_blank" rel="noopener">Enquire / Book this service</a>
           </div>
         </article>`).join("");
-    } catch (error) {
-      console.error("Mieza services error:", error);
-      grid.innerHTML = `<div class="mieza-services-empty"><h3>Services are temporarily unavailable</h3><p>Please contact Mieza directly for assistance.</p><a href="https://wa.me/233551836194" target="_blank" rel="noopener">Chat with Mieza</a></div>`;
-    }
+    } catch {
+      controller.abort();
+      grid.innerHTML = '<div class="mieza-services-empty" data-nosnippet><h3>Could not load the service listings</h3><p>Try again to reconnect, or browse the catalogue.</p><button type="button" class="marketplace-load-button" id="retryMiezaServices">Try again</button> <a href="/catalog/">Browse the catalogue</a></div>';
+      grid.querySelector("#retryMiezaServices").addEventListener("click",load);
+    } finally {active=false;clearTimeout(slow);clearTimeout(deadline);}
   }
   load();
 })();

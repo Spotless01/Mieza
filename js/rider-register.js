@@ -30,11 +30,11 @@ document.addEventListener(
   "DOMContentLoaded",
   async () => {
 
+    initializeLocationCapture();
+
     await loadRegistrationSettings();
 
     initializeTermsModal();
-
-    initializeLocationCapture();
 
     initializePayoutSwitcher();
 
@@ -539,167 +539,18 @@ function toggleVehicleFields() {
 // LOCATION CAPTURE
 // ============================================================
 
+let riderLocationPicker;
 function initializeLocationCapture() {
-
-  const button =
-    document.getElementById(
-      "getRideDriverLocation"
-    );
-
-
-  if (!button) {
-    return;
-  }
-
-
-  button.addEventListener(
-    "click",
-    captureLocation
-  );
-
+  const get=id=>document.getElementById(id);
+  const button=get("getRideDriverLocation");
+  if(!button||!window.MiezaLocation)return;
+  riderLocationPicker=window.MiezaLocation.mount({
+    button,address:get("currentLocation"),status:get("locationStatus"),
+    latitude:get("latitude"),longitude:get("longitude"),
+    locked:()=>Boolean(get("payAndRegisterBtn")?.disabled)
+  });
+  button.miezaLocationReady=()=>Boolean(riderLocationPicker?.ready());
 }
-
-
-async function captureLocation() {
-
-  const button =
-    document.getElementById(
-      "getRideDriverLocation"
-    );
-
-
-  if (!navigator.geolocation) {
-
-    alert(
-      "GPS is not supported on this device."
-    );
-
-    return;
-
-  }
-
-
-  button.disabled = true;
-
-  button.textContent =
-    "Waiting for GPS...";
-
-
-  navigator.geolocation.getCurrentPosition(
-
-    async position => {
-
-      const lat =
-        position.coords.latitude;
-
-
-      const lng =
-        position.coords.longitude;
-
-
-      document.getElementById(
-        "latitude"
-      ).value = lat;
-
-
-      document.getElementById(
-        "longitude"
-      ).value = lng;
-
-
-      try {
-
-        const response =
-          await fetch(
-
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
-              lat
-            )}&lon=${encodeURIComponent(
-              lng
-            )}`,
-
-            {
-              headers: {
-                Accept:
-                  "application/json"
-              }
-            }
-
-          );
-
-
-        const data =
-          await response.json();
-
-
-        document.getElementById(
-          "currentLocation"
-        ).value =
-          data.display_name ||
-          `${lat}, ${lng}`;
-
-
-      } catch (err) {
-
-        document.getElementById(
-          "currentLocation"
-        ).value =
-          `${lat}, ${lng}`;
-
-      }
-
-
-      document.getElementById(
-        "locationStatus"
-      ).textContent =
-        "Current location captured";
-
-
-      button.textContent =
-        "Location Captured";
-
-
-      button.disabled = false;
-
-    },
-
-
-    error => {
-
-      console.error(
-        "GPS error:",
-        error
-      );
-
-
-      alert(
-        "Unable to get your current location. Please enable location access and try again."
-      );
-
-
-      button.disabled = false;
-
-
-      button.textContent =
-        "Use My Current Location";
-
-    },
-
-
-    {
-
-      enableHighAccuracy: true,
-
-      timeout: 30000,
-
-      maximumAge: 0
-
-    }
-
-  );
-
-}
-
 
 // ============================================================
 // REGISTER BUTTON
@@ -756,6 +607,11 @@ function initializeRegisterButton() {
 // ============================================================
 
 function validateRegistrationForm() {
+  if(!riderLocationPicker?.ready()){
+    alert("Confirm your current location before registering.");
+    return false;
+  }
+
 
   const agreeTerms =
     document.getElementById(
@@ -1159,6 +1015,10 @@ async function uploadRiderImages() {
 async function registerRider(
   paymentReference
 ) {
+  if(!riderLocationPicker?.ready()){
+    alert("Confirm your current location before registering.");
+    return;
+  }
 
   const button =
     document.getElementById(
@@ -1438,6 +1298,7 @@ async function registerRider(
 // ============================================================
 
 function payAndRegisterRider() {
+  if(!riderLocationPicker?.ready())return;
   const paymentButton = document.getElementById("payAndRegisterBtn");
   if (paymentButton.disabled) return;
 

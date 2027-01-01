@@ -128,7 +128,7 @@ router.post("/logout",adminMiddleware,handle(async(req,res)=>{
   const result=await Admin.updateOne({_id:req.admin.id,sessionVersion:req.admin.sessionVersion===0?{$in:[0,null]}:req.admin.sessionVersion},{$inc:{sessionVersion:1}});
   if(result.matchedCount===1){
     await AdminSession.deleteMany({adminId:req.admin.id,sessionVersion:{$lte:req.admin.sessionVersion}});
-    await require("../models/PushSubscription").updateMany({adminId:req.admin.id},{$unset:{adminId:1}}).catch(()=>{});
+    await require("../models/PushSubscription").updateMany({adminId:req.admin.id,$or:[{adminSessionVersion:{$lte:req.admin.sessionVersion}},{adminSessionVersion:{$exists:false}}]},{$unset:{adminId:1,adminSessionVersion:1}}).catch(()=>{console.warn("Admin alert cleanup failed; revoked session version is not eligible.");});
   }
   if(req.admin.transport==="cookie")res.clearCookie(session.cookieName,session.cookieOptions);
   res.json({message:"Signed out of all administrator sessions."});

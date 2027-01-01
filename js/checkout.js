@@ -33,9 +33,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!form) return;
   const timing = document.getElementById('paymentTiming');
   let podEnabled = false, verificationToken="", verifiedPhone="", restricted=false, verificationExpiry=0;
-  const eligibility=new Map(), phoneInput=document.getElementById("checkoutPhone"), verificationMessage=document.getElementById("verificationMessage");
+  const eligibility=new Map(), paymentInstructions=new Map(), phoneInput=document.getElementById("checkoutPhone"), verificationMessage=document.getElementById("verificationMessage");
   const phoneValid=()=>!!verificationToken&&verifiedPhone===phoneInput.value.trim()&&Date.now()<verificationExpiry;
-  function clearVerification(){verificationToken="";verifiedPhone="";restricted=false;verificationExpiry=0;verificationMessage.textContent="Verify this phone number before checkout.";syncPaymentTiming();}
+  function clearVerification(){verificationToken="";verifiedPhone="";restricted=false;verificationExpiry=0;verificationMessage.textContent="Verify this phone number before checkout.";document.getElementById("confirmVendorPayment").checked=false;syncPaymentTiming();}
   phoneInput.addEventListener("input",clearVerification);
   async function verifyRequest(path,body,button){
     button.disabled=true;verificationMessage.textContent="Please wait…";
@@ -59,8 +59,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if(!pod)document.getElementById("podConsent").checked=false;
     form.querySelector('.vendor-payment-section').style.display=phoneValid()?'':'none';
 
-    form.querySelector('.payment-confirmation-check').style.display = pod || !phoneValid() ? 'none' : ''; 
-    form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = !pod && phoneValid(); input.disabled = pod || !phoneValid();});
+    const advancePaymentVisible=!pod&&phoneValid();
+    const paymentCheck=document.getElementById("confirmVendorPayment");
+    form.querySelector('.payment-confirmation-check').style.display = advancePaymentVisible ? '' : 'none';
+    paymentCheck.disabled=!advancePaymentVisible;
+    paymentCheck.required=advancePaymentVisible;
+    if(!advancePaymentVisible)paymentCheck.checked=false;
+    form.querySelectorAll('.vendor-transaction-input').forEach(input => {input.required = advancePaymentVisible; input.disabled = !advancePaymentVisible;});
     form.querySelectorAll('.vendor-payment-amount').forEach(el=>{if(el.firstChild)el.firstChild.textContent = pod ? 'Pay vendor on delivery: ' : 'Pay vendor now: ';});
     btn.textContent = pod ? 'Place Order — Pay on Delivery' : 'Place order';
   }
@@ -72,133 +77,33 @@ document.addEventListener("DOMContentLoaded", () => {
   // CUSTOMER LOCATION
   // =====================================
 
-  if (locationBtn) {
-
-    locationBtn.addEventListener("click", () => {
-
-      if (!navigator.geolocation) {
-        alert("Geolocation is not supported on this device.");
-        return;
-      }
-
-      locationBtn.disabled = true;
-      locationBtn.textContent = "Waiting for GPS...";
-
-      const watchId =
-        navigator.geolocation.watchPosition(
-
-          async position => {
-
-            const accuracy =
-              position.coords.accuracy;
-
-            if (accuracy > 200) {
-              locationBtn.textContent =
-                `Waiting for better GPS (${Math.round(accuracy)}m)...`;
-              return;
-            }
-
-            if (accuracy > 50) {
-              locationBtn.textContent =
-                `Improving GPS (${Math.round(accuracy)}m)...`;
-              return;
-            }
-
-            navigator.geolocation.clearWatch(watchId);
-
-            const latitude =
-              position.coords.latitude;
-
-            const longitude =
-              position.coords.longitude;
-
-            document.getElementById("latitude").value =
-              latitude;
-
-            document.getElementById("longitude").value =
-              longitude;
-
-            document.getElementById("location").value =
-              "Fetching address...";
-
-            try {
-
-              const response =
-                await fetch(
-                  `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,
-                  {
-                    headers: {
-                      Accept: "application/json"
-                    }
-                  }
-                );
-
-              const data =
-                await response.json();
-
-              document.getElementById("location").value =
-                data?.display_name ||
-                `${latitude}, ${longitude}`;
-
-            } catch (err) {
-
-              console.log(
-                "Reverse geocoding failed:",
-                err
-              );
-
-              document.getElementById("location").value =
-                `${latitude}, ${longitude}`;
-            }
-
-            document.getElementById(
-              "locationStatus"
-            ).textContent =
-              "";
-
-            locationBtn.disabled = false;
-            locationBtn.textContent =
-              "Delivery Location Captured ✓";
-
-            btn.disabled = true;
-            locationBtn.disabled = true;
-            try {
-              await calculateDeliveryFees(latitude, longitude);
-              await loadVendorPaymentDetails();
-            } catch(err) {
-              window.deliveryQuoteKey = null;
-              updateSummary();
-              document.getElementById('locationStatus').textContent = err.message || 'Unable to calculate delivery fee. Try again.';
-            } finally { btn.disabled = false; locationBtn.disabled = false; }
-
-          },
-
-          error => {
-
-            console.log(error);
-
-            locationBtn.disabled = false;
-
-            locationBtn.textContent =
-              "📍 Set delivery location";
-
-            alert(
-              "Unable to retrieve your delivery location."
-            );
-
-          },
-
-          {
-            enableHighAccuracy: true,
-            timeout: 30000,
-            maximumAge: 0
-          }
-
-        );
-
-    });
-
+  async function requestJSON(url,options={}){
+    const controller=new AbortController();let timer;
+    try {
+      const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error("Connection timed out. Please try again."));},75000);});
+      const request=(async()=>{const response=await fetch(url,{...options,signal:controller.signal});return {ok:response.ok,data:await response.json()};})();
+      return await Promise.race([request,deadline]);
+    } finally {clearTimeout(timer);}
   }
+  let submitting=false;
+  const locationPicker=locationBtn && window.MiezaLocation?.mount({
+    button:locationBtn,address:document.getElementById("location"),
+    status:document.getElementById("locationStatus"),
+    latitude:document.getElementById("latitude"),longitude:document.getElementById("longitude"),
+    locked:()=>submitting,
+    onReset:()=>{
+      window.deliveryQuoteKey=null;window.deliveryQuoteLocationKey=null;
+      window.shopDeliveryFees={};window.shopDeliveryQuoteTokens={};window.shopDeliveryQuoteExpiries={};
+      document.getElementById("confirmOrder").checked=false;
+      updateSummary();syncPaymentTiming();
+    },
+    onCommit:async(latitude,longitude)=>{
+      btn.disabled=true;
+      try{await calculateDeliveryFees(latitude,longitude);await loadVendorPaymentDetails();}
+      catch(err){window.deliveryQuoteKey=null;updateSummary();throw Error("Location saved. Could not calculate the delivery fee. Try changing location or submit to refresh the quote.");}
+      finally{btn.disabled=false;}
+    }
+  });
 
   // =====================================
   // CALCULATE DELIVERY FEES
@@ -231,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const shopId of uniqueShops) {
 
       const res =
-        await fetch(
+        await requestJSON(
           `${API_URL}/delivery/calculate`,
           {
             method: "POST",
@@ -249,8 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         );
 
-      const data =
-        await res.json();
+      const data=res.data;
 
       if (!res.ok) {
         throw new Error(
@@ -259,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
+      if(!Number.isFinite(data.deliveryFee)||data.deliveryFee<0)throw Error("Invalid delivery fee.");
       const quoteExpiry = Number(data.quoteExpiresAt);
       if (typeof data.quoteToken !== "string" || !data.quoteToken.trim() || !Number.isFinite(quoteExpiry) || quoteExpiry <= Date.now()) {
         throw new Error("Mieza could not secure your delivery quote. Please try calculating your delivery fee again.");
@@ -313,6 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "<p>Loading vendor payment details...</p>";
 
   window.shopPaymentDetails = {};
+  document.getElementById("confirmVendorPayment").checked=false;
   eligibility.clear();
   syncPaymentTiming();
 
@@ -323,14 +229,14 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const shopId of uniqueShopIds) {
 
       const res =
-        await fetch(
+        await requestJSON(
           `${API_URL}/shops/${shopId}/payment-details`
         );
 
       let shop;
 
       try {
-        shop = await res.json();
+        shop = res.data;
       } catch (err) {
         throw new Error(
           "The server returned an invalid response."
@@ -350,9 +256,9 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
       for (const item of items) {
-        const check = await fetch(`${API_URL}/marketplace/products/${encodeURIComponent(item.id || item._id)}?shopId=${encodeURIComponent(shopId)}`, {cache:"no-store"});
+        const check = await requestJSON(`${API_URL}/marketplace/products/${encodeURIComponent(item.id || item._id)}?shopId=${encodeURIComponent(shopId)}`, {cache:"no-store"});
         if (!check.ok) throw new Error("A product is unavailable. Please update your cart.");
-        const current = await check.json();
+        const current = check.data;
         eligibility.set(item.shopId+":"+(item.id||item._id),current.product.payOnDeliveryEnabled===true&&current.product.nonReturnable===false&&!/food|beverage|restaurant|prepared meal|catering/i.test(current.product.category||""));
         const base = Number(current.product.price);
         const amount = Number(item.price);
@@ -367,8 +273,10 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "vendor_direct_bank"
           : "vendor_direct_momo";
 
-      const paymentReference =
-        createPaymentReference(shopId);
+      // Keep the payment instruction reference stable during quote refreshes
+      // on this page. It is a lookup aid, not evidence of payment.
+      if(!paymentInstructions.has(shopId))paymentInstructions.set(shopId,createPaymentReference(shopId));
+      const paymentReference=paymentInstructions.get(shopId);
 
       window.shopPaymentDetails[shopId] = {
         paymentMethod,
@@ -428,6 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
             class="vendor-transaction-input"
             data-shop-id="${shopId}"
             data-payment-reference="${escapeHtml(paymentReference)}"
+            maxlength="200"
             placeholder="Enter bank transaction ID"
             autocomplete="off"
             required
@@ -467,11 +376,10 @@ document.addEventListener("DOMContentLoaded", () => {
           </p>
 
           <p class="payment-reference">
-            <strong>Use this reference:</strong>
+            <strong>Payment reference (if requested by MoMo):</strong>
             ${escapeHtml(paymentReference)}
           </p>
-          <label for="transaction-${shopId}">Mobile Money transaction ID</label>
-          <input type="text" id="transaction-${shopId}" class="vendor-transaction-input" data-shop-id="${shopId}" placeholder="Enter MoMo transaction ID" autocomplete="off" required>
+          <p>Keep your MoMo receipt. The vendor will confirm the payment in their account.</p>
         `;
 
       }
@@ -500,6 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </p>
       </div>
     `;
+    throw Error("Vendor payment details could not be loaded.");
 
   }
 
@@ -527,7 +436,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const longitude =
       document.getElementById("longitude").value;
 
-    if (!latitude || !longitude) {
+    if (submitting) return;
+    if (!locationPicker?.ready() || !latitude || !longitude) {
       alert(
         "Please capture your exact delivery location first."
       );
@@ -549,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (quoteNeedsRefresh) {
       const previousButtonText = btn.textContent;
       btn.disabled = true;
+      submitting=true;
       btn.textContent = "Refreshing delivery fee...";
       try {
         await calculateDeliveryFees(Number(latitude), Number(longitude));
@@ -558,6 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (quoteError) {
         alert(quoteError.message || "We could not refresh your delivery fee. Please try again.");
       } finally {
+        submitting=false;
         btn.disabled = false;
         syncPaymentTiming();
       }
@@ -580,25 +492,31 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const transactionInputs =
-      document.querySelectorAll(
-        ".vendor-transaction-input"
-      );
-
     if (!cart.every(item => window.shopPaymentDetails?.[item.shopId])) { alert("Vendor payment details are not ready."); return; }
 
-    for (const input of transactionInputs) {
-      if (pod) continue;
-      if (!input.value.trim()) {
-        alert(
-          "Please enter the transaction ID for every vendor payment."
-        );
-        input.focus();
-        return;
+    // Only bank transfers require a typed transaction reference. Validate
+    // against each vendor's payment method, not just the inputs in the DOM.
+    const orderPayments=new Map();
+    const vendorPaymentDeclared=!pod&&document.getElementById("confirmVendorPayment").checked===true;
+    const podTermsAccepted=pod&&document.getElementById("podConsent").checked===true;
+    const checkoutVerificationToken=verificationToken;
+    for(const shopId of quoteShopIds){
+      const details=window.shopPaymentDetails[shopId];
+      let transactionId="";
+      if(!pod&&details.paymentMethod==="vendor_direct_bank"){
+        const input=document.getElementById(`transaction-${shopId}`);
+        if(!input?.value.trim()||input.value.trim().length>200||/[<>\x00-\x1f\x7f]/.test(input.value)){
+          alert("Please enter the bank transaction ID for each bank transfer.");
+          input?.focus();
+          return;
+        }
+        transactionId=input.value.trim();
       }
+      orderPayments.set(shopId,{paymentMethod:details.paymentMethod,transactionId,paymentInstructionReference:details.paymentReference,deliveryFee:window.shopDeliveryFees[shopId],deliveryQuoteToken:window.shopDeliveryQuoteTokens[shopId]});
     }
 
     btn.disabled = true;
+    submitting=true;
     btn.textContent =
       "Submitting order...";
 
@@ -634,27 +552,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const shopSubtotal =
           calculateCartSubtotal(items);
 
-        const shopDeliveryFee =
-          Number(
-            window.shopDeliveryFees?.[shopId] || 0
-          );
-
-        const transactionInput =
-          document.getElementById(
-            `transaction-${shopId}`
-          );
-
-        const transactionId =
-          transactionInput?.value.trim();
-
-        const paymentMethod =
-          window.shopPaymentDetails?.[shopId]
-            ?.paymentMethod ||
-          "vendor_direct_momo";
-
-          const paymentInstructionReference =
-  window.shopPaymentDetails?.[shopId]
-    ?.paymentReference || "";
+        const {paymentMethod,transactionId,paymentInstructionReference,deliveryFee:shopDeliveryFee,deliveryQuoteToken}=orderPayments.get(shopId);
 
         const orderRes =
           await fetch(
@@ -697,34 +595,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 deliveryFee:
                   shopDeliveryFee,
-                deliveryQuoteToken:window.shopDeliveryQuoteTokens[shopId],
+                deliveryQuoteToken,
 
                 totalAmount:
                   shopSubtotal + shopDeliveryFee,
 
-                verificationToken,termsVersion:"2026-12-18",customerTermsAccepted:true,orderConfirmed:true,podTermsAccepted:pod&&document.getElementById("podConsent").checked,
+                verificationToken:checkoutVerificationToken,termsVersion:"2026-12-18",customerTermsAccepted:true,orderConfirmed:true,podTermsAccepted,
                 payOnDelivery: pod,
+                vendorPaymentDeclared,
                 paymentMethod,
 
                 paymentReference:
                   transactionId,
 
                   paymentInstructionReference,
-
-                paymentStatus:
-                  "awaiting_vendor_confirmation",
-
-                deliveryPaymentMethod:
-                  "cash_to_rider",
-
-                deliveryFeeCollected:
-                  false,
-
-                status:
-                  "awaiting_vendor_confirmation",
-
-                settlementStatus:
-                  "pending",
 
                 items:
                   items.map(item => ({
@@ -806,7 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "Order Submitted 🎉";
 
       success.querySelector("p").innerHTML = `
-        ${pod ? "Pay the vendor by MoMo when the rider arrives." : "Your payment details have been sent to the vendor for confirmation."}
+        ${pod ? "Pay the vendor by MoMo when the rider arrives." : "Your order has been sent to the vendor for payment confirmation."}
         <br><br>
         ${pod ? "The vendor can prepare your order before payment." : "The vendor will begin processing your order after confirming receipt."}
         <br><br>
@@ -837,6 +721,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     } finally {
 
+      submitting=false;
       btn.disabled = false;
 
       syncPaymentTiming();
@@ -871,9 +756,8 @@ function formatMoney(value) {
 }
 
 function createPaymentReference(shopId) {
-  return `MZ-${shopId.slice(-4).toUpperCase()}-${Date.now()
-    .toString()
-    .slice(-6)}`;
+  const suffix=Array.from(window.crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
+  return `MZ-${String(shopId).slice(-4).toUpperCase()}-${suffix}`;
 }
 
 function escapeHtml(value) {

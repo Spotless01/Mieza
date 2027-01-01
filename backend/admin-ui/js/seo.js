@@ -42,7 +42,7 @@
     const usable=parts.filter(p=>!/(region|district|municipal|metropolitan|ghana|assembly)\b/i.test(p) && !/^[\d\W]+$/.test(p));
     return usable.length ? truncate(usable[usable.length-1],80) : "";
   }
-  const org = () => ({"@context":"https://schema.org","@type":"Organization","@id":ORIGIN+"/#organization",name:"Mieza",url:ORIGIN+"/",logo:LOGO,description:"Ghanaian online marketplace connecting customers with local vendors and delivery partners.",sameAs:SOCIAL,contactPoint:{"@type":"ContactPoint",contactType:"customer support",email:"miezadelivery@gmail.com",telephone:"+233551836194",areaServed:"GH"}});
+  const org = () => ({"@context":"https://schema.org","@type":"Organization","@id":ORIGIN+"/#organization",name:"Mieza",url:ORIGIN+"/",logo:LOGO,description:"Ghanaian online marketplace connecting customers with local vendors and delivery partners. Browse Mieza online 24/7; individual vendor hours and delivery availability vary.",sameAs:SOCIAL,contactPoint:{"@type":"ContactPoint",contactType:"customer support",email:"miezadelivery@gmail.com",telephone:"+233551836194",areaServed:"GH"}});
   const website=()=>({"@context":"https://schema.org","@type":"WebSite","@id":ORIGIN+"/#website",name:"Mieza",url:ORIGIN+"/",publisher:{"@id":ORIGIN+"/#organization"},inLanguage:"en-GH"});
   function productMeta(shop,p,path) {
     const name=text(p.name), seller=text(shop.shopName), locality=town(shop.shopLocation);

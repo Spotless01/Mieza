@@ -21,6 +21,8 @@ async function initializeAdminDashboard() {
     ]);
 
   if (!adminUser) return;
+  if(window.initializeMiezaAdminAlerts)window.initializeMiezaAdminAlerts(adminUser);
+  else window.addEventListener("DOMContentLoaded",()=>window.initializeMiezaAdminAlerts?.(adminUser),{once:true});
   const countryPanel = document.getElementById("operatingCountries");
   if (countryPanel) {
     fetch("https://mieza.onrender.com/api/admin/operating-countries", {headers:{Authorization:`Bearer ${token}`}})

@@ -774,7 +774,7 @@ function renderShopOrders() {
           </div>
           ${order.failedDelivery?.reason? `<div class="vendor-order-payment"><strong>Unsuccessful delivery</strong><p>${vendorLabel(order.failedDelivery.reason)} — ${vendorEscape(order.failedDelivery.note)}</p><p>${order.failedDelivery.disposition?vendorEscape(order.failedDelivery.disposition):"Return / admin review pending"}</p>${order.status==="returning_to_vendor"&&order.failedDelivery.returnArrivedAt?`<button type="button" onclick="confirmVendorReturn('${order._id}')">Confirm order returned</button>`:""}</div>`:""}
           <div class="vendor-order-payment"><strong>${order.payOnDelivery ? "Pay on Delivery" : "Pay Now"}</strong><span>Payment: ${vendorLabel(order.paymentStatus || "awaiting_vendor_confirmation")}</span></div>
-          <details class="vendor-order-references"><summary>Payment references</summary><p>Customer transaction ID: ${vendorEscape(order.paymentReference || "Not provided")}</p><p>Mieza reference: ${vendorEscape(order.paymentInstructionReference || "Not available")}</p></details>
+          <details class="vendor-order-references"><summary>Payment references</summary>${order.paymentReference? `<p>Customer transaction ID: ${vendorEscape(order.paymentReference)}</p>`:!order.payOnDelivery&&order.paymentMethod==="vendor_direct_momo"?"<p>MoMo checkout does not require a transaction ID.</p>":""}<p>Mieza reference: ${vendorEscape(order.paymentInstructionReference || "Not available")}</p></details>
           ${
   (order.paymentStatus ===
   "awaiting_vendor_confirmation" && !order.payOnDelivery) || (order.payOnDelivery && order.paymentStatus === "awaiting_customer_payment" && order.status === "out_for_delivery")
@@ -782,7 +782,7 @@ function renderShopOrders() {
       <div class="vendor-payment-actions">
 
         <p class="payment-check-notice">
-          Check your MoMo or bank account and confirm that the exact product amount was received.
+          Check your MoMo or bank account for the exact product amount. Confirm only after checking the receipt belongs to this order and has not already been used for another order.
         </p>
 
         <button
@@ -935,7 +935,7 @@ async function confirmCustomerPayment(
 
   const message =
     action === "confirm"
-      ? "Have you checked your MoMo or bank account and confirmed that the exact product payment was received?"
+      ? "Have you checked your MoMo or bank account and verified that the exact product payment belongs to this order and has not been used for another order?"
       : "Are you sure the payment was not received? This will cancel the order.";
 
   const confirmed =

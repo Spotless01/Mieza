@@ -1,4 +1,5 @@
 const express = require("express");
+const {coordinates}=require("../utils/coordinates");
 
 const bcrypt =
   require("bcryptjs");
@@ -119,6 +120,11 @@ require("../utils/security").registration(),
 
       }
 
+
+      const riderLocation=coordinates(currentLatitude,currentLongitude);
+      if(!riderLocation||typeof currentLocation!=="string"||!currentLocation.trim()||currentLocation.length>500||/[<>\x00-\x1f\x7f]/.test(currentLocation)){
+        return res.status(400).json({message:"Confirm your current location before registering."});
+      }
 
       // ==========================================
       // VEHICLE VALIDATION
@@ -341,24 +347,9 @@ require("../utils/security").registration(),
           // LOCATION
           // ======================================
 
-          currentLocation:
-            String(
-              currentLocation || ""
-            ).trim(),
-
-          currentLatitude:
-            currentLatitude !== undefined &&
-            currentLatitude !== null &&
-            currentLatitude !== ""
-              ? Number(currentLatitude)
-              : null,
-
-          currentLongitude:
-            currentLongitude !== undefined &&
-            currentLongitude !== null &&
-            currentLongitude !== ""
-              ? Number(currentLongitude)
-              : null,
+          currentLocation: currentLocation.trim(),
+          currentLatitude: riderLocation.lat,
+          currentLongitude: riderLocation.lng,
 
           // ======================================
           // GHANA CARD

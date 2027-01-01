@@ -9,6 +9,7 @@ const sendEmail =
   const sendSMS =
   require("../config/sms");
 
+const {coordinates}=require("../utils/coordinates");
 const Settings =
 require("../models/Settings");
 
@@ -43,6 +44,8 @@ accountNumber
 
 } = req.body;
 
+const location=coordinates(latitude,longitude);
+if(!location||typeof shopLocation!=="string"||!shopLocation.trim()||shopLocation.length>500||/[<>\x00-\x1f\x7f]/.test(shopLocation))return res.status(400).json({message:"Confirm a valid shop location before registering."});
 let days;
 try { days = openingDays === undefined ? [0,1,2,3,4,5,6] : JSON.parse(openingDays); } catch { return res.status(400).json({message:"Invalid operating days"}); }
 if (!Array.isArray(days) || !days.length || !days.every(d => Number.isInteger(d) && d >= 0 && d <= 6)) return res.status(400).json({message:"Select valid operating days"});
@@ -92,11 +95,11 @@ email:
 email.trim().toLowerCase(),
 
 phone,
-shopLocation,
+shopLocation:shopLocation.trim(),
 
-latitude,
+latitude:location.lat,
 
-longitude,
+longitude:location.lng,
 
 thumbnail,
 
@@ -207,7 +210,7 @@ try {
         ${shop.phone}</p>
 
         <p><strong>Location:</strong>
-        ${shop.shopLocation}</p>
+        ${String(shop.shopLocation).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}</p>
 
         <br>
 

@@ -37,7 +37,7 @@ async function loadShopReviews(shopId) {
 async function loadShop() {
   window.MiezaSEO?.loadPublished?.();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), 75000);
   try {
     if (!shopId) {
       window.MiezaSEO?.noindex();
@@ -76,7 +76,7 @@ async function loadShop() {
       loading.querySelector(".shop-loading-retry").hidden = false;
       return;
     }
-    container.innerHTML = `<div class="shop-load-error"><h2>We couldn't load this shop</h2><p>This may be a temporary connection issue.</p><button class="shop-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
+    container.innerHTML = `<div class="shop-load-error" data-nosnippet><h2>We couldn't load this shop</h2><p>This may be a temporary connection issue.</p><button class="shop-loading-retry" type="button" onclick="window.location.reload()">Try again</button><p><a href="/#shops-section">Continue shopping</a></p></div>`;
   } finally {
     clearTimeout(timeout);
     clearTimeout(window.miezaShopLoadingWatchdog);
@@ -159,7 +159,7 @@ function renderShop(shop, rating, reviews) {
                 <span class="shop-rating-stars" aria-label="${Math.max(0, Math.min(5, Number(review.shopRating) || 0))} out of 5 stars">${renderStars(review.shopRating)}</span>
                 <p>${escShop(review.shopReview || "No written review.")}</p>
                 <small>— ${escShop(review.customerName || "Customer")}</small>
-              </article>`).join("") : `<p>${reviews ? "No reviews yet." : "Reviews are temporarily unavailable."}</p>`}
+              </article>`).join("") : `<p data-nosnippet>${reviews ? "No reviews yet." : "Reviews are temporarily unavailable."}</p>`}
           </div>
         </details>
       </div>

@@ -13,8 +13,8 @@ const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const quoteSecret = () => crypto.createHmac("sha256",process.env.JWT_SECRET).update("mieza:delivery-quote:v1").digest("hex");
 const DELIVERY_QUOTE_TTL_SECONDS = 20 * 60;
 function createDeliveryQuoteToken({shopId,latitude,longitude,deliveryFee}) {
-  const lat = Number(latitude);
-  const lng = Number(longitude);
+  const point=require("./coordinates").coordinates(latitude,longitude);
+  const lat=point?.lat,lng=point?.lng;
   const fee = Number(deliveryFee);
   if (!shopId || !Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(fee) || fee < 0) {
     throw new TypeError("Invalid delivery quote details");

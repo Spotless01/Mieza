@@ -267,7 +267,7 @@ test("product loader retains read-only listing with retry on temporary failure b
  const bootstrap=templates.product.match(/<script>\s*(document\.documentElement\.classList\.add\("mieza-product-js"\);[\s\S]*?)<\/script>/)[1];
  // If product-page.js fails to load, the early watchdog must offer a recovery action.
  const stalled=setupProductLoadMock(true,bootstrap,vm);
- [...stalled.timers.values()].find(x=>x.ms===25000).fn();
+ [...stalled.timers.values()].find(x=>x.ms===85000).fn();
  assert.equal(stalled.loading.spinner.hidden,true);
  assert.equal(stalled.loading.retry.hidden,false);
  assert.match(stalled.loading.message.textContent,/couldn't load/);
@@ -281,7 +281,7 @@ test("product loader retains read-only listing with retry on temporary failure b
      return new Promise((_,reject)=>opts.signal.addEventListener("abort",()=>reject(new Error("timeout")),{once:true}));
    };
    const finished=vm.runInContext(source,context);
-   if(mode==="timeout"){[...timers.values()].find(x=>x.ms===18000).fn();assert.ok(requests[0].opts.signal.aborted);}
+   if(mode==="timeout"){[...timers.values()].find(x=>x.ms===75000).fn();assert.ok(requests[0].opts.signal.aborted);}
    await finished;
    if(mode==="removed"){
      assert.doesNotMatch(container.innerHTML,/data-seo-reference|seo-snapshot|productLoading/);
@@ -339,7 +339,7 @@ test("shop SEO pages use the real storefront grid, reserve the search bar, and n
    assert.match(source,/html\.mieza-shop-js #shop-container > \.shop-loading \{\s*display: grid/);
    assert.match(source,/html\.mieza-shop-js #shop-container \.storefront-inline-loading/);
    assert.equal((source.match(/id="shopLoading"/g)||[]).length,1);
-   assert.match(source,/js\/shop-page\.js\?v=20261228-smooth-loading/);
+   assert.match(source,/js\/shop-page\.js\?v=20270101-reliability/);
    assert.match(source,/css\/shop-storefront\.css/);
    assert.match(source,/id="floatingCart" class="floating-cart hidden"/);
    assert.doesNotMatch(source,/class="seo-snapshot"|Catalogue reference\./);
@@ -440,7 +440,7 @@ test("shop loader remains during slow shop requests and then renders live produc
 
 test("shop failures offer retry, missing shops are handled and unavailable review APIs do not block live products",async()=>{
  const stalled=await setupShopLoadMock(true);
- [...stalled.timers.values()].find(x=>x.ms===25000).fn();
+ [...stalled.timers.values()].find(x=>x.ms===85000).fn();
  assert.equal(stalled.loading.spinner.hidden,true);
  assert.equal(stalled.loading.retry.hidden,false);
  assert.match(stalled.loading.message.textContent,/couldn't load this shop/);
@@ -458,7 +458,7 @@ test("shop failures offer retry, missing shops are handled and unavailable revie
    };
    const finished=m.run();
    if(mode==="timeout"){
-     [...m.timers.values()].find(x=>x.ms===18000).fn();
+     [...m.timers.values()].find(x=>x.ms===75000).fn();
      assert.ok(m.requests[0].opts.signal.aborted);
    }
    if(mode==="review-timeout"){
@@ -795,7 +795,7 @@ test("homepage failure offers a styled catalogue fallback and retry without dupl
 
 test("timed-out homepage requests cannot overwrite a new attempt even if old responses arrive later",async()=>{
  const f=await homepageLoadingFixture();
- f.advance(30000);await f.flush();
+ f.advance(75000);await f.flush();
  assert.ok(f.requests.slice(0,2).every(r=>r.signal.aborted));assert.equal(f.retry.hidden,false);
  f.clickRetry();assert.equal(f.requests.length,4);
  await f.respond(2,[{_id:c,shopId:a,name:"Fresh listing",category:"Groceries",price:10}]);

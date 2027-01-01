@@ -1,0 +1,16 @@
+.mieza-location-picker{margin:8px 0 16px;color:#19382d;min-width:0}
+.mieza-location-picker [hidden]{display:none!important}
+.mieza-location-picker button{font:inherit;min-height:44px;border:1px solid #086b4a;border-radius:10px;padding:9px 12px;cursor:pointer;margin:4px 0;background:white;color:#086b4a;font-weight:600;width:100%}
+.mieza-location-picker button:disabled{opacity:.55;cursor:wait}
+.mieza-location-picker .location-confirm{background:#086b4a;color:#fff}
+.mieza-location-picker .location-manual{border:1px solid #c9dbd3;border-radius:12px;padding:12px;background:#f5faf7}
+.mieza-location-picker p{font-size:.88rem;line-height:1.45;margin:8px 0;overflow-wrap:anywhere}
+.mieza-location-picker .location-map{height:280px;width:100%;isolation:isolate;border-radius:8px;overflow:hidden}
+.mieza-location-picker .location-search-results{display:grid;gap:4px}
+.mieza-location-picker .location-search-result{text-align:left;overflow-wrap:anywhere;font-weight:500;margin:0}
+.mieza-location-picker .location-map-status,.mieza-location-picker .location-search-status{color:#36594b}
+.mieza-location-picker .location-map{margin:10px 0;background:#e4eee9}
+.mieza-location-picker button:focus-visible,.mieza-location-picker input:focus-visible{outline:3px solid #299a78;outline-offset:2px}
+.mieza-location-picker label{display:block;min-width:0;font-size:.88rem;font-weight:600}
+.mieza-location-picker input{width:100%;box-sizing:border-box;min-width:0;font-size:16px;margin:5px 0 9px}
+.mieza-location-picker .location-privacy{color:#53665f;font-size:.78rem}
