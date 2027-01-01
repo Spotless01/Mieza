@@ -13,9 +13,17 @@ const files={"location.js":"js/location-picker.js","location.css":"css/location-
 const shell=(title,body)=>`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f7f4;color:#173c30;font:16px system-ui}main{max-width:580px;margin:auto;padding:20px}section{background:#fff;padding:16px;border:1px solid #dce8e1;border-radius:14px}h1{font-size:1.3rem;margin-top:0}p{line-height:1.5}button,input,select{font:inherit}button,select,input{min-height:44px}input,select{width:100%;border:1px solid #b7c9c0;border-radius:8px;padding:8px}button{background:#086b4a;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer}button:disabled{opacity:.6}a{color:#086b4a}.nav{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 20px}#result{white-space:pre-wrap}</style><link rel="stylesheet" href="/location.css"><main>${body}</main></html>`;
 const nav='<div class="nav"><a href="/location?kind=vendor">Vendor location</a><a href="/location?kind=customer">Customer checkout</a><a href="/location?kind=rider">Rider registration</a><a href="/alerts?account=a">Admin alerts</a></div>';
-const locationPage=kind=>shell("Mieza location preview",nav+`<section><h1>${kind==="vendor"?"Shop location":kind==="rider"?"Rider registration location":"Delivery location"}</h1><p>Local preview, no registration or order is submitted. Choose a simulated GPS outcome, then test manual recovery. Search is simulated (try Obuasi, Kumasi, Accra or KNUST); the interactive preview uses real map tiles.</p><label>GPS test mode<select id="mode"><option value="precise">Precise GPS</option><option value="coarse">Approximate GPS</option><option value="denied">Permission denied</option><option value="unavailable">GPS unavailable</option><option value="real">Real device GPS</option></select></label><p><label>Confirmed address<input id="address" readonly></label></p><button type="button" id="gps">📍 Capture location</button><p id="status"></p><input type="hidden" id="lat"><input type="hidden" id="lng"><p id="quote">No location selected</p><button type="button" id="continue">Test continue</button><p id="result" role="status"></p></section><script>
+const locationPage=kind=>shell("Mieza location preview",nav+`<section><h1>${kind==="vendor"?"Shop location":kind==="rider"?"Rider registration location":"Delivery location"}</h1><p>Local preview, no registration or order is submitted. Choose a simulated GPS outcome to test automatic capture and manual recovery. Search is simulated (try Obuasi, Kumasi, Accra or KNUST); the interactive preview uses real map tiles.</p><label>GPS test mode<select id="mode"><option value="precise">Precise GPS</option><option value="usable">Usable GPS (135 m)</option><option value="improving">GPS improves while listening</option><option value="coarse">Very approximate GPS (1200 m)</option><option value="denied">Permission denied</option><option value="unavailable">GPS unavailable</option><option value="real">Real device GPS</option></select></label><p><label>Confirmed address<input id="address" readonly></label></p><button type="button" id="gps">📍 Capture location</button><p id="status"></p><input type="hidden" id="lat"><input type="hidden" id="lng"><p id="quote">No location selected</p><button type="button" id="continue">Test continue</button><p id="result" role="status"></p></section><script>
 const native=navigator.geolocation,mode=document.getElementById("mode");
-Object.defineProperty(navigator,"geolocation",{configurable:true,value:{getCurrentPosition(ok,err,options){const m=mode.value;if(m==="real"){if(native)native.getCurrentPosition(ok,err,options);else err({code:2});return;}if(m==="denied"||m==="unavailable"){err({code:m==="denied"?1:2});return;}ok({coords:{latitude:6.2,longitude:-1.67,accuracy:m==="coarse"?210:12}});}}});
+const sample=accuracy=>({coords:{latitude:6.2,longitude:-1.67,accuracy}});
+const fakeWatches=new Map();let nextWatch=0;
+function simulatedWatch(ok){const id=++nextWatch;const timers=[400,110,25].map((accuracy,i)=>setTimeout(()=>ok(sample(accuracy)),40*(i+1)));fakeWatches.set(id,timers);return id;}
+function clearSimulatedWatch(id){for(const timer of fakeWatches.get(id)||[])clearTimeout(timer);fakeWatches.delete(id);}
+Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
+ getCurrentPosition(ok,err,options){const m=mode.value;if(m==="real"){if(native)native.getCurrentPosition(ok,err,options);else err({code:2});return;}if(m==="denied"||m==="unavailable"){err({code:m==="denied"?1:2});return;}ok(sample(m==="coarse"?1200:m==="improving"?900:m==="usable"?135:12));},
+ get watchPosition(){return mode.value==="real"?native?.watchPosition?.bind(native):mode.value==="improving"?simulatedWatch:undefined;},
+ get clearWatch(){return mode.value==="real"?native?.clearWatch?.bind(native):mode.value==="improving"?clearSimulatedWatch:undefined;}
+}});
 window.fetch=async(url,opts)=>{const body=JSON.parse(opts.body);if(String(url).endsWith("/location-label"))return {ok:true,json:async()=>({label:"Sample area, Ghana (preview only)"})};if(String(url).endsWith("/location-search")){const places=[{lat:6.202,lng:-1.67,label:"Obuasi, Ashanti, Ghana"},{lat:6.223,lng:-1.66,label:"KNUST Obuasi Campus, Ghana"},{lat:6.688,lng:-1.624,label:"Kumasi, Ashanti, Ghana"},{lat:5.56,lng:-0.205,label:"Accra, Ghana"}];return {ok:true,json:async()=>({results:places.filter(p=>p.label.toLowerCase().includes(body.query.toLowerCase()))})};}throw Error("Network blocked in preview");};
 ${check?String.raw`// Deterministic Leaflet double: no real map or provider traffic in --check.
 let fixtureZoom=7,fixtureCenter=[],fixtureEvents={},fixtureTileEvents={};
@@ -70,10 +78,16 @@ async function testWidth(width){
   q(".location-cancel").click();q("#mode").value="precise";q("#gps").click();await until(()=>q("#lat").value==="6.2"&&!q("#gps").disabled);
   q("#continue").click();assert(q("#result").textContent.includes("accepted"),"Precise GPS not accepted");
   assert(q(".location-manual-toggle").hidden,"Successful GPS revealed manual fallback");
+  for(const mode of ["usable","improving"]){
+   q("#mode").value=mode;q("#gps").click();await until(()=>q("#lat").value==="6.2"&&!q("#gps").disabled);
+   assert(q(".location-manual-toggle").hidden,"Usable or improving GPS revealed manual fallback");
+   assert(q("#status").textContent.includes("Location captured"),"Missing capture confirmation");
+   if(mode==="usable")assert(q("#status").textContent.includes("135 m"),"Missing accuracy estimate");
+  }
   q("#mode").value="unavailable";q("#gps").click();await until(()=>!q(".location-manual-toggle").hidden);
   assert(!q("#lat").value,"Unavailable GPS reused old location");f.remove();
  }
- return width+"px: vendor, checkout and rider; GPS-only success, failure-only map, place search, exact pin, no visible coordinates, recovery OK";
+ return width+"px: vendor, checkout and rider; precise/usable/improving GPS, failure-only map, place search, exact pin, no visible coordinates, recovery OK";
 }
 (async()=>{try{
  const lines=[];for(const w of [320,390,768,1280])lines.push(await testWidth(w));

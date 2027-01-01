@@ -10,15 +10,15 @@ const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const position=(accuracy,lat=6.2,lng=-1.67)=>({coords:{latitude:lat,longitude:lng,accuracy}});
 const tick=()=>new Promise(r=>setImmediate(r));
 function clock(){
-  let id=0;const timers=new Map();
-  return {timers,setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout(i){timers.delete(i);},expire(){const [i,t]=timers.entries().next().value;timers.delete(i);t.fn();}};
+  let id=0,now=0;const timers=new Map();
+  return {timers,setTimeout(fn,ms){timers.set(++id,{fn,ms,due:now+ms});return id;},clearTimeout(i){timers.delete(i);},expire(){const [i,t]=Array.from(timers).sort((a,b)=>a[1].due-b[1].due)[0];timers.delete(i);now=t.due;t.fn();}};
 }
 test("fast fresh GPS, high-accuracy fallback and approximate location require manual confirmation",async()=>{
  const options=[];const geo={getCurrentPosition(ok,err,o){options.push(o);ok(position(options.length===1?120:25));}};
  const r=await Location.capture(geo);assert.equal(r.fix.accuracy,25);
  assert.deepEqual(options.map(o=>[o.enableHighAccuracy,o.maximumAge]),[[false,0],[true,0]]);
- const coarse=await Location.capture({getCurrentPosition(ok){ok(position(200));}});
- assert.equal(coarse.reason,"approximate");assert.equal(coarse.hint.accuracy,200);assert.equal(coarse.fix,undefined);
+ const coarse=await Location.capture({getCurrentPosition(ok){ok(position(1200));}});
+ assert.equal(coarse.reason,"approximate");assert.equal(coarse.hint.accuracy,1200);assert.equal(coarse.fix,undefined);
  let calls=0;const denied=await Location.capture({getCurrentPosition(ok,err){calls++;err({code:1});}});
  assert.equal(denied.reason,"denied");assert.equal(calls,1);
  assert.equal((await Location.capture(null)).reason,"unsupported");
@@ -30,6 +30,52 @@ test("hard deadline handles missing callbacks, late callbacks and cancelled GPS 
  callbacks[0](position(1,8,-2));c.expire();assert.equal((await promise).reason,"unavailable");assert.equal(c.timers.size,0);
  let active=true;const p=Location.capture(geo,{clock:c,active:()=>active});active=false;callbacks.at(-1)(position(1));assert.equal((await p).reason,"cancelled");assert.equal(c.timers.size,0);
 });
+function watching(initial=900){
+ const c=clock(),cleared=[],options=[],callbacks={};
+ const geo={getCurrentPosition(ok,err,o){options.push(o);if(options.length===1)ok(position(initial));else{callbacks.snapshot=ok;callbacks.snapshotError=err;}},
+ watchPosition(ok,err,o){callbacks.watch=ok;callbacks.error=err;callbacks.watchOptions=o;return 0;},
+ clearWatch(id){cleared.push(id);}};
+ return {c,cleared,options,callbacks,geo};
+}
+test("a coarse first reading does not end high-accuracy listening; best precise fix stops watch immediately",async()=>{
+ const f=watching(),pending=Location.capture(f.geo,{clock:f.c});await tick();
+ assert.deepEqual(f.options.map(o=>[o.enableHighAccuracy,o.maximumAge]),[[false,0]]);
+ assert.equal(f.callbacks.watchOptions.enableHighAccuracy,true);assert.equal(f.callbacks.watchOptions.maximumAge,0);
+ f.callbacks.watch(position(800));f.callbacks.watch(position(130));f.callbacks.watch(position(23));
+ const result=await pending;assert.equal(result.fix.accuracy,23);assert.deepEqual(f.cleared,[0]);assert.equal(f.c.timers.size,0);
+ f.callbacks.watch(position(1,9,-3));assert.equal(result.fix.lat,6.2);assert.deepEqual(f.cleared,[0]);
+});
+test("usable GPS within 200 metres gets a precision grace period; best fix wins and map remains unnecessary",async()=>{
+ const f=watching(135),pending=Location.capture(f.geo,{clock:f.c});await tick();
+ f.callbacks.watch(position(160,7,-2));f.callbacks.watch(position(90,6.21,-1.66));
+ assert.equal(f.c.timers.size,2);f.c.expire();
+ const result=await pending;assert.deepEqual(result.fix,{lat:6.21,lng:-1.66,accuracy:90});assert.deepEqual(f.cleared,[0]);assert.equal(f.c.timers.size,0);
+ for(const [accuracy,accepted] of [[50,true],[51,true],[200,true],[201,false],[1200,false]]){
+  const r=await Location.capture({getCurrentPosition(ok){ok(position(accuracy));}});
+  assert.equal(!!r.fix,accepted);if(!accepted)assert.equal(r.reason,"approximate");
+ }
+});
+test("transient watch errors fall back to a single high-accuracy snapshot without ignoring improving callbacks",async()=>{
+ const f=watching(),pending=Location.capture(f.geo,{clock:f.c});await tick();
+ f.callbacks.error({code:2});f.callbacks.error({code:3});assert.equal(f.options.length,2);
+ f.callbacks.snapshot(position(100));f.callbacks.watch(position(28));
+ assert.equal((await pending).fix.accuracy,28);assert.deepEqual(f.cleared,[0]);assert.equal(f.c.timers.size,0);
+});
+test("watch timeouts, denied permission and cancellation stop listening; stale fixes cannot become accepted",async()=>{
+ const f=watching(),pending=Location.capture(f.geo,{clock:f.c});await tick();f.c.expire();
+ const r=await pending;assert.equal(r.reason,"approximate");assert.equal(r.hint.accuracy,900);assert.deepEqual(f.cleared,[0]);assert.equal(f.c.timers.size,0);
+ f.callbacks.watch(position(5));assert.equal(r.fix,undefined);
+ const denied=watching(120),d=Location.capture(denied.geo,{clock:denied.c});await tick();denied.callbacks.error({code:1});
+ assert.deepEqual(await d,{reason:"denied"});assert.deepEqual(denied.cleared,[0]);assert.equal(denied.c.timers.size,0);
+ let active=true;const cancelled=watching(),p=Location.capture(cancelled.geo,{clock:cancelled.c,active:()=>active});await tick();active=false;
+ cancelled.callbacks.watch(position(3));assert.deepEqual(await p,{reason:"cancelled"});assert.deepEqual(cancelled.cleared,[0]);assert.equal(cancelled.c.timers.size,0);
+});
+test("unsupported or throwing watch uses high-accuracy snapshot; synchronous watch success still clears its ID",async()=>{
+ const f=watching();f.geo.watchPosition=()=>{throw Error("not supported");};
+ const p=Location.capture(f.geo,{clock:f.c});await tick();f.callbacks.snapshot(position(105));assert.equal((await p).fix.accuracy,105);assert.equal(f.c.timers.size,0);
+ const sync=watching();sync.geo.watchPosition=ok=>{ok(position(19));return 9;};
+ assert.equal((await Location.capture(sync.geo,{clock:sync.c})).fix.accuracy,19);assert.deepEqual(sync.cleared,[9]);assert.equal(sync.c.timers.size,0);
+});
 test("strict coordinate validation rejects coercion, non-finite values and default zero pair",()=>{
  for(const [lat,lng] of [[null,2],["",2],[true,2],[[6],2],["0x6",2],["Infinity",1],[91,1],[1,-181],[0,0]])assert.equal(coordinates(lat,lng),null);
  assert.deepEqual(coordinates("6.2","-1.67"),{lat:6.2,lng:-1.67});
@@ -38,7 +84,7 @@ test("strict coordinate validation rejects coercion, non-finite values and defau
  assert.equal(Location.point(position(-1)),null);assert.equal(Location.point(position(5,91,0)),null);
 });
 test("all three form integrations require confirmed coordinates; checkout clears the old signed quote",()=>{
- for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270101-map-search/);assert.match(read(p),/location-picker\.css/);}
+ for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270101-gps-recovery/);assert.match(read(p),/location-picker\.css/);}
  const checkout=read("js/checkout.js"),vendor=read("js/shop-register.js");
  assert.match(checkout,/!locationPicker\?\.ready\(\)/);assert.match(vendor,/!locationPicker\?\.ready\(\)/);
  assert.match(checkout,/onReset:[\s\S]*?deliveryQuoteKey=null[\s\S]*?shopDeliveryQuoteTokens=\{\}/);
@@ -104,7 +150,7 @@ function pickerFixture({mode="denied",failSearch=false,slowSearch=false}={}){
  let created=0,zoom=7,center,finishSearch;
  const map={setView(c,z){center=c;zoom=z;return this;},getZoom(){return zoom;},on(type,fn){mapEvents[type]=fn;},remove(){},removeLayer(){},invalidateSize(){}};
  const L={map(){return map;},tileLayer(){return {on(type,fn){tileEvents[type]=fn;return this;},addTo(){tileEvents.tileload?.();return this;}};},circleMarker(){return {addTo(){return this;},setLatLng(){}};}};
- const ctx={window:{L},document:{createElement(){return created++===0?panel:element();}},navigator:{geolocation:{getCurrentPosition(ok,fail){if(mode==="denied")fail({code:1});else if(mode==="unavailable")fail({code:2});else ok(position(mode==="coarse"?200:12));}}},AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{
+ const ctx={window:{L},document:{createElement(){return created++===0?panel:element();}},navigator:{geolocation:{getCurrentPosition(ok,fail){if(mode==="denied")fail({code:1});else if(mode==="unavailable")fail({code:2});else ok(position(mode==="coarse"?1200:mode==="usable"?135:12));}}},AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{
   calls.push({url,body:JSON.parse(opts.body)});
   if(url.endsWith("location-label"))return {ok:true,json:async()=>({label:"Obuasi, Ghana"})};
   if(failSearch)return {ok:false,status:503};
@@ -146,4 +192,11 @@ test("cancelled search cannot overwrite a new GPS capture or reopen the map",asy
  await f.button.click();q(".location-manual-toggle").click();await tick();q(".location-search-input").value="Obuasi";
  const pending=q(".location-search-button").click();await tick();q(".location-cancel").click();f.setMode("precise");await f.button.click();
  f.finishSearch();await pending;assert.equal(q(".location-search-results").children.length,0);assert.equal(q(".location-manual-toggle").hidden,true);assert.equal(f.picker.ready(),true);
+});
+
+test("usable GPS automatically commits the best location without exposing the manual fallback",async()=>{
+ const f=pickerFixture({mode:"usable"});await f.button.click();
+ assert.equal(f.picker.ready(),true);assert.deepEqual(f.commits,[[6.2,-1.67]]);
+ assert.equal(f.q(".location-manual-toggle").hidden,true);assert.equal(f.q(".location-manual").hidden,true);
+ assert.match(f.status.textContent,/GPS estimate: about 135 m/);
 });

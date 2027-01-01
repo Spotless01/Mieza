@@ -1,0 +1,8 @@
+MIEZA-GPS-RECOVERY-PATCH-FILES.txt
+MIEZA-GPS-RECOVERY.md
+cart.html
+js/location-picker.js
+rider-register.html
+seo/location-reliability-preview.mjs
+seo/location-reliability.test.mjs
+shop-register.html

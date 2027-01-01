@@ -26,20 +26,93 @@
       catch{finish({code:2});}
     });
   }
+  // Prefer a precise GPS reading, but do not reject a usable phone location
+  // merely because its estimated uncertainty is above 50 metres.
+  const PREFERRED_ACCURACY_METRES=50;
+  const USABLE_ACCURACY_METRES=200;
+  const REFINEMENT_TIMEOUT_MS=24000;
+  const USABLE_GRACE_MS=6000;
+  function refine(geo,seed,{active,progress,clock}){
+    return new Promise(resolve=>{
+      let best=seed,settled=false,watchId,graceTimer,deadline,oneShotStarted=false;
+      const options={enableHighAccuracy:true,timeout:REFINEMENT_TIMEOUT_MS,maximumAge:0};
+      const watch=typeof geo.watchPosition==="function"?geo.watchPosition.bind(geo):null;
+      const stopWatch=typeof geo.clearWatch==="function"?geo.clearWatch.bind(geo):null;
+      function clearWatch(){
+        if(watchId===undefined)return;
+        try{stopWatch(watchId);}catch{}
+        watchId=undefined;
+      }
+      function finish(result){
+        if(settled)return;
+        settled=true;clock.clearTimeout(deadline);clock.clearTimeout(graceTimer);clearWatch();
+        if(!active())resolve({reason:"cancelled"});
+        else if(result)resolve(result);
+        else if(best&&best.accuracy<=USABLE_ACCURACY_METRES)resolve({fix:best});
+        else resolve({reason:best?"approximate":"unavailable",hint:best||undefined});
+      }
+      function grace(){
+        if(!settled&&best&&best.accuracy<=USABLE_ACCURACY_METRES&&graceTimer===undefined)
+          graceTimer=clock.setTimeout(()=>finish(),USABLE_GRACE_MS);
+      }
+      function receive(position){
+        if(settled)return;
+        if(!active()){finish({reason:"cancelled"});return;}
+        const fix=point(position);
+        if(fix&&(!best||fix.accuracy<best.accuracy)){
+          best=fix;
+          if(best.accuracy<=PREFERRED_ACCURACY_METRES){finish();return;}
+          progress("Improving location accuracy…");
+        }
+        grace();
+      }
+      // A one-shot high-accuracy request is also available on browsers where
+      // watchPosition is missing, throws, or reports a transient error.
+      function oneShot(keepWatching){
+        if(settled||oneShotStarted)return;
+        oneShotStarted=true;
+        try{
+          geo.getCurrentPosition(p=>{
+            receive(p);
+            if(!keepWatching&&!settled)finish();
+          },e=>{
+            if(settled)return;
+            if(e?.code===1)finish({reason:"denied"});
+            else if(!keepWatching)finish();
+          },options);
+        }catch{if(!keepWatching)finish();}
+      }
+      deadline=clock.setTimeout(()=>finish(),REFINEMENT_TIMEOUT_MS);
+      if(!active()){finish({reason:"cancelled"});return;}
+      grace();
+      if(watch&&stopWatch){
+        try{
+          // Keep listening for improved fixes; a coarse first callback is
+          // not a final result. Some browsers deliver callbacks synchronously.
+          const id=watch(receive,e=>{
+            if(settled)return;
+            if(!active()){finish({reason:"cancelled"});return;}
+            if(e?.code===1){finish({reason:"denied"});return;}
+            // POSITION_UNAVAILABLE/TIMEOUT may be transient. Try a single
+            // snapshot too, without discarding later watch improvements.
+            oneShot(true);
+          },options);
+          watchId=id;
+          if(settled)clearWatch();
+        }catch{oneShot(false);}
+      }else oneShot(false);
+    });
+  }
   async function capture(geo,{active=()=>true,progress=()=>{},clock=globalThis}={}){
-    if(!geo)return {reason:"unsupported"};
-    let best=null;
-    for(const options of [{enableHighAccuracy:false,timeout:8000,maximumAge:0},{enableHighAccuracy:true,timeout:18000,maximumAge:0}]){
-      if(!active())return {reason:"cancelled"};
-      progress(options.enableHighAccuracy?"Improving location accuracy…":"Finding your location…");
-      const result=await getFix(geo,options,clock);
-      if(!active())return {reason:"cancelled"};
-      if(result.code===1)return {reason:"denied",hint:best};
-      const fix=result.fix;
-      if(fix&&(!best||fix.accuracy<best.accuracy))best=fix;
-      if(best&&best.accuracy<=50)return {fix:best};
-    }
-    return {reason:best?"approximate":"unavailable",hint:best};
+    if(!geo||typeof geo.getCurrentPosition!=="function")return {reason:"unsupported"};
+    if(!active())return {reason:"cancelled"};
+    progress("Finding your location…");
+    const first=await getFix(geo,{enableHighAccuracy:false,timeout:8000,maximumAge:0},clock);
+    if(!active())return {reason:"cancelled"};
+    if(first.code===1)return {reason:"denied"};
+    if(first.fix&&first.fix.accuracy<=PREFERRED_ACCURACY_METRES)return {fix:first.fix};
+    progress("Improving location accuracy…");
+    return refine(geo,first.fix||null,{active,progress,clock});
   }
   let leafletPromise;
   function loadLeaflet(){
@@ -100,7 +173,7 @@
       searchInput.value="";searchAnchor=null;
     }
     function setWorking(value){working=value;button.disabled=value;button.textContent=value?"Finding location…":original;toggle.disabled=value;}
-    async function commit(lat,lng,source){
+    async function commit(lat,lng,source,accuracy){
       if(!valid(lat,lng)||committing||locked())return;
       const nearby=searchAnchor&&Math.abs(lat-searchAnchor.lat)<.025&&Math.abs(lng-searchAnchor.lng)<.025?cleanLabel(searchAnchor.label):"";
       const epoch=++generation;committing=true;setWorking(true);hideManual();toggle.hidden=true;
@@ -117,7 +190,11 @@
         }catch{}
         if(epoch!==generation)return;
         selected=true;
-        status.textContent=source==="gps"?"Location captured successfully.":"Location confirmed.";
+        status.textContent=source==="gps"
+          ? (accuracy>PREFERRED_ACCURACY_METRES
+            ? "Location captured (GPS estimate: about "+Math.ceil(accuracy)+" m). Check the area shown; if it is wrong, retry near your exact location."
+            : "Location captured successfully (estimated GPS accuracy: "+Math.ceil(accuracy)+" m).")
+          : "Location confirmed.";
         await onCommit(lat,lng);
       }catch(e){status.textContent=e?.message||"Location saved, but the request failed. Please try again.";}
       finally{if(epoch===generation){committing=false;setWorking(false);button.textContent="Change location";}}
@@ -128,9 +205,9 @@
       const result=await capture(navigator.geolocation,{active:()=>epoch===generation,progress:m=>{status.textContent=m;button.textContent=m;}});
       if(epoch!==generation)return;
       setWorking(false);
-      if(result.fix){await commit(result.fix.lat,result.fix.lng,"gps");return;}
+      if(result.fix){await commit(result.fix.lat,result.fix.lng,"gps",result.fix.accuracy);return;}
       hint=result.hint||null;
-      status.textContent=result.reason==="denied"?"Location permission is blocked. On iPhone, check Settings → Privacy & Security → Location Services and your browser permission. Then try again or choose manually.":result.reason==="unsupported"?"GPS is not available in this browser. Choose your location manually.":result.reason==="approximate"?"GPS is not precise enough. Choose your exact point on the map.":"Could not get a GPS fix. Try again outdoors, or choose your location manually.";
+      status.textContent=result.reason==="denied"?"Location permission is blocked. On iPhone, check Settings → Privacy & Security → Location Services and your browser permission. Then try again or choose manually.":result.reason==="unsupported"?"GPS is not available in this browser. Choose your location manually.":result.reason==="approximate"?"GPS could only find an approximate area (estimated accuracy: "+(hint.accuracy>=10000?"10 km or more":Math.ceil(hint.accuracy)+" m")+"). Try outside or enable precise location, or choose your exact point on the map.":"Could not get a GPS fix. Try again outdoors, or choose your location manually.";
       toggle.hidden=false;
     });
     async function openLocationMap(){
@@ -209,5 +286,5 @@
     });
     return {ready:()=>selected&&!working&&manual.hidden,busy:()=>working||!manual.hidden};
   }
-  return {valid,parse,point,capture,mount};
+  return {valid,parse,point,capture,mount,PREFERRED_ACCURACY_METRES,USABLE_ACCURACY_METRES};
 });
