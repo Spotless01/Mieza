@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Customer support | Mieza</title>
-<link rel="stylesheet" href="css/admin-support.css?v=20270101">
+<link rel="stylesheet" href="css/admin-support.css?v=20270101-support2">
 <script src="/js/admin-origin.js"></script></head>
 <body>
 <header class="support-header"><a id="supportBack" href="admin-dashboard.html" hidden>← Admin dashboard</a><strong>Mieza · Customer support</strong><nav><a href="admin-security.html">Account security</a><button id="supportLogout" type="button">Sign out</button></nav></header>
@@ -17,18 +17,18 @@
   <div class="support-grid">
     <section class="support-card support-queue" aria-labelledby="supportQueueHeading">
       <div class="support-title"><h2 id="supportQueueHeading">Conversations</h2><button id="supportRefresh" type="button" class="outline">Refresh</button></div>
-      <div class="support-tabs" aria-label="Conversation filter"><button data-view="waiting" type="button" aria-pressed="true">Waiting</button><button data-view="assigned" type="button" aria-pressed="false">Assigned</button><button data-view="resolved" type="button" aria-pressed="false">Resolved</button></div>
+      <div class="support-tabs" aria-label="Conversation filter"><button data-view="waiting" type="button" aria-pressed="true">Waiting</button><button data-view="assigned" type="button" aria-pressed="false">Assigned</button><button data-view="awaiting_customer" type="button" aria-pressed="false">Awaiting customer</button><button data-view="closed_no_reply" type="button" aria-pressed="false">Closed · no reply</button><button data-view="resolved" type="button" aria-pressed="false">Resolved</button></div>
       <p class="support-muted" id="supportCount"></p>
       <div id="supportList" class="support-list"></div>
     </section>
     <section class="support-card support-thread" aria-labelledby="supportThreadHeading">
       <div class="support-title"><h2 id="supportThreadHeading">Conversation</h2><span id="supportThreadState" class="support-pill"></span></div>
-      <p id="supportEmpty">Choose a waiting conversation to claim it, or open an assigned conversation.</p>
+      <p id="supportEmpty">Choose a waiting conversation to claim it, or open a conversation from another queue.</p>
       <div id="supportThread" hidden>
         <div id="supportMessages" class="support-messages" role="log" aria-live="polite" aria-label="Conversation messages"></div>
         <p id="supportThreadNotice" class="support-muted"></p>
         <form id="supportReply" hidden><label for="supportReplyText">Reply to customer</label><textarea id="supportReplyText" rows="3" maxlength="1200" required placeholder="Write a helpful response…"></textarea><button id="supportReplySend" type="submit">Send reply</button></form>
-        <div class="support-actions"><button id="supportRelease" type="button" class="outline" hidden>Return to queue</button><button id="supportResolve" type="button" class="outline" hidden>Mark resolved</button></div>
+        <div class="support-actions"><button id="supportRelease" type="button" class="outline" hidden>Return to queue</button><button id="supportResolve" type="button" class="outline" hidden>Mark resolved</button><button id="supportCloseNoReply" type="button" class="outline" hidden>Close – no response</button></div>
       </div>
     </section>
   </div>
@@ -36,6 +36,6 @@
 </section>
 </main>
 <script src="js/admin-access.js?v=20270101-support"></script>
-<script src="js/admin-support.js?v=20270101"></script>
+<script src="js/admin-support.js?v=20270101-support2"></script>
 </body>
 </html>

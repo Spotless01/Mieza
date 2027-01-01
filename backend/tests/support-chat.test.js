@@ -14,9 +14,9 @@ function fixture(){
     reserve:async(kind,max)=>{reservations.push({kind,max});return true;},
     get:async(id,now)=>{const d=get(id);return d&&d.expiresAt>now?copy(d):null;},
     create:async(id,m,now)=>{if(get(id))throw Object.assign(Error("duplicate"),{code:11000});const d={_id:id,state:"waiting",assignedTo:null,revision:0,alert:"pending",count:1,messages:[m],createdAt:now,updatedAt:now,expiresAt:new Date(+now+30*86400000)};docs.set(id,d);return copy(d);},
-    append:async(id,m,now,actor)=>{const d=get(id);if(!d||d.expiresAt<=now||d.count>=80||d.state==="resolved"||actor&&(d.state!=="assigned"||d.assignedTo!==actor)||d.messages.some(x=>x.id===m.id))return null;d.messages.push(m);d.count++;d.revision++;return copy(d);},
+    append:async(id,m,now,actor)=>{const d=get(id);if(!d||d.expiresAt<=now||d.count>=80||["resolved","closed_no_reply"].includes(d.state)||actor&&(!["assigned","awaiting_customer"].includes(d.state)||d.assignedTo!==actor)||d.messages.some(x=>x.id===m.id))return null;d.messages.push(m);d.count++;d.revision++;if(actor)d.state="awaiting_customer";else if(d.state==="awaiting_customer")d.state="assigned";return copy(d);},
     list:async(actor,owner,now,view)=>[...docs.values()].filter(d=>d.expiresAt>now&&(owner||d.state==="waiting"||d.assignedTo===actor)&&d.state===(view||"waiting")).map(copy),
-    transition:async(id,action,actor,owner,revision,now)=>{const d=get(id);if(!d||d.expiresAt<=now||d.revision!==revision)return null;if(action==="claim"){if(d.state!=="waiting"||d.assignedTo)return null;d.state="assigned";d.assignedTo=actor;}else{if(d.state!=="assigned"||!owner&&d.assignedTo!==actor)return null;if(action==="release"){d.state="waiting";d.assignedTo=null;}else d.state="resolved";}d.revision++;return copy(d);},
+    transition:async(id,action,actor,owner,revision,now)=>{const d=get(id);if(!d||d.expiresAt<=now||d.revision!==revision)return null;if(action==="claim"){if(d.state!=="waiting"||d.assignedTo)return null;d.state="assigned";d.assignedTo=actor;}else{if(!["assigned","awaiting_customer"].includes(d.state)||!owner&&d.assignedTo!==actor||action==="close_no_reply"&&d.state!=="awaiting_customer")return null;if(action==="release"){d.state="waiting";d.assignedTo=null;}else d.state=action==="close_no_reply"?"closed_no_reply":"resolved";}d.revision++;return copy(d);},
     alert:async(id,s)=>{alerts.push(s);if(get(id))get(id).alert=s;}
   };
   return {db,docs,alerts,reservations};
@@ -38,7 +38,14 @@ test("atomic store predicates and private schema retention",async t=>{
   const old=SupportChat.findOneAndUpdate;t.after(()=>SupportChat.findOneAndUpdate=old);
   let q,u;SupportChat.findOneAndUpdate=(query,update)=>{q=query;u=update;return{lean:async()=>null};};
   const now=new Date();await core.store.append("f".repeat(64),{...message("x"),sender:"support"},now,AGENT);
-  assert.equal(q.assignedTo,AGENT);assert.equal(q.state,"assigned");assert.equal(q.count.$lt,80);assert.equal(q.expiresAt.$gt,now);assert(q["messages.id"].$ne);assert.equal(u.$inc.revision,1);
+  assert.equal(q.assignedTo,AGENT);assert.deepEqual(q.state.$in,["assigned","awaiting_customer"]);assert.equal(u.$set.state,"awaiting_customer");assert.equal(q.count.$lt,80);assert.equal(q.expiresAt.$gt,now);assert(q["messages.id"].$ne);assert.equal(u.$inc.revision,1);
+  const actual={state:"assigned"};
+  SupportChat.findOneAndUpdate=(query,update)=>{q=query;u=update;return{lean:async()=>actual};};
+  assert.equal(await core.store.append("f".repeat(64),{...message("customer reply"),sender:"customer"},now),actual);
+  assert.equal(q.state,"awaiting_customer");assert.equal(u.$set.state,"assigned");assert.equal(u.$inc.revision,1);
+  SupportChat.findOneAndUpdate=(query,update)=>{q=query;u=update;return{lean:async()=>null};};
+  await core.store.transition("f".repeat(64),"close_no_reply",AGENT,false,5,now);
+  assert.equal(q.state,"awaiting_customer");assert.equal(q.assignedTo,AGENT);assert.equal(q.revision,5);assert.equal(u.$set.state,"closed_no_reply");
   await core.store.transition("f".repeat(64),"claim",AGENT,false,5,now);assert.equal(q.revision,5);assert.equal(q.state,"waiting");assert.equal(q.assignedTo,null);
   assert(SupportChat.schema.indexes().some(([fields,opts])=>fields.expiresAt===1&&opts.expireAfterSeconds===0));assert(SupportBudget.schema.indexes().some(([fields,opts])=>fields.expiresAt===1&&opts.expireAfterSeconds===0));
   assert.equal(SupportChat.schema.path("messages").schema.path("actor").options.select,false);
@@ -67,13 +74,30 @@ test("HTTP support queue: private chat capabilities, idempotent send, exclusive 
   assert.equal((await ask("/admin/"+id,{agent:loser})).status,404);
   const reply=message("Happy to help");
   assert.equal((await ask("/admin/"+id+"/message",{agent:loser,body:reply})).status,404);
-  r=await ask("/admin/"+id+"/message",{agent:winner,body:reply});assert.equal(r.status,200);
+  r=await ask("/admin/"+id+"/message",{agent:winner,body:reply});assert.equal(r.status,200);assert.equal(r.data.state,"awaiting_customer");
+  assert.equal((await ask("/admin?view=awaiting_customer",{agent:winner})).data.chats.length,1);
+  assert.equal((await ask("/admin?view=awaiting_customer",{agent:loser})).data.chats.length,0);
+  assert.equal((await ask("/admin/"+id+"/close_no_reply",{agent:loser,body:{revision:2}})).status,409);
   await ask("/admin/"+id+"/message",{agent:winner,body:reply});
   r=await ask("/public/chat",{token:a});assert.equal(r.data.messages.length,2);assert.equal(r.data.messages[1].text,reply.text);
-  const follow=message("Thank you");await ask("/public/chat/message",{token:a,body:follow});await ask("/public/chat/message",{token:a,body:follow});assert.equal(f.docs.get(id).count,3);
+  const follow=message("Thank you");await ask("/public/chat/message",{token:a,body:follow});await ask("/public/chat/message",{token:a,body:follow});assert.equal(f.docs.get(id).count,3);assert.equal(f.docs.get(id).state,"assigned");
+  assert.equal((await ask("/admin/"+id+"/close_no_reply",{agent:winner,body:{revision:2}})).status,409);
+  assert.equal((await ask("/admin/"+id+"/close_no_reply",{agent:winner,body:{revision:3}})).status,409);
   assert.equal((await ask("/admin/"+id+"/resolve",{agent:loser,body:{revision:3}})).status,409);
   r=await ask("/admin/"+id+"/resolve",{agent:winner,body:{revision:3}});assert.equal(r.status,200);assert.equal(r.data.state,"resolved");
   assert.equal((await ask("/public/chat/message",{token:a,body:message("More")})).status,409);
+  // Separate unanswered chat: terminal and readable only with its own capability.
+  const c=token(),cid=core.hash(c);
+  assert.equal((await ask("/public/chat",{token:c,body:message("Another concern")})).status,201);
+  assert.equal((await ask("/admin/"+cid+"/claim",{agent:winner,body:{revision:0}})).status,200);
+  assert.equal((await ask("/admin/"+cid+"/message",{agent:winner,body:message("Please confirm")})).data.state,"awaiting_customer");
+  assert.equal((await ask("/admin/"+cid+"/close_no_reply",{agent:winner,body:{revision:2}})).data.state,"closed_no_reply");
+  assert.equal((await ask("/public/chat",{token:c})).data.messages.length,2);
+  assert.equal((await ask("/admin?view=closed_no_reply",{agent:winner})).data.chats.length,1);
+  assert.equal((await ask("/admin?view=resolved",{agent:winner})).data.chats.length,1);
+  assert.equal((await ask("/public/chat/message",{token:c,body:message("Late reply")})).status,409);
+  assert.equal((await ask("/admin/"+cid+"/message",{agent:winner,body:message("Late agent")})).status,409);
+  assert.equal((await ask("/admin/"+cid,{agent:loser})).status,404);
   f.docs.get(id).expiresAt=new Date(0);assert.equal((await ask("/public/chat",{token:a})).status,404);
 });
 test("support role cannot reach other authenticated admin APIs or use bearer/unenrolled access even if global MFA optional",async t=>{

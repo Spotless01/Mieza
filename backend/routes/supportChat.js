@@ -57,7 +57,7 @@ function adminRouter({db=core.store,authenticate=auth,now=()=>new Date(),env=pro
   const canRead=(req,doc)=>owner(req)||String(doc.assignedTo)===req.admin.id;
   const view=(req,doc)=>({...core.summary(doc,req.admin.id),...core.conversation(doc)});
   r.get("/",wrap(async(req,res)=>{
-    if(req.query.view!==undefined&&!["waiting","assigned","resolved"].includes(req.query.view))return fail(res,400,"Invalid view.");
+    if(req.query.view!==undefined&&!core.STATES.includes(req.query.view))return fail(res,400,"Invalid view.");
     const rows=await db.list(req.admin.id,owner(req),now(),req.query.view);
     res.json({chats:rows.map(x=>core.summary(x,req.admin.id)),smsEnabled:core.smsEnabled(env),lineCount:req.supportNumbers.length,alertLimit:core.MAX_ALERTS,owner:owner(req)});
   }));
@@ -67,7 +67,7 @@ function adminRouter({db=core.store,authenticate=auth,now=()=>new Date(),env=pro
     if(!doc||!canRead(req,doc))return missing(res);
     res.json(view(req,doc));
   }));
-  for(const action of ["claim","release","resolve"])r.post("/:id/"+action,wrap(async(req,res)=>{
+  for(const action of ["claim","release","resolve","close_no_reply"])r.post("/:id/"+action,wrap(async(req,res)=>{
     if(!req.body||Object.keys(req.body).length!==1||!Number.isSafeInteger(req.body.revision)||req.body.revision<0)return fail(res,400,"Refresh the conversation first.");
     const doc=await db.transition(req.params.id,action,req.admin.id,owner(req),req.body.revision,now());
     if(!doc)return conflict(res);

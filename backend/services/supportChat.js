@@ -25,6 +25,8 @@ const summary=(doc,actor)=>({id:String(doc._id),state:doc.state,count:doc.count,
 function conversation(doc){
   return {state:doc.state,count:doc.count,messages:doc.messages.map(m=>({id:m.id,sender:m.sender,text:m.text,at:m.at}))};
 }
+const STATES=["waiting","assigned","awaiting_customer","resolved","closed_no_reply"];
+const OPEN=["assigned","awaiting_customer"];
 const active=now=>({expiresAt:{$gt:now}});
 const store={
   async contacts(){return phones(await Settings.findOne().select(CONTACT_FIELDS.join(" ")).lean());},
@@ -48,18 +50,33 @@ const store={
     return (await SupportChat.create({_id:id,state:"waiting",messages:[m],count:1,expiresAt:new Date(+now+30*DAY)})).toObject();
   },
   async append(id,m,now,actor){
-    const condition=actor?{state:"assigned",assignedTo:actor}:{state:{$in:["waiting","assigned"]}};
-    return SupportChat.findOneAndUpdate({_id:id,...active(now),...condition,count:{$lt:MAX_MESSAGES},"messages.id":{$ne:m.id}},{$push:{messages:m},$inc:{count:1,revision:1}},{new:true,runValidators:true}).lean();
+    const filter={_id:id,...active(now),count:{$lt:MAX_MESSAGES},"messages.id":{$ne:m.id}};
+    const update={$push:{messages:m},$inc:{count:1,revision:1}};
+    const write=(condition,values)=>SupportChat.findOneAndUpdate({...filter,...condition},{...update,...(values?{$set:values}:{})},{new:true,runValidators:true}).lean();
+    // A support reply awaits the customer's response; a customer reply reopens
+    // that same assignment atomically. Neither terminal state accepts messages.
+    if(actor)return write({state:{$in:OPEN},assignedTo:actor},{state:"awaiting_customer"});
+    for(let attempt=0;attempt<2;attempt++){
+      const reopened=await write({state:"awaiting_customer"},{state:"assigned"});
+      if(reopened)return reopened;
+      const unchanged=await write({state:{$in:["waiting","assigned"]}});
+      if(unchanged)return unchanged;
+    }
+    return null;
   },
   async list(actor,owner,now,view){
     const scope=owner?{}:{$or:[{state:"waiting"},{assignedTo:actor}]};
-    const states=view==="resolved"?["resolved"]:view==="assigned"?["assigned"]:["waiting"];
-    return SupportChat.find({...scope,...active(now),state:{$in:states}}).select("_id state count assignedTo revision alert createdAt updatedAt").sort(view==="assigned"||view==="resolved"?{updatedAt:-1,_id:1}:{createdAt:1,_id:1}).limit(100).lean();
+    const state=STATES.includes(view)?view:"waiting";
+    return SupportChat.find({...scope,...active(now),state:{$in:[state]}}).select("_id state count assignedTo revision alert createdAt updatedAt").sort(state==="waiting"?{createdAt:1,_id:1}:{updatedAt:-1,_id:1}).limit(100).lean();
   },
   async transition(id,action,actor,owner,revision,now){
     const canOwn=owner?{}:{assignedTo:actor};
-    const filter=action==="claim"?{state:"waiting",assignedTo:null}:action==="release"?{state:"assigned",...canOwn}:{state:"assigned",...canOwn};
-    const values=action==="claim"?{state:"assigned",assignedTo:actor}:action==="release"?{state:"waiting",assignedTo:null}:{state:"resolved"};
+    let filter,values;
+    if(action==="claim"){filter={state:"waiting",assignedTo:null};values={state:"assigned",assignedTo:actor};}
+    else if(action==="release"){filter={state:{$in:OPEN},...canOwn};values={state:"waiting",assignedTo:null};}
+    else if(action==="resolve"){filter={state:{$in:OPEN},...canOwn};values={state:"resolved"};}
+    else if(action==="close_no_reply"){filter={state:"awaiting_customer",...canOwn};values={state:"closed_no_reply"};}
+    else return null;
     return SupportChat.findOneAndUpdate({_id:id,...active(now),...filter,revision},{$set:values,$inc:{revision:1},$push:{events:{$each:[{action,actor,at:now}],$slice:-80}}},{new:true,runValidators:true}).lean();
   },
   async alert(id,state){await SupportChat.updateOne({_id:id},{$set:{alert:state}},{timestamps:false});}
@@ -78,4 +95,4 @@ async function notifyNewChat(id,{db=store,send=sendSMS,now=new Date(),env=proces
     await db.alert(id,accepted===numbers.length?"accepted":accepted?"partial":"unconfirmed");
   }catch(e){try{await db.alert(id,"unconfirmed");}catch{}console.error("Support alert unavailable:",e?.name||"Error");}
 }
-module.exports={store,phones,input,empty,hash,validToken,validId,summary,conversation,smsEnabled,notifyNewChat,FALLBACK,CONTACT_FIELDS,MAX_MESSAGES,MAX_STARTS,MAX_ALERTS};
+module.exports={store,phones,input,empty,hash,validToken,validId,summary,conversation,smsEnabled,notifyNewChat,FALLBACK,CONTACT_FIELDS,MAX_MESSAGES,MAX_STARTS,MAX_ALERTS,STATES};
