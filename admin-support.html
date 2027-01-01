@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Customer support | Mieza</title>
+<link rel="stylesheet" href="css/admin-support.css?v=20270101">
+</head>
+<body>
+<header class="support-header"><a id="supportBack" href="admin-dashboard.html" hidden>← Admin dashboard</a><strong>Mieza · Customer support</strong><nav><a href="admin-security.html">Account security</a><button id="supportLogout" type="button">Sign out</button></nav></header>
+<main>
+<h1>Customer support</h1>
+<p id="supportStatus" role="status">Checking secure access…</p>
+<section id="supportWorkspace" hidden>
+  <div class="support-info"><p id="supportAlertState"></p><p id="supportLineState"></p><p id="supportOwnerHint" hidden>Manage alert recipients in <a href="admin-settings.html">Settings → Support Information</a>. Create a <a href="admin-users.html">Customer support only account</a> for each agent.</p></div>
+  <div class="support-grid">
+    <section class="support-card support-queue" aria-labelledby="supportQueueHeading">
+      <div class="support-title"><h2 id="supportQueueHeading">Conversations</h2><button id="supportRefresh" type="button" class="outline">Refresh</button></div>
+      <div class="support-tabs" aria-label="Conversation filter"><button data-view="waiting" type="button" aria-pressed="true">Waiting</button><button data-view="assigned" type="button" aria-pressed="false">Assigned</button><button data-view="resolved" type="button" aria-pressed="false">Resolved</button></div>
+      <p class="support-muted" id="supportCount"></p>
+      <div id="supportList" class="support-list"></div>
+    </section>
+    <section class="support-card support-thread" aria-labelledby="supportThreadHeading">
+      <div class="support-title"><h2 id="supportThreadHeading">Conversation</h2><span id="supportThreadState" class="support-pill"></span></div>
+      <p id="supportEmpty">Choose a waiting conversation to claim it, or open an assigned conversation.</p>
+      <div id="supportThread" hidden>
+        <div id="supportMessages" class="support-messages" role="log" aria-live="polite" aria-label="Conversation messages"></div>
+        <p id="supportThreadNotice" class="support-muted"></p>
+        <form id="supportReply" hidden><label for="supportReplyText">Reply to customer</label><textarea id="supportReplyText" rows="3" maxlength="1200" required placeholder="Write a helpful response…"></textarea><button id="supportReplySend" type="submit">Send reply</button></form>
+        <div class="support-actions"><button id="supportRelease" type="button" class="outline" hidden>Return to queue</button><button id="supportResolve" type="button" class="outline" hidden>Mark resolved</button></div>
+      </div>
+    </section>
+  </div>
+  <p class="support-muted">Do not request passwords, PINs, OTPs or full payment details. Chat access is restricted and expires 30 days after creation. New requests appear while this inbox is open; SMS alerts, when enabled, contain no customer messages.</p>
+</section>
+</main>
+<script src="js/admin-access.js?v=20270101-support"></script>
+<script src="js/admin-support.js?v=20270101"></script>
+</body>
+</html>

@@ -154,7 +154,7 @@ async function changeAdminPassword(
     );
 
     window.location.replace(
-      data.admin.mfaRequired&&!data.admin.mfaEnabled?"admin-security.html":"admin-dashboard.html"
+      data.admin.mfaRequired&&!data.admin.mfaEnabled?"admin-security.html":data.admin.role==="support"?"admin-support.html":"admin-dashboard.html"
     );
 
   } catch (err) {

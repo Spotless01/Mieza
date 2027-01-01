@@ -1652,8 +1652,6 @@ router.put(
 
   async (req, res) => {
 
-    console.log(req.body);
-
     try {
 
       let settings =
@@ -1666,6 +1664,11 @@ router.put(
 
       }
 
+      for(const field of ["supportPhone1","supportPhone2","supportPhone3","supportPhone4","supportPhone5"]){
+        const value=req.body[field];
+        if(value!==undefined && (typeof value!=="string" || value.length>40 || (value.trim()&&!require("../utils/checkoutPolicy").normalizePhone(value))))return res.status(400).json({message:"Support lines must be valid Ghanaian telephone numbers or blank."});
+        if(value!==undefined && require("../utils/checkoutPolicy").normalizePhone(value)!==require("../utils/checkoutPolicy").normalizePhone(settings[field]) && (req.admin.transport!=="cookie"||req.admin.mfa!==true))return res.status(403).json({message:"Use the secure owner portal with two-factor authentication to change support lines."});
+      }
       const hasEstimateChange = req.body.deliveryEstimateMinMinutes !== undefined || req.body.deliveryEstimateMaxMinutes !== undefined;
       if (hasEstimateChange) {
         const min = req.body.deliveryEstimateMinMinutes === undefined ? (settings.deliveryEstimateMinMinutes ?? 10) : req.body.deliveryEstimateMinMinutes;
@@ -2308,8 +2311,8 @@ router.post(
           req.body.password || ""
         );
       const requestedRole = String(req.body.role || "cofounder").toLowerCase();
-      if (!["cofounder", "staff"].includes(requestedRole)) {
-        return res.status(400).json({ message: "Choose co-founder or staff access." });
+      if (!["cofounder", "staff", "support"].includes(requestedRole)) {
+        return res.status(400).json({ message: "Choose co-founder, staff or customer support access." });
       }
 
       if (
@@ -2324,6 +2327,11 @@ router.post(
   });
 }
 
+      if(requestedRole==="support"){
+        if(req.admin.transport!=="cookie"||req.admin.mfa!==true)return res.status(403).json({message:"Owner MFA is required to create support accounts."});
+        const numbers=await require("../services/supportChat").store.contacts();
+        if(!numbers.includes(require("../utils/checkoutPolicy").normalizePhone(phone)))return res.status(400).json({message:"Add this support line in Settings first."});
+      }
       const emailPattern =
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -2386,7 +2394,7 @@ if (!emailPattern.test(email)) {
 
       res.status(201).json({
         message:
-          requestedRole === "staff" ? "Staff account created" : "Co-founder account created",
+          requestedRole === "support" ? "Support account created" : requestedRole === "staff" ? "Staff account created" : "Co-founder account created",
 
         admin: {
           id:

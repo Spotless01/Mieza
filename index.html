@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/homepage-polish.css?v=20261225-searchfix">
 <link rel="stylesheet" href="css/homepage-loading.css?v=20261228-home-loader">
 <noscript><style>#marketplaceLoadProgress,#marketplaceLoadActions{display:none!important}</style></noscript>
+<link rel="stylesheet" href="/css/customer-support.css?v=20270101"><script src="/js/customer-support.js?v=20270101" defer></script>
 </head>
   <body class="mieza-storefront mieza-homepage">
 
@@ -111,11 +112,12 @@
               <p id="marketplaceResultsCount"></p>
             </div>
             <div class="results-controls">        <select id="marketplaceSort" aria-label="Sort products">
-          <option value="recommended">Recommended</option>
+          <option value="name" selected>Name: A to Z</option>
+          <option value="name-desc">Name: Z to A</option>
+          <option value="recommended">Recommended (nearest if location set)</option>
           <option value="price-low">Price: Low to High</option>
           <option value="price-high">Price: High to Low</option>
           <option value="newest">Newest</option>
-          <option value="name">Name: A to Z</option>
         </select><button type="button" id="clearMarketplaceFilters" class="clear-marketplace-filters">Clear filters</button></div>
           </div>
           <div id="marketplaceActiveFilters" class="marketplace-active-filters"></div>
@@ -294,7 +296,7 @@
     <script src="js/cart.js?v=20261228-security"></script>
     <script src="js/seo.js?v=20261228-indexing"></script>
     <script src="js/featured-carousel.js?v=20261225-searchfix" defer></script>
-    <script src="js/shops.js?v=20261228-home-loader"></script>
+    <script src="js/shops.js?v=20270101-support-sort"></script>
 
 
       <!-- INITIALIZE CART COUNTS -->
@@ -391,6 +393,8 @@
           ).textContent =
             settings.supportEmail ||
             "miezadelivery@gmail.com";
+          const supportNumber=[1,2,3,4,5].map(i=>String(settings["supportPhone"+i]||"").replace(/[\s()-]/g,"").replace(/^(?:\+233|233|00233|0)/,"")).find(n=>/^[235]\d{8}$/.test(n));
+          document.querySelector(".contact-actions .whatsapp-btn").href="https://wa.me/233"+(supportNumber||"551836194")+"?text=Hello%20Mieza%2C%20I%20need%20assistance";
           document.getElementById("supportEmailLink").href = "mailto:" + document.getElementById("supportEmail").textContent.trim();
 
           document.getElementById(

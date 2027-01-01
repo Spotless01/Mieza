@@ -57,7 +57,7 @@ async function touch(data,now=Date.now()){
   return result.matchedCount===1;
 }
 function profile(admin){
-  return {id:admin._id,name:admin.name,email:admin.email,role:admin.role,mustChangePassword:admin.mustChangePassword===true,mfaEnabled:admin.mfaEnabled===true,mfaRequired:requireMfa()};
+  return {id:admin._id,name:admin.name,email:admin.email,role:admin.role,mustChangePassword:admin.mustChangePassword===true,mfaEnabled:admin.mfaEnabled===true,mfaRequired:requireMfa()||admin.role==="support"};
 }
 async function respond(res,admin,{mfa=false,transport="bearer",extra={}}={}){
   const token=await create(admin,{mfa,transport});

@@ -203,11 +203,13 @@ function filteredProducts(query = searchTerm) {
     return haystack.includes(query);
   });
 
-  const sort = sortSelect?.value || "recommended";
+  const sort = sortSelect?.value || "name";
+  const byName=(a,b)=>String(a.name||"").trim().localeCompare(String(b.name||"").trim(),"en-GH",{sensitivity:"base",numeric:true})||String(a.shopId||"").localeCompare(String(b.shopId||""))||String(a._id||"").localeCompare(String(b._id||""));
+  list.sort(byName);
   if (sort === "recommended" && customerPosition) list.sort((a,b) => distanceFromCustomer(a)-distanceFromCustomer(b));
   if (sort === "price-low") list.sort((a,b) => Number(a.price)-Number(b.price));
   if (sort === "price-high") list.sort((a,b) => Number(b.price)-Number(a.price));
-  if (sort === "name") list.sort((a,b) => String(a.name).localeCompare(String(b.name)));
+  if (sort === "name-desc") list.sort((a,b) => byName(b,a));
   if (sort === "newest") list.sort((a,b) => new Date(b.createdAt || 0)-new Date(a.createdAt || 0));
   return list;
 }
@@ -414,7 +416,7 @@ function clearFilters() {
   resetLocation();
   activeCategory = "All categories"; searchTerm = ""; submittedSearch = "";
   if (searchInput) searchInput.value = "";
-  if (sortSelect) sortSelect.value = "recommended";
+  if (sortSelect) sortSelect.value = "name";
   renderCategories(); renderProducts(); renderSuggestions();
 }
 loadMarketplace();

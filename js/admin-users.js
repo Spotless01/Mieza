@@ -104,7 +104,7 @@ async function createAdminUser(
     }
 
     alert(
-      data.message || `${role === "staff" ? "Staff" : "Co-founder"} account created successfully.`
+      data.message || `${role === "support" ? "Support" : role === "staff" ? "Staff" : "Co-founder"} account created successfully.`
     );
 
     form.reset();

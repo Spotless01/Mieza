@@ -1,0 +1,32 @@
+/* Scoped to avoid global full-width button/form and floating cart styles. */
+.mieza-help-launcher{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99998;display:flex!important;align-items:center;gap:7px;width:auto!important;min-height:44px;padding:10px 14px!important;margin:0!important;border:1px solid #fff!important;border-radius:999px!important;background:#086b4a!important;color:white!important;font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 5px 20px #143c2a40;cursor:pointer}
+body:has(#floatingCart.show) .mieza-help-launcher{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.mieza-help-dialog{box-sizing:border-box;position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px)) auto;margin:0;width:min(390px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 28px - env(safe-area-inset-bottom,0px));padding:0;border:1px solid #d8e4df;border-radius:18px;background:#fff;color:#17372d;box-shadow:0 14px 64px #0b2e2350;font:14px/1.45 system-ui,sans-serif;overflow:auto}
+.mieza-help-dialog::backdrop{background:#102b2559}
+.mieza-help-dialog *{box-sizing:border-box}
+.mieza-help-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#07513d;color:white;gap:12px}
+.mieza-help-header h2{font:700 19px/1.2 system-ui,sans-serif;margin:0;color:inherit}
+.mieza-help-header p{font-size:12px;margin:4px 0 0;color:#d6f3e5}
+.mieza-help-dialog button{width:auto!important;min-height:42px;font:700 13px/1.2 system-ui,sans-serif;padding:10px 12px!important;margin:0!important;border-radius:10px!important;cursor:pointer}
+#miezaHelpClose{background:#ffffff24!important;color:white!important;border:1px solid #ffffff40!important;font-size:23px!important;min-width:42px;padding:4px!important}
+.mieza-help-body{padding:12px;display:grid;gap:9px}
+.mieza-help-messages{height:min(230px,32dvh);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:9px;background:#f3f8f5;border-radius:12px}
+.mieza-help-bubble{max-width:90%;align-self:flex-start;padding:8px 11px;background:#fff;border:1px solid #dce9e1;border-radius:11px;overflow-wrap:anywhere;flex-shrink:0}
+.mieza-help-bubble strong{display:block;font-size:11px;color:#27654e;margin-bottom:3px}
+.mieza-help-bubble p{margin:0;color:#183a2e;white-space:pre-wrap;font-size:13px}
+.mieza-help-mine{align-self:flex-end;background:#d8f2e5;border-color:#c0e5d4}
+.mieza-help-notice{font-size:12px;color:#365949;margin:0;min-height:16px}
+#miezaHelpForm{display:flex;align-items:end;gap:7px;max-width:100%;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
+#miezaHelpText{flex:1;min-width:0;width:100%;resize:vertical;max-height:100px;border:1px solid #abc6b8;border-radius:9px;padding:8px;font:16px/1.3 system-ui,sans-serif;color:#17372d;margin:0}
+#miezaHelpSend{background:#086b4a!important;color:#fff!important;border:0!important}
+#miezaHelpSend:disabled{opacity:.5;cursor:default}
+.mieza-help-privacy{font-size:11px;color:#52655e;margin:0}
+.mieza-help-contacts{display:flex;flex-wrap:wrap;gap:6px}
+.mieza-help-contacts a{display:inline-flex;align-items:center;min-height:36px;border:1px solid #b7d5c7;border-radius:8px;color:#08563f;padding:5px 8px;font-size:12px;font-weight:700;text-decoration:none;background:#f6fbf8}
+.mieza-help-reset{justify-self:start;background:transparent!important;color:#4d6559!important;text-decoration:underline;border:0!important;font-size:11px!important;padding:2px 0!important;min-height:28px!important}
+.mieza-help-dialog [hidden]{display:none!important}
+.mieza-help-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mieza-help-dialog :focus-visible,.mieza-help-launcher:focus-visible{outline:3px solid #e2b34c;outline-offset:2px}
+@media(max-height:550px){.mieza-help-messages{height:110px}.mieza-help-body{gap:6px}}
+
+body.mieza-support-widget:not(:has(#floatingCart.show)){padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}

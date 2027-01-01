@@ -21,7 +21,7 @@
     sessionStorage.setItem("adminToken",isolated?"cookie-session":data.token);
     sessionStorage.setItem("adminUser",JSON.stringify(data.admin));
     challenge=null;
-    location.replace(data.admin.mustChangePassword?"change-admin-password.html":data.admin.mfaRequired&&!data.admin.mfaEnabled?"admin-security.html":"admin-dashboard.html");
+    location.replace(data.admin.mustChangePassword?"change-admin-password.html":data.admin.mfaRequired&&!data.admin.mfaEnabled?"admin-security.html":data.admin.role==="support"?"admin-support.html":"admin-dashboard.html");
   }
   async function request(path,body){
     const res=await fetch(api+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",credentials:isolated?"same-origin":"omit"});

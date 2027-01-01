@@ -43,6 +43,7 @@ router.post("/login",loginIp(),loginAccount(),handle(async(req,res)=>{
   await ensureOwnerAccount(email);
   const admin=await Admin.findOne({email}).select("+password");
   if(!admin||!admin.isActive||!await bcrypt.compare(password,admin.password))return fail(res,401,"Invalid credentials.");
+  if(admin.role==="support" && transport!=="cookie")return fail(res,403,"Use the secure support portal.");
   if(admin.mfaEnabled){
     if(!mfa.configured())return fail(res,503,"Authenticator configuration is unavailable. Contact the owner.");
     const challenge=crypto.randomBytes(32).toString("hex");
@@ -83,7 +84,7 @@ router.put("/change-password",adminMiddleware,accountBudget(),handle(async(req,r
 router.get("/mfa/status",adminMiddleware,handle(async(req,res)=>{
   const admin=await authenticatedAdmin(req);
   if(!admin)return fail(res,401,"Session expired.");
-  res.json({enabled:admin.mfaEnabled===true,recoveryRemaining:admin.mfaEnabled?(admin.mfaRecoveryHashes||[]).length:0,configured:mfa.configured(),required:session.requireMfa(),cookieSession:req.admin.transport==="cookie",absoluteMinutes:session.ttl/60,idleMinutes:session.idleMs/60000});
+  res.json({enabled:admin.mfaEnabled===true,recoveryRemaining:admin.mfaEnabled?(admin.mfaRecoveryHashes||[]).length:0,configured:mfa.configured(),required:session.requireMfa()||admin.role==="support",cookieSession:req.admin.transport==="cookie",absoluteMinutes:session.ttl/60,idleMinutes:session.idleMs/60000});
 }));
 router.post("/mfa/setup",adminMiddleware,accountBudget(),handle(async(req,res)=>{
   if(!mfa.configured())return fail(res,503,"Authenticator security configuration is not installed.");
@@ -109,7 +110,7 @@ router.post("/mfa/confirm",adminMiddleware,accountBudget(),handle(async(req,res)
   return session.respond(res,updated,{transport:req.admin.transport,mfa:true,extra:{recoveryCodes:recovery.codes,message:"Two-factor authentication enabled."}});
 }));
 async function manageFactor(req,res,disable){
-  if(disable&&session.requireMfa())return fail(res,403,"Two-factor authentication is required by Mieza's security policy.");
+  if(disable&&(session.requireMfa()||req.admin.role==="support"))return fail(res,403,"Two-factor authentication is required by Mieza's security policy.");
   const admin=await authenticatedAdmin(req,{password:true});
   if(!admin||!admin.mfaEnabled||!await correctPassword(admin,req.body?.password)||!validCode(req.body?.code))return fail(res,401,"Current password and a fresh authenticator or recovery code are required.");
   if(!await mfa.consumeFactor(Admin,admin,req.body.code))return fail(res,401,"Invalid or already used code.");

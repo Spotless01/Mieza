@@ -85,6 +85,9 @@ if (
     if(admin.mfaRequired && !admin.mfaEnabled && currentPage!=="admin-security.html" && currentPage!=="change-admin-password.html"){
       window.location.replace("admin-security.html");return null;
     }
+    if(admin.role==="support"&&!["admin-support.html","admin-security.html","change-admin-password.html"].includes(currentPage)){
+      window.location.replace("admin-support.html");return null;
+    }
     const ownerOnlyPages = new Set([
       "admin-settings.html",
       "admin-users.html",

@@ -95,6 +95,13 @@ app.use(express.json({
   }
 }));
 
+// Never echo malformed support payloads or parsing details.
+app.use((err,req,res,next)=>{
+  if(!/^\/api\/(?:support(?:\/|$)|admin\/support(?:\/|$))/.test(req.path))return next(err);
+  res.set("Cache-Control","no-store");
+  return res.status(err.status===413?413:400).json({message:"Invalid support request."});
+});
+
 // Only legacy public raster media belongs in this route. No directories, dotfiles,
  // executable documents, arbitrary file extensions, or directory redirects.
 app.use("/uploads", (req,res,next)=>{
@@ -106,6 +113,9 @@ app.use("/uploads", (req,res,next)=>{
 // Routes
 app.use("/api/shops", shopRoutes);
 app.use("/api/marketplace", marketplaceRoutes);
+const supportChat=require("./routes/supportChat");
+app.use("/api/support", supportChat.publicRouter());
+app.use("/api/admin/support", supportChat.adminRouter());
 app.use("/api/featured-products", require("./routes/featuredProducts"));
 app.use("/api/services", serviceRoutes);
 app.use("/api/checkout-verification", require("./routes/checkoutVerification").router);

@@ -7,7 +7,7 @@
     const res=await fetch("https://mieza.onrender.com/api/admin-auth"+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
     const data=await res.json();if(!res.ok)throw Error(data.message||"Security request failed.");return data;
   }
-  const admin=await verifyAdminAccess();if(!admin)return;
+  const admin=await verifyAdminAccess(["owner","cofounder","staff","support"]);if(!admin)return;
   function session(data){
     if(!data.admin || (window.MIEZA_ADMIN_ISOLATED?!data.cookieSession:!data.token))throw Error("Session changed. Sign in again.");
     sessionStorage.setItem("adminToken",window.MIEZA_ADMIN_ISOLATED?"cookie-session":data.token);

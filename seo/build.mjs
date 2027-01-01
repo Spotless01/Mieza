@@ -24,7 +24,7 @@ const serviceCard=s=>'<article class="seo-card">'+pic(image(s.image),s.title)+a(
 const grid=items=>'<div class="seo-grid">'+items.join("")+'</div>';
 const snapshotNote='<p class="seo-note" role="status">Catalogue snapshot. Current availability, price and delivery are checked before ordering.</p>';
 function layout(m,body) {
-  return '<!doctype html>\n<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#086b4a">'+head(m)+'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/css/seo-catalog.css"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"><link rel="stylesheet" href="/css/pwa-install.css?v=20261228-install"><script src="/js/app-update.js?v=20261215" defer></script><script src="/js/pwa-install.js?v=20261228-install" defer></script></head><body class="seo-catalog"><header class="seo-catalog-header"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png" alt="Mieza"></a><nav aria-label="Main navigation">'+a("/","Marketplace")+a("/catalog/","Catalogue")+a("/cart.html","Cart")+'</nav></header><div id="miezaInstallSlot"></div><main class="seo-catalog-main">'+body+'</main><footer class="seo-catalog-footer">'+a("/#contact","Contact Mieza")+a("/customer-terms.html","Customer terms")+a("/track-order.html","Track an order")+'</footer></body></html>\n';
+  return '<!doctype html>\n<html lang="en-GH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#086b4a">'+head(m)+'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/css/seo-catalog.css"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"><link rel="stylesheet" href="/css/pwa-install.css?v=20261228-install"><script src="/js/app-update.js?v=20261215" defer></script><script src="/js/pwa-install.js?v=20261228-install" defer></script><link rel="stylesheet" href="/css/customer-support.css?v=20270101"><script src="/js/customer-support.js?v=20270101" defer></script></head><body class="seo-catalog"><header class="seo-catalog-header"><a href="/" aria-label="Mieza home"><img src="/icons/mieza-logo.png" alt="Mieza"></a><nav aria-label="Main navigation">'+a("/","Marketplace")+a("/catalog/","Catalogue")+a("/cart.html","Cart")+'</nav></header><div id="miezaInstallSlot"></div><main class="seo-catalog-main">'+body+'</main><footer class="seo-catalog-footer">'+a("/#contact","Contact Mieza")+a("/customer-terms.html","Customer terms")+a("/track-order.html","Track an order")+'</footer></body></html>\n';
 }
 function shell(template,m,body,attributes,mainId) {
   // Reuse the existing storefront, including live add-to-cart and reviews.
@@ -89,9 +89,10 @@ export function buildCatalogue(rawShops,rawServices,templates){
     put(p,layout(serviceMeta(s,p),'<p>'+a("/catalog/","Catalogue")+' / Services</p><h1>'+esc(s.title)+'</h1>'+pic(image(s.image),s.title,"seo-service-image")+'<p>'+esc(s.description)+'</p><p>'+esc(s.category)+(s.location?" · "+esc(s.location):"")+'</p>'+(s.providerName?'<p>Provider: '+esc(s.providerName)+'</p>':"")+'<p>Confirm availability, service details and pricing with Mieza before booking.</p><a class="seo-btn" href="'+esc(wa)+'">Enquire on WhatsApp</a>'));
     addGroup(groups,town(s.location),{kind:"service",service:s});
   }
+  const byProduct=(a,b)=>a.product.name.localeCompare(b.product.name,"en-GH",{sensitivity:"base",numeric:true})||a.shop._id.localeCompare(b.shop._id)||a.product._id.localeCompare(b.product._id);
   const locLinks=[],categoryLinks=[];
   for(const [_,g] of [...groups].sort()) {
-    const p=groupPath("location",g.name),ss=g.items.filter(x=>x.kind==="shop"),ps=g.items.filter(x=>x.kind==="product"),sv=g.items.filter(x=>x.kind==="service");
+    const p=groupPath("location",g.name),ss=g.items.filter(x=>x.kind==="shop"),ps=g.items.filter(x=>x.kind==="product").sort(byProduct),sv=g.items.filter(x=>x.kind==="service");
     locLinks.push(a(p,g.name));
     const name="Shop & find local services in "+g.name+" | Mieza";
     const items=[...ss.map(x=>({path:shopPath(x.shop._id),name:x.shop.shopName})),...ps.map(x=>({path:productPath(x.shop._id,x.product._id),name:x.product.name})),...sv.map(x=>({path:servicePath(x.service._id),name:x.service.title}))];
@@ -109,7 +110,7 @@ export function buildCatalogue(rawShops,rawServices,templates){
     }
   }
   for(const [_,g] of [...categories].sort()){
-    const p=groupPath("category",g.name);categoryLinks.push(a(p,g.name));
+    const p=groupPath("category",g.name);g.items.sort(byProduct);categoryLinks.push(a(p,g.name));
     put(p,layout(collectionMeta(g.name+" | Mieza Marketplace","Shop "+g.name+" from local Mieza vendors in Ghana.",p,itemList(g.items.map(x=>({path:productPath(x.shop._id,x.product._id),name:x.product.name})))),'<p>'+a("/catalog/","Catalogue")+'</p><h1>'+esc(g.name)+'</h1><p>Browse '+esc(g.name)+' from local Mieza vendors. Open a product to check its current price and availability.</p>'+snapshotNote+grid(g.items.map(x=>productCard(x.shop,x.product)))));
   }
   const directoryItems=[...shops.map(s=>({path:shopPath(s._id),name:s.shopName})),...services.map(s=>({path:servicePath(s._id),name:s.title}))];
@@ -138,12 +139,12 @@ export async function build(out, {shops,services}={}){
   const catalog=buildCatalogue(shops??await getJSON("/api/shops"),services??await getJSON("/api/services"),{product,shop});
   await fs.rm(target,{recursive:true,force:true});await fs.mkdir(target,{recursive:true});
   for(const name of await fs.readdir(ROOT)){
-    if(["admin-delivery-partners.html","admin-delivery-network.html","admin-delivery-integration.html"].includes(name))continue;
+    if(["admin-delivery-partners.html","admin-delivery-network.html","admin-delivery-integration.html","admin-support.html"].includes(name))continue;
     if(fsSync.lstatSync(path.join(ROOT,name)).isSymbolicLink())continue;
     if(/^[\w.-]+\.html$/.test(name)||["CNAME","robots.txt","sitemap.xml","manifest.json","manifest-checksum.txt","twa-manifest.json","service-worker.js","favicon.ico","favicon.png","favicon-16.png","store_icon.png",".nojekyll"].includes(name))await fs.copyFile(path.join(ROOT,name),path.join(target,name));
   }
   for(const name of ["css","js","images","icons",".well-known"]){
-    try{await fs.cp(path.join(ROOT,name),path.join(target,name),{recursive:true,filter:(src)=>{const base=path.basename(src);if(["admin-delivery-partners.js","admin-delivery-partners.css","admin-delivery-network.js","admin-delivery-network.css","admin-delivery-integration.js","admin-delivery-integration.css"].includes(base))return false; if(fsSync.lstatSync(src).isSymbolicLink())return false; if(fsSync.lstatSync(src).isDirectory())return !base.startsWith(".")||base===".well-known";return !base.startsWith(".")&&({css:/\.css$/i,js:/\.js$/i,images:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,icons:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,".well-known":/^(?:assetlinks\.json|security\.txt|apple-app-site-association)$/}[name]).test(base);}});}catch(e){if(e.code!=="ENOENT")throw e;}
+    try{await fs.cp(path.join(ROOT,name),path.join(target,name),{recursive:true,filter:(src)=>{const base=path.basename(src);if(["admin-delivery-partners.js","admin-delivery-partners.css","admin-delivery-network.js","admin-delivery-network.css","admin-delivery-integration.js","admin-delivery-integration.css","admin-support.js","admin-support.css"].includes(base))return false; if(fsSync.lstatSync(src).isSymbolicLink())return false; if(fsSync.lstatSync(src).isDirectory())return !base.startsWith(".")||base===".well-known";return !base.startsWith(".")&&({css:/\.css$/i,js:/\.js$/i,images:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,icons:/\.(?:png|jpe?g|webp|gif|svg|ico)$/i,".well-known":/^(?:assetlinks\.json|security\.txt|apple-app-site-association)$/}[name]).test(base);}});}catch(e){if(e.code!=="ENOENT")throw e;}
   }
   await fs.writeFile(path.join(target,".nojekyll"),"");
   const fixed=["/","/customer-terms.html","/shop-register.html","/rider-register.html"];

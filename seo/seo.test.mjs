@@ -64,7 +64,7 @@ test("real build preserves public app files; publishes no production secrets",as
  try{
    assert.equal(status.counts.products,3);
    for(const file of ["index.html","product.html","shop.html","cart.html","admin-dashboard.html","admin-seo.html","admin-featured.html","js/featured-carousel.js","css/featured-carousel.css","js/homepage-polish.js","css/homepage-polish.css","css/shop-storefront.css","css/storefront-loading.css","css/homepage-loading.css","service-worker.js","manifest.json","robots.txt","sitemap.xml","CNAME","catalog/status.json","js/seo.js"])await fs.access(path.join(root,file));
-   for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css","admin-delivery-partners.html","js/admin-delivery-partners.js","css/admin-delivery-partners.css","admin-delivery-network.html","js/admin-delivery-network.js","css/admin-delivery-network.css","admin-delivery-integration.html","js/admin-delivery-integration.js","css/admin-delivery-integration.css",...fixtures])await assert.rejects(fs.access(path.join(root,name)));
+   for(const name of ["backend",".git",".env","app","seo","upload","build","about-mieza.html","css/mieza-about.css","admin-delivery-partners.html","js/admin-delivery-partners.js","css/admin-delivery-partners.css","admin-delivery-network.html","js/admin-delivery-network.js","css/admin-delivery-network.css","admin-delivery-integration.html","js/admin-delivery-integration.js","css/admin-delivery-integration.css","admin-support.html","js/admin-support.js","css/admin-support.css",...fixtures])await assert.rejects(fs.access(path.join(root,name)));
    const statusText=await fs.readFile(path.join(root,"catalog/status.json"),"utf8");assert.ok(!statusText.includes("SECRET"));
    assert.match(await fs.readFile(path.join(root,"admin-dashboard.html"),"utf8"),/name="robots" content="noindex, follow"/);
    assert.match(await fs.readFile(path.join(root,"admin-featured.html"),"utf8"),/name="robots" content="noindex, follow"/);
@@ -809,4 +809,20 @@ test("malformed homepage responses show retry rather than false empty or purchas
  await f.respond(0,{message:"Bad response"});
  assert.ok(f.grid.contains(f.panel));assert.equal(f.retry.hidden,false);
  assert.equal(f.nodes.marketplaceResultsCount.textContent,"");assert.equal(f.timers.size,0);
+});
+
+test("homepage defaults to alphabetical cross-vendor products, allows shopper-selected sorts and resets to A–Z",async()=>{
+ const f=await homepageLoadingFixture();
+ const items=[
+  {_id:b,shopId:a,name:"Zebra tea",category:"Groceries",price:5,shopName:"First vendor"},
+  {_id:c,shopId:a,name:"banana",category:"Groceries",price:20,shopName:"First vendor"},
+  {_id:"d".repeat(24),shopId:"e".repeat(24),name:"Apple",category:"Groceries",price:10,shopName:"Second vendor"}
+ ];
+ const order=(names)=>{const offsets=names.map(n=>f.grid.innerHTML.indexOf(n));assert(offsets.every(i=>i>=0));assert.deepEqual(offsets,[...offsets].sort((x,y)=>x-y));};
+ await f.respond(0,items);order(["Apple","banana","Zebra tea"]);
+ f.nodes.marketplaceSort.value="price-low";f.nodes.marketplaceSort.fire("change");order(["Zebra tea","Apple","banana"]);
+ f.nodes.marketplaceSort.value="name-desc";f.nodes.marketplaceSort.fire("change");order(["Zebra tea","banana","Apple"]);
+ f.nodes.clearMarketplaceFilters.fire("click");assert.equal(f.nodes.marketplaceSort.value,"name");order(["Apple","banana","Zebra tea"]);
+ const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/<option value="name" selected>Name: A to Z<\/option>/);
 });

@@ -32,6 +32,7 @@ router.get("/products", async (req, res) => {
     }
 
     res.set("Cache-Control", "no-store");
+    products.sort((a,b)=>String(a.name||"").trim().localeCompare(String(b.name||"").trim(),"en-GH",{sensitivity:"base",numeric:true})||a.shopId.localeCompare(b.shopId)||a._id.localeCompare(b._id));
     res.json(products);
   } catch (err) {
     console.error("Marketplace products error:", err);

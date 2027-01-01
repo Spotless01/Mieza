@@ -35,7 +35,8 @@ const adminSchema =
         enum: [
           "owner",
           "cofounder",
-          "staff"
+          "staff",
+          "support"
         ],
         default: "cofounder"
       },
