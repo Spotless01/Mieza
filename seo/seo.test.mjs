@@ -646,7 +646,7 @@ test("pending live product prices are removed from structured offers without los
  const schema={textContent:JSON.stringify(SEO.productMeta(sample[0],sample[0].products[0],pp).schema)};
  const window={};vm.runInNewContext(source,{window,document:{getElementById:()=>schema},URL});
  window.MiezaSEO.suspendOffer();
- const value=JSON.parse(schema.textContent);assert.equal(value.offers,undefined);assert.equal(value.name,"Rice & Chicken");assert.equal(value.url,SEO.ORIGIN+pp);
+ const value=JSON.parse(schema.textContent);assert.equal(value["@type"],"WebPage");assert.equal(value.offers,undefined);assert.equal(value.name,"Rice & Chicken");assert.equal(value.url,SEO.ORIGIN+pp);
 });
 
 test("vendor listing guidance detects repeated normalized names and generic descriptions without blocking sales",async()=>{
@@ -825,4 +825,55 @@ test("homepage defaults to alphabetical cross-vendor products, allows shopper-se
  f.nodes.clearMarketplaceFilters.fire("click");assert.equal(f.nodes.marketplaceSort.value,"name");order(["Apple","banana","Zebra tea"]);
  const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
  assert.match(html,/<option value="name" selected>Name: A to Z<\/option>/);
+});
+
+test("rich result data uses real fixed prices, normal legacy stock, and closed vendor availability; no incomplete Product markup",()=>{
+ const shop=sample[0],p={...shop.products[0],brand:"Example",gtin:"036000291452"};
+ const old={...p};delete old.inStock;
+ const live=SEO.productMeta(shop,old,pp,{orderable:true}).schema;
+ assert.equal(live["@type"],"Product");assert.equal(live.offers.price,"40.00");assert.equal(live.offers.priceCurrency,"GHS");
+ assert.equal(live.offers.availability,"https://schema.org/InStock");assert.equal(live.gtin12,"036000291452");assert.equal(live.brand.name,"Example");
+ assert.equal(SEO.productMeta(shop,old,pp,{orderable:false}).schema.offers.availability,"https://schema.org/OutOfStock");
+ assert.equal(SEO.productMeta(shop,{...old,inStock:false},pp,{orderable:true}).schema.offers.availability,"https://schema.org/OutOfStock");
+ assert.equal(SEO.productMeta(shop,old,pp).schema.offers.availability,undefined);
+ for(const other of [{price:"40"},{price:0},{price:NaN},{price:1.234},{price:1000001},{customPriceEnabled:true},{inStock:"false"}]){
+  const result=SEO.productMeta(shop,{...p,...other},pp,{orderable:true}).schema;
+  assert.equal(result["@type"],"WebPage");assert.equal(result.name,p.name);assert.equal(result.offers,undefined);
+ }
+ const noIdentifiers=SEO.productMeta(shop,{...p,brand:"<x>",gtin:"036000291453"},pp).schema;
+ assert.equal(noIdentifiers.brand,undefined);assert.equal(noIdentifiers.gtin12,undefined);
+ assert.equal(live.aggregateRating,undefined);assert.equal(live.review,undefined);
+ assert.equal(live.offers.shippingDetails,undefined);assert.equal(live.offers.hasMerchantReturnPolicy,undefined);
+ assert.equal(SEO.org().hasMerchantReturnPolicy.merchantReturnLink,SEO.ORIGIN+"/customer-terms.html");
+ const built=buildCatalogue([{...shop,products:[old]}],[],templates);
+ assert.match(built.pages.get(pp),/Brand: Example/);assert.match(built.pages.get(pp),/Barcode: 036000291452/);
+ assert.match(built.pages.get(pp),/\/customer-terms\.html/);
+});
+
+test("legacy product URLs navigate only to exact published product paths, not another vendor or unknown page",async()=>{
+ const vm=await import("node:vm"),source=await fs.readFile(new URL("../js/seo.js",import.meta.url),"utf8");
+ const run=async(query,known)=>{
+  const redirects=[];const location=new URL(SEO.ORIGIN+"/product.html"+query);location.replace=v=>redirects.push(v);
+  const window={},document={querySelectorAll:()=>[]};
+  vm.runInNewContext(source,{window,document,location,URL,URLSearchParams,AbortSignal,fetch:async()=>({ok:true,json:async()=>({version:1,pages:known})})});
+  return {result:await window.MiezaSEO.redirectPublishedProduct(),redirects};
+ };
+ assert.deepEqual(await run("?productId="+b,{[pp]:"hash"}),{result:true,redirects:[pp]});
+ assert.deepEqual(await run("?shopId="+a+"&productId="+b+"#detail",{[pp]:"hash"}),{result:true,redirects:[pp+"#detail"]});
+ for(const [query,known] of [
+   ["?shopId="+c+"&productId="+b,{[pp]:"hash"}],
+   ["?productId="+b,{[pp]:"hash",[SEO.productPath(c,b)]:"hash"}],
+   ["?productId="+b+"&id="+c,{[pp]:"hash"}],
+   ["?productId="+b+"&next=https://example.com",{[pp]:"hash"}],
+   ["?productId="+b,{}],
+   ["?productId=../bad",{[pp]:"hash"}]
+ ])assert.deepEqual(await run(query,known),{result:false,redirects:[]});
+});
+
+test("read-only Merchant readiness reports eligible fixed offers separately from custom and missing information",async()=>{
+ const {auditMerchantReadiness}=await import("./merchant-readiness.mjs");
+ const result=auditMerchantReadiness(sample);
+ assert.equal(result.products,3);assert.equal(result.fixedPriceMarkup,2);assert.equal(result.flexiblePrice,1);
+ assert.equal(result.missingPhoto,2);assert.equal(result.missingDescription,2);
+ assert.equal(result.missingBrand,3);assert.equal(result.missingBarcode,3);
 });

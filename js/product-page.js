@@ -28,6 +28,8 @@ async function loadProduct() {
   window.MiezaSEO?.loadPublished?.();
   // Do not advertise an offer until the live price/stock is verified.
   window.MiezaSEO?.suspendOffer?.();
+  // Legacy links can reach the already-published, crawlable listing without waiting for Render.
+  if(!document.body.dataset.seoProduct && window.MiezaSEO?.redirectPublishedProduct && await window.MiezaSEO.redirectPublishedProduct())return;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 75000);
   try {
@@ -40,6 +42,7 @@ async function loadProduct() {
       if (response.ok) {
         payload = await response.json();
       } else {
+        if(response.status===400||response.status===409)throw new Error("Invalid or ambiguous product link");
         // Fallback for older embedded-product records and legacy API responses.
         const legacyResponse = await fetch(`${API_URL}/shops`, { cache: "no-store", signal: controller.signal });
         let confirmedCatalogue = false;
@@ -63,6 +66,9 @@ async function loadProduct() {
                   String(item._id) !== String(productId)
                 )
               };
+              // A legacy product-only URL must not guess between duplicate sellers.
+              if(shopId)break;
+              if(shops.filter(s=>s.products.some(p=>String(p._id)===String(productId))).length!==1)throw new Error("Ambiguous product link");
               break;
             }
           }
@@ -90,11 +96,13 @@ async function loadProduct() {
     if (payload?.data && !payload.product) payload = payload.data;
     if (!payload?.shop || !payload?.product || !payload.shop._id ||
         String(payload.product._id) !== String(productId) ||
-        (shopId && String(payload.shop._id) !== String(shopId))) {
+        (shopId && String(payload.shop._id) !== String(shopId)) ||
+        typeof payload.product.price!=="number" || !Number.isFinite(payload.product.price) || payload.product.price<=0 ||
+        typeof payload.product.name!=="string" || !payload.product.name.trim()) {
       throw new Error("Product response did not match the requested listing");
     }
     renderProduct(payload.shop, payload.product, payload.shopProducts || []);
-    window.MiezaSEO?.liveProduct(payload.shop, payload.product);
+    window.MiezaSEO?.liveProduct(payload.shop, payload.product,{orderable:isShopCurrentlyOpen(payload.shop.openingHours)});
     loadDeliveryEstimate();
   } catch (err) {
     console.error("Product loading error:", err);
@@ -249,6 +257,7 @@ function renderProduct(
 
   const mainImage =
     productImages[0];
+  const identification=window.MiezaSEO?.productIdentifiers?.(product)||{};
 
   container.innerHTML = `
 
@@ -353,6 +362,7 @@ function renderProduct(
     <div class="product-meta-line">
       <span>${escapeHtml(product.category || "Other")}</span>
       ${product.subcategory ? `<span>${escapeHtml(product.subcategory)}</span>` : ""}
+      ${identification.brand ? `<span>Brand: ${escapeHtml(identification.brand)}</span>` : ""}
     </div>
 
     <div class="price-row">
@@ -377,6 +387,7 @@ function renderProduct(
           "No description available."
         )}
       </p>
+      ${identification.gtin ? `<small>Barcode: ${escapeHtml(identification.gtin)}</small>` : ""}
 
     </div>
 
@@ -398,6 +409,7 @@ function renderProduct(
 
     <p style="color:#086b4a;font-weight:600">${product.payOnDeliveryEnabled===true&&product.nonReturnable===false&&!/food|beverage|restaurant|prepared meal|catering/i.test(product.category||"")?"Pay on Delivery may be available at checkout":"Advance payment required"}</p>
     ${product.customPriceEnabled ? `<label style="display:block;margin:12px 0">Amount per portion (GH₵)<input id="portionPrice" type="number" min="${Number(product.price)}" max="1000000" step="0.01" value="${Number(product.price)}" style="display:block;width:100%;max-width:100%;box-sizing:border-box"></label><small>Choose an amount, then select the number of portions.</small>` : ""}
+    <p><a href="/customer-terms.html">Delivery, returns and refunds</a></p>
     <div class="quantity-box">
 
       <button

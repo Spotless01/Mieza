@@ -7,7 +7,7 @@ import SEO from "../js/seo.js";
 import {productReference,shopReference} from "./storefront-reference.mjs";
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const {ORIGIN,API_ORIGIN,LOGO,esc,text,id,image,town,head,org,website,productMeta,shopMeta,serviceMeta,productPath,shopPath,servicePath}=SEO;
+const {ORIGIN,API_ORIGIN,LOGO,esc,text,id,image,town,head,org,website,productMeta,productIdentifiers,shopMeta,serviceMeta,productPath,shopPath,servicePath}=SEO;
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const url=p=>ORIGIN+p;
 const a=(p,label)=>'<a href="'+esc(p)+'">'+esc(label)+'</a>';
@@ -50,7 +50,7 @@ function safeShop(s) {
   const seen=new Set();
   for(const p of s.products){
     if(!p||typeof p!=="object"||!text(p.name)||typeof p.price!=="number"||!Number.isFinite(p.price)||p.price<0)throw Error("Malformed public product");
-    const record={_id:validId(p._id,"product"),name:text(p.name),description:text(p.description),subcategory:text(p.subcategory),category:text(p.category)==="All"?"Other":text(p.category)||"Other",price:p.price,inStock:typeof p.inStock==="boolean"?p.inStock:undefined,customPriceEnabled:p.customPriceEnabled===true,image:image(p.image),thumbnail:image(p.thumbnail),images:(Array.isArray(p.images)?p.images:[]).map(image).filter(Boolean)};
+    const record={...productIdentifiers(p),_id:validId(p._id,"product"),name:text(p.name),description:text(p.description),subcategory:text(p.subcategory),category:text(p.category)==="All"?"Other":text(p.category)||"Other",price:p.price,inStock:p.inStock===undefined?true:typeof p.inStock==="boolean"?p.inStock:null,customPriceEnabled:p.customPriceEnabled===true,image:image(p.image),thumbnail:image(p.thumbnail),images:(Array.isArray(p.images)?p.images:[]).map(image).filter(Boolean)};
     if(seen.has(record._id))throw Error("Duplicate product ID in vendor");seen.add(record._id);shop.products.push(record);
   }
   // Keep the live vendor inventory order so the grid does not jump on hydration.

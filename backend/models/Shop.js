@@ -1,10 +1,13 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const {validGtin,validBrand}=require("../utils/publicProduct");
 
 // 🆕 Product Schema
 const productSchema =
   new mongoose.Schema(
     {
+      brand: {type:String,default:"",trim:true,validate:validBrand},
+      gtin: {type:String,default:"",trim:true,validate:v=>v===""||validGtin(v)},
       customPriceEnabled: { type: Boolean, default: false },
       nonReturnable: {type:Boolean,default:true},
       payOnDeliveryEnabled: {type:Boolean,default:false},

@@ -1,3 +1,4 @@
+const {identifiers}=require("../utils/publicProduct");
 const {foodCategory}=require("../utils/checkoutPolicy");
 const express = require("express");
 const router = express.Router();
@@ -245,7 +246,10 @@ router.post(
       const image =
         images[0] || "";
 
+      let identification;
+      try { identification=identifiers(req.body); } catch(err){ return res.status(400).json({message:err.message}); }
       const product = {
+        ...identification,
         customPriceEnabled: req.body.customPriceEnabled === "true",
         nonReturnable: foodCategory(category) || req.body.nonReturnable !== "false",
         payOnDeliveryEnabled: !foodCategory(category) && req.body.nonReturnable === "false" && req.body.payOnDeliveryEnabled === "true",
@@ -349,6 +353,9 @@ router.put(
         });
       }
 
+      let identification;
+      try { identification=identifiers(req.body); } catch(err){ return res.status(400).json({message:err.message}); }
+      for(const [key,value] of Object.entries(identification)) product[key]=value;
       const {
   name,
   price,

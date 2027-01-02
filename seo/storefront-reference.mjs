@@ -2,7 +2,7 @@
 // as the live page. This is not a second catalogue card or an overlay.
 // Only non-transactional listing data is displayed before live verification.
 import SEO from "../js/seo.js";
-const {esc,image,productPath,shopPath}=SEO;
+const {esc,image,productPath,shopPath,productIdentifiers}=SEO;
 const link=(href,label,classes="")=>'<a href="'+esc(href)+'"'+(classes?' class="'+classes+'"':'')+'>'+esc(label)+'</a>';
 const photo=(src,alt,attrs="")=>src?'<img src="'+esc(src)+'" alt="'+esc(alt)+'" '+attrs+'>':"";
 const price=p=>(p.customPriceEnabled?"From ":"")+"GH₵"+p.price.toFixed(2);
@@ -24,7 +24,7 @@ function inlineLoader(loader,kind,message){
 }
 
 export function productReference(s,p,loader){
-  const sp=shopPath(s._id),photos=gallery(p),cover=photos[0]||"/icons/mieza-logo.png";
+  const sp=shopPath(s._id),photos=gallery(p),cover=photos[0]||"/icons/mieza-logo.png",identity=productIdentifiers(p);
   return '<section class="product-page" data-seo-reference="product">'+
     '<div class="product-hero"><div class="product-main-image-box">'+photo(cover,p.name,'class="hero-image" id="referenceProductImage" fetchpriority="high"')+
     (photos.length>1?'<span class="image-count-badge">1 / '+photos.length+'</span>':'')+
@@ -33,17 +33,17 @@ export function productReference(s,p,loader){
     '<div class="product-card">'+
     '<div class="breadcrumb">'+link('/','Home')+'<span>›</span>'+link(sp,s.shopName)+'</div>'+
     '<h1 class="product-title">'+esc(p.name)+'</h1><div class="product-meta-line"><span>'+esc(p.category)+'</span>'+
-      (p.subcategory?'<span>'+esc(p.subcategory)+'</span>':'')+'</div>'+
+      (p.subcategory?'<span>'+esc(p.subcategory)+'</span>':'')+(identity.brand?'<span>Brand: '+esc(identity.brand)+'</span>':'')+'</div>'+
     '<div class="price-row storefront-reference-price-row">'+
       publishedPrice(p)+inlineLoader(loader,"product","Checking price and availability…")+
       '<noscript><p>Enable JavaScript to check live availability and order.</p></noscript>'+
     '</div>'+
-    '<div class="description-box"><h3>Description</h3><p>'+esc(p.description||"No description available.")+'</p></div>'+
+    '<div class="description-box"><h3>Description</h3><p>'+esc(p.description||"No description available.")+'</p>'+(identity.gtin?'<small>Barcode: '+esc(identity.gtin)+'</small>':'')+'</div>'+
     '<div class="shop-box product-seller-card"><div class="product-seller-identity">'+
       photo(sellerImage(s),s.shopName,'loading="lazy"')+
       '<div><h3>Sold by</h3><p><strong>'+esc(s.shopName)+'</strong></p><small>📍 '+esc(s.shopLocation||"Location not available")+'</small></div></div>'+
       '<span class="product-shop-status storefront-pending-status">Hours not confirmed</span>'+link(sp,"Visit shop →","product-visit-shop")+'</div>'+
-    '</div></section>';
+    '<p>'+link('/customer-terms.html','Delivery, returns and refunds')+'</p></div></section>';
 }
 
 function referenceCard(s,p){

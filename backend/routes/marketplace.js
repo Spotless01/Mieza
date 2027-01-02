@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const {publicProduct}=require("../utils/publicProduct");
 const mongoose = require("mongoose");
 const Shop = require("../models/Shop");
 
@@ -19,7 +20,7 @@ router.get("/products", async (req, res) => {
     for (const shop of shops) {
       for (const product of (shop.products || [])) {
         products.push({
-          ...product,
+          ...publicProduct(product),
           _id: String(product._id),
           shopId: String(shop._id),
           shopName: shop.shopName,
@@ -46,44 +47,32 @@ router.get("/products/:productId", async (req, res) => {
   try {
     const { productId } = req.params;
     const { shopId } = req.query;
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({ message: "Invalid product ID" });
+    const validId = value => typeof value==="string" && /^[a-f0-9]{24}$/i.test(value) && mongoose.Types.ObjectId.isValid(value);
+    if (!validId(productId) || (shopId !== undefined && !validId(shopId))) {
+      return res.status(400).json({ message: "Invalid product or shop ID" });
     }
 
     const projection = "shopName thumbnail shopLocation openingHours products latitude longitude country currency";
-    let shop = null;
-    if (shopId && mongoose.Types.ObjectId.isValid(shopId)) {
-      shop = await Shop.findOne({ _id: shopId, ...PUBLIC_SHOP_FILTER })
-        .select(projection).lean();
-      if (shop && !(shop.products || []).some(p => String(p._id) === String(productId))) {
-        shop = null;
-      }
-    }
-
-    if (!shop) {
-      shop = await Shop.findOne({ ...PUBLIC_SHOP_FILTER, "products._id": productId })
-        .select(projection).lean();
-    }
-    if (!shop) {
-      const candidates = await Shop.find(PUBLIC_SHOP_FILTER).select(projection).lean();
-      shop = candidates.find(candidate =>
-        (candidate.products || []).some(p => String(p._id) === String(productId))
-      ) || null;
-    }
+    const filter = {...PUBLIC_SHOP_FILTER,"products._id":productId,...(shopId?{_id:shopId}:{})};
+    // An explicit shop ID must never resolve a product belonging to another shop.
+    // Ambiguous legacy product-only IDs must not be guessed.
+    const candidates = await Shop.find(filter).select(projection).limit(2).lean();
+    if(candidates.length>1) return res.status(409).json({message:"Ambiguous product ID; select the vendor."});
+    const shop=candidates[0];
     if (!shop) {
       return res.status(404).json({ message: "Product not found", productId, shopId: shopId || null });
     }
 
-    const product = (shop.products || []).find(p => String(p._id) === String(productId));
+    const product = (shop.products || []).find(p => String(p._id).toLowerCase() === productId.toLowerCase());
     if (!product) return res.status(404).json({ message: "Product not found", productId });
 
     const shopProducts = (shop.products || [])
       .filter(p => String(p._id) !== String(productId))
-      .map(p => ({ ...p, _id: String(p._id), shopId: String(shop._id), shopName: shop.shopName, shopThumbnail: shop.thumbnail || "" }));
+      .map(p => ({ ...publicProduct(p), _id: String(p._id), shopId: String(shop._id), shopName: shop.shopName, shopThumbnail: shop.thumbnail || "" }));
 
     res.set("Cache-Control", "no-store");
     res.json({
-      product: { ...product, _id: String(product._id), shopId: String(shop._id), shopName: shop.shopName, shopThumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "" },
+      product: { ...publicProduct(product), _id: String(product._id), shopId: String(shop._id), shopName: shop.shopName, shopThumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "" },
       shop: { country: shop.country || "GH", currency: shop.currency || "GHS", _id: String(shop._id), shopName: shop.shopName, thumbnail: shop.thumbnail || "", shopLocation: shop.shopLocation || "", openingHours: shop.openingHours || null },
       shopProducts
     });

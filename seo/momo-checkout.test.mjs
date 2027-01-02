@@ -89,7 +89,7 @@ test("pay on delivery disables payment acknowledgement and submits no reference 
 });
 test("both pages load current versions; vendor checks actual receipt not submitted ID",()=>{
  assert.match(read("cart.html"),/checkout\.js\?v=20270101-momo-no-id/);
- assert.match(read("shop-dashboard.html"),/dashboard\.js\?v=20270101-momo-no-id/);
+ assert.match(read("shop-dashboard.html"),/dashboard\.js\?v=20270102-seo-audit/);
  assert.match(read("js/dashboard.js"),/receipt belongs to this order/);
  assert.match(read("js/dashboard.js"),/MoMo checkout does not require a transaction ID/);
 });

@@ -1,4 +1,5 @@
 const Shop = require("../models/Shop");
+const {publicShop}=require("../utils/publicProduct");
 const Notification =
 require("../models/Notification");
 const Admin = require("../models/Admin");
@@ -361,7 +362,8 @@ exports.getApprovedShops = async (req, res) => {
       isActive: true
     }).select("shopName thumbnail shopLocation openingHours products latitude longitude country currency").sort({ createdAt: -1 });
 
-    res.json(shops);
+    res.set("Cache-Control","no-store");
+    res.json(shops.map(publicShop));
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
