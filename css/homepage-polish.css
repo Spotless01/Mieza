@@ -111,3 +111,20 @@ html:has(body.mieza-homepage){scroll-padding-top:calc(var(--mieza-header-height,
   .mieza-homepage .main-header .marketplace-search-wrap{gap:4px;padding-left:8px}
 }
 @media(prefers-reduced-motion:reduce){html:has(body.mieza-homepage){scroll-behavior:auto}}
+
+/* Homepage footer clearance */
+.mieza-homepage .footer {
+    margin-top: 0;
+}
+
+body.mieza-homepage.mieza-support-widget:not(:has(#floatingCart.show)) {
+    padding-bottom: 0;
+}
+
+.mieza-homepage.mieza-support-widget:not(:has(#floatingCart.show)) .footer {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+.mieza-homepage:has(#floatingCart.show) .footer {
+    padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+}

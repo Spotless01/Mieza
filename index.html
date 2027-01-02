@@ -24,7 +24,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/storefront-refresh.css?v=20261218-trust">
 <link rel="stylesheet" href="css/featured-carousel.css?v=20261224-ui2">
-<link rel="stylesheet" href="css/homepage-polish.css?v=20261225-searchfix">
+<link rel="stylesheet" href="css/homepage-polish.css?v=20270102-footer-clean">
 <link rel="stylesheet" href="css/homepage-loading.css?v=20261228-home-loader">
 <noscript><style>#marketplaceLoadProgress,#marketplaceLoadActions{display:none!important}</style></noscript>
 <link rel="stylesheet" href="/css/customer-support.css?v=20270101-support2"><script src="/js/customer-support.js?v=20270101-support3" defer></script>
@@ -404,11 +404,10 @@
           document.querySelector(".contact-actions .whatsapp-btn").href="https://wa.me/233"+(supportNumber||"551836194")+"?text=Hello%20Mieza%2C%20I%20need%20assistance";
           document.getElementById("supportEmailLink").href = "mailto:" + document.getElementById("supportEmail").textContent.trim();
 
-          document.getElementById(
-            "workingHours"
-          ).textContent =
-            settings.workingHours ||
-            "Monday – Sunday (24hrs of operation)";
+          const hours = document.getElementById("workingHours");
+          if (hours && typeof settings.workingHours === "string" && settings.workingHours.trim()) {
+            hours.textContent = settings.workingHours.trim();
+          }
 
         } catch (err) {
 
