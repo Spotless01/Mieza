@@ -231,3 +231,19 @@ html, body { max-width: 100%; overflow-x: clip; }
 .marketplace-location-filter button{background:#086b4a;color:white;cursor:pointer}
 .marketplace-location-filter p{flex:1 0 100%;margin:0;font-size:13px;color:#53665f;overflow-wrap:anywhere}
 @media(max-width:480px){.marketplace-location-filter label,.marketplace-location-filter button{flex:1 1 100%}}
+
+/* Explicit shopping location filters: primary action, visible applied state and accessible controls. */
+.mieza-storefront .shopping-location summary #marketLocationSummary{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:right;color:#086b4a;font-weight:650;}
+.marketplace-location-filter{max-width:none;box-sizing:border-box;box-shadow:none;}
+.marketplace-location-filter :is(input,select,button){min-height:44px;margin:0;}
+.marketplace-location-filter :is(input,select){font-size:16px;}
+.marketplace-location-actions{display:flex;flex:1 1 100%;gap:10px;flex-wrap:wrap;}
+.marketplace-location-actions button{flex:1 1 155px;width:auto;min-width:0;font-weight:650;}
+.marketplace-location-actions #marketLocate{background:#fff;color:#086b4a;border:1px solid #086b4a;}
+.marketplace-location-actions #marketLocationApply{background:#086b4a;color:#fff;border-color:#086b4a;}
+.marketplace-location-actions #marketLocationReset{background:#fff;color:#086b4a;border-color:#b9cec3;}
+.marketplace-location-filter .marketplace-location-note{font-size:12px;color:#53665f;}
+.marketplace-location-feedback{background:#e8f6ef;border:1px solid #cbe5d6;color:#064e3b;border-radius:10px;padding:11px 14px;margin:0 0 14px;font-weight:650;font-size:.9rem;overflow-wrap:anywhere;}
+.marketplace-location-feedback[hidden]{display:none!important;}
+.marketplace-active-filters>span{max-width:100%;overflow-wrap:anywhere;}
+@media(max-width:480px){.marketplace-location-actions button{flex:1 1 100%;}}

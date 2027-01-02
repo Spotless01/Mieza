@@ -16,7 +16,7 @@
 <script src="/js/pwa-install.js?v=20261228-install" defer></script>
     <meta name="theme-color" content="#086b4a">
     <link rel="stylesheet" href="css/mieza-unified-theme.css">
-  <link rel="stylesheet" href="css/marketplace.css">
+  <link rel="stylesheet" href="css/marketplace.css?v=20270102-location-filter">
 <script src="js/app-update.js?v=20261215" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2">
@@ -92,14 +92,21 @@
         <span>Open online 24/7</span><span>Verified vendors</span><span>Order Status updates</span><span>24 hours customer support</span>
         <a href="track-order.html">Track an order</a>
       </div>
-      <details class="shopping-location"><summary>📍 Shopping location <span>Filter by location</span></summary><section class="marketplace-location-filter" aria-label="Shopping location">
-        <label>Country<select id="marketCountry"><option value="GH">Ghana</option></select></label>
-        <label>Region or town<input id="marketRegion" type="search" placeholder="e.g. Obuasi, Ashanti"></label>
-        <label>Distance<select id="marketRadius"><option value="all">Any distance</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option></select></label>
-        <button type="button" id="marketLocate">Use my location</button>
-        <button type="button" id="marketLocationReset">Reset location</button>
-        <p id="marketLocationStatus" role="status" aria-live="polite">Currently serving Ghana. More countries coming later.</p>
-      </section></details>
+      <details class="shopping-location" id="marketLocationPanel"><summary>📍 Shopping location <span id="marketLocationSummary">All Ghana</span></summary>
+        <form id="marketLocationForm" class="marketplace-location-filter" aria-label="Shopping location">
+          <label>Country<select id="marketCountry"><option value="GH">Ghana</option></select></label>
+          <label>Region or town<input id="marketRegion" type="search" maxlength="100" autocomplete="off" placeholder="e.g. Obuasi, Ashanti"></label>
+          <label>Distance<select id="marketRadius"><option value="all">Any distance</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option></select></label>
+          <div class="marketplace-location-actions">
+            <button type="button" id="marketLocate">Use my location</button>
+            <button type="submit" id="marketLocationApply">Apply filters</button>
+            <button type="button" id="marketLocationReset">Reset filters</button>
+          </div>
+          <p id="marketLocationStatus" role="status" aria-live="polite" data-nosnippet>Choose a town or use your location for nearby shops.</p>
+          <p class="marketplace-location-note">Town preferences stay on this browser. GPS is used only for shopping on this page, not your delivery address.</p>
+        </form>
+      </details>
+      <p id="marketLocationFeedback" class="marketplace-location-feedback" role="status" aria-live="polite" data-nosnippet hidden></p>
       <div class="marketplace-layout">
         <aside class="marketplace-sidebar">
           <h3>Shop by category</h3><p class="category-hint">Choose a category to explore products.</p>
@@ -297,7 +304,8 @@
     <script src="js/cart.js?v=20261228-security"></script>
     <script src="js/seo.js?v=20270101-reliability"></script>
     <script src="js/featured-carousel.js?v=20261225-searchfix" defer></script>
-    <script src="js/shops.js?v=20270101-reliability"></script>
+    <script src="js/location-picker.js?v=20270101-gps-clean"></script>
+    <script src="js/shops.js?v=20270102-location-filter"></script>
 
 
       <!-- INITIALIZE CART COUNTS -->

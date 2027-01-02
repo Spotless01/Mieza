@@ -1,0 +1,11 @@
+MIEZA-SHOPPING-LOCATION-PATCH-FILES.txt
+MIEZA-SHOPPING-LOCATION.md
+admin-dashboard.html
+backend/admin-ui/admin-dashboard.html
+backend/admin-ui/js/admin-dashboard.js
+css/marketplace.css
+index.html
+js/admin-dashboard.js
+js/shops.js
+seo/shopping-location-preview.mjs
+seo/shopping-location.test.mjs

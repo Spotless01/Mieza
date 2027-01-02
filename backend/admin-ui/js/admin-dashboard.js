@@ -1320,6 +1320,27 @@ function viewRiderDetails(id) {
 // BUILD DELIVERY RIDER DETAILS
 // =====================================================
 
+// Registration stores an address string and separate coordinates. Support the
+// older nested shape too, but never invent a map for absent/invalid coordinates.
+function riderRegisteredLocation(rider) {
+  const saved=rider.currentLocation;
+  const nested=saved && typeof saved==="object" && !Array.isArray(saved) ? saved : {};
+  const address=typeof saved==="string" ? saved.trim() : typeof nested.address==="string" ? nested.address.trim() : "";
+  const asNumber=value=>{
+    if(typeof value==="number")return Number.isFinite(value)?value:NaN;
+    if(typeof value!=="string"||!/^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))return NaN;
+    return Number(value);
+  };
+  const pair=(a,b)=>{
+    const latitude=asNumber(a),longitude=asNumber(b);
+    return Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180&&!(latitude===0&&longitude===0)
+      ? {latitude,longitude} : null;
+  };
+  const coords=pair(rider.currentLatitude,rider.currentLongitude)||pair(nested.latitude,nested.longitude);
+  return {address,...coords,hasCoordinates:!!coords,
+    mapsUrl:coords?`https://www.google.com/maps?q=${encodeURIComponent(coords.latitude)},${encodeURIComponent(coords.longitude)}`:""};
+}
+
 function buildRiderDetails(rider) {
 
   const status =
@@ -1348,29 +1369,8 @@ function buildRiderDetails(rider) {
         : "suspended";
 
 
-  const currentLocation =
-    rider.currentLocation || {};
-
-
-  const hasCoordinates =
-
-    currentLocation.latitude !== undefined &&
-
-    currentLocation.longitude !== undefined;
-
-
-  const mapsUrl =
-
-    hasCoordinates
-
-      ? `https://www.google.com/maps?q=${encodeURIComponent(
-          currentLocation.latitude
-        )},${encodeURIComponent(
-          currentLocation.longitude
-        )}`
-
-      : "";
-
+  const currentLocation = riderRegisteredLocation(rider);
+  const {hasCoordinates,mapsUrl} = currentLocation;
 
   const vehiclePhotos =
 
@@ -1679,11 +1679,11 @@ function buildRiderDetails(rider) {
       ">
 
         <h3>
-          Current Location
+          Registered Location
         </h3>
 
         <span>
-          Rider location
+          Saved during registration (not live)
         </span>
 
       </div>
@@ -1747,7 +1747,7 @@ function buildRiderDetails(rider) {
               : `
 
                 <small>
-                  GPS coordinates not available.
+                  No saved GPS coordinates.
                 </small>
 
               `
