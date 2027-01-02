@@ -95,7 +95,7 @@ test("all three form integrations require confirmed coordinates; checkout clears
 });
 test("temporary status text is excluded from previews without excluding live marketplace or listing content",()=>{
  const home=read("index.html"),services=read("js/services.js");
- assert.match(home,/Open online 24\/7/);assert.match(home,/individual vendors have their own opening hours/i);
+ assert.match(home,/id="workingHours"[^>]*>\s*24\/7/);assert.match(home,/Browse Mieza online 24\/7; individual vendor hours and delivery availability vary/i);
  assert.match(home,/id="marketplaceLoadProgress" data-nosnippet/);
  assert.doesNotMatch(home,/id="miezaServicesGrid"[^>]*data-nosnippet/);
  assert.match(services,/data-nosnippet><h3>Could not load the service listings/);

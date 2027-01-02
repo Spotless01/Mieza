@@ -187,7 +187,7 @@ function restoreLocationPreference(){
 }
 function setLocationStatus(message){if(locationStatus) locationStatus.textContent=message;}
 function updateLocationFeedback(count){
-  if (locationSummary) locationSummary.textContent=locationLabel();
+  if (locationSummary) locationSummary.textContent=hasLocationFilter()?locationLabel():"Filter by location";
   if (!locationFeedback) return;
   if (!locationFeedbackMode && !hasLocationFilter()) {locationFeedback.hidden=true;return;}
   const prefix = locationFeedbackMode==="reset" ? "Location filters cleared"

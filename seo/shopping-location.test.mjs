@@ -55,7 +55,7 @@ test("town is a draft until Apply filters; visible applied summary, products/ven
  n.shopSearchInput.value="bread";await n.shopSearchInput.fire("input");assert.match(n.searchSuggestions.innerHTML,/No matching products/);
  n.marketRegion.value="Does not exist";await f.submit();
  assert.match(n.marketLocationFeedback.textContent,/0 matching products/);assert.match(n.vendorDirectoryGrid.innerHTML,/No vendors match/);
- await n.marketLocationReset.fire("click");assert.match(n.marketLocationFeedback.textContent,/cleared.*4 matching products/);assert.equal(n.marketLocationSummary.textContent,"All Ghana");assert.equal(f.store.has(PREF),false);
+ await n.marketLocationReset.fire("click");assert.match(n.marketLocationFeedback.textContent,/cleared.*4 matching products/);assert.equal(n.marketLocationSummary.textContent,"Filter by location");assert.equal(f.store.has(PREF),false);
 });
 test("distance cannot silently apply without GPS; improving GPS stays a draft, then filters nearby and excludes absent/invalid coordinates",async()=>{
  const f=fixture();await tick();const {n}=f;
@@ -88,7 +88,7 @@ test("reset during GPS request invalidates late callbacks and never resurrects a
  const f=fixture({mode:"deferred"});await tick();const {n}=f;
  const request=n.marketLocate.fire("click");assert.equal(n.marketLocationApply.disabled,true);
  await n.marketLocationReset.fire("click");assert.equal(n.marketLocationApply.disabled,false);f.late();await request;
- assert.equal(n.marketRadius.value,"all");assert.equal(n.marketLocationSummary.textContent,"All Ghana");assert.equal(n.marketplaceResultsCount.textContent,"4 products available");
+ assert.equal(n.marketRadius.value,"all");assert.equal(n.marketLocationSummary.textContent,"Filter by location");assert.equal(n.marketplaceResultsCount.textContent,"4 products available");
 });
 test("only bounded town preference persists, no GPS or checkout data; restored filters and blocked storage are safe",async()=>{
  const store=new Map([["miezaCart","[]"],["checkoutLocation","untouched"]]);const f=fixture({store});await tick();
@@ -108,7 +108,7 @@ test("home uses shared GPS script before controller, persistent feedback, cache 
  assert.ok(h.indexOf('js/location-picker.js?v=')<h.indexOf('js/shops.js?v='));
  assert.match(h,/id="marketLocationApply"[^>]*>Apply filters/);
  assert.match(h,/<\/details>\s*<p id="marketLocationFeedback"/);
- assert.match(h,/js\/shops.js\?v=20270102-location-filter/);
+ assert.match(h,/js\/shops.js\?v=20270102-location-label/);
 });
 function functionSource(src,name){
  const start=src.indexOf("function "+name+"(");
