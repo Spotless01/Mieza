@@ -51,3 +51,42 @@ test("configuration lookup routes are POST and share rate middleware; rider regi
   const result=await run(handler,{...base,...extra});assert.equal(result.status,400);assert.match(result.data.message,/Confirm your current location/);
  }
 });
+test("local public shops supplement missing neighbourhood geocoding without revealing private records",async()=>{
+ const {localResults,searchPublicShops}=require("../services/locationLookup");
+ const publicRow={shopName:"Sample landmark shop",shopLocation:"New Baakoyeden, Obuasi, Ghana",latitude:6.21,longitude:-1.66,country:"GH",isApproved:true,isActive:true,ownerName:"PRIVATE",phone:"PRIVATE"};
+ const rows=[publicRow,{...publicRow,shopName:"Hidden vendor",isApproved:false},{...publicRow,shopName:"Inactive",isActive:false},{...publicRow,shopName:"Bad point",latitude:0},{...publicRow,shopName:"Other town",shopLocation:"Accra"}];
+ let filter,projection;
+ const model={find(f){filter=f;return {select(p){projection=p;return this;},limit(v){assert.equal(v,30);return this;},maxTimeMS(v){assert.equal(v,1200);return this;},async lean(){return rows;}};}};
+ const spots=await searchPublicShops(model,"New Baakoyeden Obuasi");
+ assert.equal(filter.isApproved,true);assert.equal(filter.isActive,true);assert.equal(filter.$and.length,3);assert.doesNotMatch(projection,/ownerName|phone|email|password/);
+ assert.deepEqual(spots,[{lat:6.21,lng:-1.66,label:"Nearby shop: Sample landmark shop — New Baakoyeden, Obuasi, Ghana",kind:"shop"}]);assert.doesNotMatch(JSON.stringify(spots),/PRIVATE/);
+ const calls=[];
+ const svc=createLocationLookup({env:{},localSearch:async q=>localResults(rows,q),fetcher:async url=>{calls.push(url);return json([]);}});
+ assert.deepEqual((await run(svc.search,{query:"New Baakoyeden Obuasi"})).data,{results:spots});
+ const failed=createLocationLookup({env:{},localSearch:async q=>localResults(rows,q),fetcher:async()=>{throw Error("private");}});
+ assert.deepEqual((await run(failed.search,{query:"New Baakoyeden Obuasi"})).data,{results:spots,limited:true});
+});
+test("public place-centre bias is bounded and rounded; no false overseas results",async()=>{
+ const calls=[];
+ const svc=createLocationLookup({env:{},fetcher:async url=>{calls.push(url);return json([{lat:40,lon:2,display_name:"Not Ghana"},{lat:6.2,lon:-1.67,display_name:"Sample Stadium, Ghana"}]);}});
+ assert.equal((await run(svc.search,{query:"Stadium",near:{lat:40,lng:2}})).status,400);
+ assert.equal((await run(svc.search,{query:"Stadium",near:{lat:6.20234,lng:-1.67456,private:"no"}})).status,400);
+ const out=await run(svc.search,{query:"Stadium",near:{lat:6.20234,lng:-1.67456}});
+ assert.equal(calls.length,1);assert.equal(calls[0].searchParams.get("viewbox"),"-1.87,6.40,-1.47,6.00");assert.deepEqual(out.data.results,[{lat:6.2,lng:-1.67,label:"Sample Stadium, Ghana"}]);
+});
+test("documented Obuasi public landmarks work without provider results and never guess unknown locations",async()=>{
+ const {findPublicPlaces}=require("../services/localPlaceDirectory");
+ const kyek=findPublicPlaces("Kyekyewere Obuasi"),stadium=findPublicPlaces("Stadium");
+ assert.equal(kyek.length,1);assert.match(kyek[0].label,/Adansi North/);
+ assert.equal(stadium.length,1);assert.match(stadium[0].label,/Len Clay/);
+ assert.deepEqual(findPublicPlaces("New Baakoyeden"),[]);
+ assert.deepEqual(findPublicPlaces("Kyekyewere Accra"),[]);
+ assert.equal(kyek[0].kind,"landmark");
+ let time=1234;
+ const svc=createLocationLookup({env:{},now:()=>time,directorySearch:findPublicPlaces,fetcher:async()=>{throw Error("Offline");}});
+ assert.deepEqual((await run(svc.search,{query:"Kyekyewere Obuasi"})).data,{results:kyek,limited:true});
+ // The upstream budget is still shared; an already verified local result needs no provider call.
+ assert.deepEqual((await run(svc.search,{query:"Stadium"})).data,{results:stadium,limited:true});
+ time+=1200;
+ assert.equal((await run(svc.search,{query:"New Baakoyeden"})).status,503);
+});

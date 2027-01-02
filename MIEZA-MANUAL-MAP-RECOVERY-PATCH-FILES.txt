@@ -1,0 +1,13 @@
+MIEZA-MANUAL-MAP-RECOVERY-PATCH-FILES.txt
+MIEZA-MANUAL-MAP-RECOVERY.md
+backend/routes/config.js
+backend/services/locationLookup.js
+backend/services/localPlaceDirectory.js
+backend/tests/location-lookup.test.js
+cart.html
+css/location-picker.css
+js/location-picker.js
+rider-register.html
+seo/location-reliability-preview.mjs
+seo/location-reliability.test.mjs
+shop-register.html

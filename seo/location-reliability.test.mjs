@@ -84,7 +84,7 @@ test("strict coordinate validation rejects coercion, non-finite values and defau
  assert.equal(Location.point(position(-1)),null);assert.equal(Location.point(position(5,91,0)),null);
 });
 test("all three form integrations require confirmed coordinates; checkout clears the old signed quote",()=>{
- for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270101-gps-clean/);assert.match(read(p),/location-picker\.css/);}
+ for(const p of ["cart.html","shop-register.html","rider-register.html"]){assert.match(read(p),/location-picker\.js\?v=20270102-map-repair/);assert.match(read(p),/location-picker\.css/);}
  const checkout=read("js/checkout.js"),vendor=read("js/shop-register.js");
  assert.match(checkout,/!locationPicker\?\.ready\(\)/);assert.match(vendor,/!locationPicker\?\.ready\(\)/);
  assert.match(checkout,/onReset:[\s\S]*?deliveryQuoteKey=null[\s\S]*?shopDeliveryQuoteTokens=\{\}/);
@@ -135,7 +135,7 @@ test("failed notification restore does not pretend success; explicit opt-out rem
 
 // Exercise the real shared picker without any external maps, browser permissions,
 // customer data or provider calls. The map double emits the same Leaflet events.
-function pickerFixture({mode="denied",failSearch=false,slowSearch=false}={}){
+function pickerFixture({mode="denied",failSearch=false,slowSearch=false,emptySearch=false,tileMode="ready",coarsePoint=null}={}){
  const nodes=new Map(),calls=[],mapEvents={},tileEvents={};
  function element(){
   return {textContent:"",value:"",hidden:false,disabled:false,children:[],attrs:{},
@@ -149,18 +149,18 @@ function pickerFixture({mode="denied",failSearch=false,slowSearch=false}={}){
  const button=element(),address=element(),status=element(),latitude=element(),longitude=element();
  let created=0,zoom=7,center,finishSearch;
  const map={setView(c,z){center=c;zoom=z;return this;},getZoom(){return zoom;},on(type,fn){mapEvents[type]=fn;},remove(){},removeLayer(){},invalidateSize(){}};
- const L={map(){return map;},tileLayer(){return {on(type,fn){tileEvents[type]=fn;return this;},addTo(){tileEvents.tileload?.();return this;}};},circleMarker(){return {addTo(){return this;},setLatLng(){}};}};
- const ctx={window:{L},document:{createElement(){return created++===0?panel:element();}},navigator:{geolocation:{getCurrentPosition(ok,fail){if(mode==="denied")fail({code:1});else if(mode==="unavailable")fail({code:2});else ok(position(mode==="coarse"?1200:mode==="usable"?135:12));}}},AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{
+ const L={map(){return map;},tileLayer(){return {on(type,fn){tileEvents[type]=fn;return this;},addTo(){if(tileMode==="ready"){tileEvents.tileload?.();tileEvents.load?.();}else if(tileMode==="partial"){tileEvents.tileload?.();tileEvents.tileerror?.();tileEvents.load?.();}return this;}};},circleMarker(){return {addTo(){return this;},setLatLng(){}};}};
+ const ctx={window:{L},document:{createElement(){return created++===0?panel:element();}},navigator:{geolocation:{getCurrentPosition(ok,fail){if(mode==="denied")fail({code:1});else if(mode==="unavailable")fail({code:2});else ok(mode==="coarse"&&coarsePoint?position(1200,...coarsePoint):position(mode==="coarse"?1200:mode==="usable"?135:12));}}},AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{
   calls.push({url,body:JSON.parse(opts.body)});
   if(url.endsWith("location-label"))return {ok:true,json:async()=>({label:"Obuasi, Ghana"})};
   if(failSearch)return {ok:false,status:503};
-  const response={ok:true,json:async()=>({results:[{lat:6.2,lng:-1.67,label:"Obuasi, Ghana"},{lat:91,lng:0,label:"Bad"}]})};
+  const response={ok:true,json:async()=>({results:emptySearch?[]:[{lat:6.2,lng:-1.67,label:"Obuasi, Ghana"},{lat:91,lng:0,label:"Bad"}]})};
   if(slowSearch)return new Promise(resolve=>{finishSearch=()=>resolve(response);});
   return response;
  }};
  vm.runInNewContext(read("js/location-picker.js"),ctx);
  const commits=[],picker=ctx.window.MiezaLocation.mount({button,address,status,latitude,longitude,onCommit:(lat,lng)=>commits.push([lat,lng])});
- return {button,address,status,latitude,longitude,commits,calls,picker,panel,q:s=>panel.querySelector(s),setMode:v=>mode=v,center:()=>Array.from(center||[]),finishSearch:()=>finishSearch?.(),tap(lat,lng,z=17){zoom=z;mapEvents.click?.({latlng:{lat,lng}});}};
+ return {button,address,status,latitude,longitude,commits,calls,picker,panel,q:s=>panel.querySelector(s),setMode:v=>mode=v,center:()=>Array.from(center||[]),finishSearch:()=>finishSearch?.(),setTileMode:v=>tileMode=v,tile:(name)=>tileEvents[name]?.(),tap(lat,lng,z=17){zoom=z;mapEvents.click?.({latlng:{lat,lng}});}};
 }
 test("manual map only after GPS failure; search narrows view, exact map pin confirms without exposing coordinates",async()=>{
  const f=pickerFixture(),q=f.q;assert.equal(q(".location-manual-toggle").hidden,true);assert.equal(q(".location-manual").hidden,true);
@@ -199,4 +199,38 @@ test("usable GPS automatically commits the best location without exposing the ma
  assert.equal(f.picker.ready(),true);assert.deepEqual(f.commits,[[6.2,-1.67]]);
  assert.equal(f.q(".location-manual-toggle").hidden,true);assert.equal(f.q(".location-manual").hidden,true);
  assert.equal(f.status.textContent,"");
+});
+
+
+test("a coarse fix outside Ghana starts at the Ghana overview; usable Ghana hints choose sensible zoom",async()=>{
+ const f=pickerFixture({mode:"coarse",coarsePoint:[0.1,-0.2]});await f.button.click();f.q(".location-manual-toggle").click();await tick();
+ assert.deepEqual(f.center(),[7.95,-1.02]);f.q(".location-cancel").click();
+ assert.equal(Location.mapStart(null,{lat:6.2,lng:-1.67,accuracy:1200}).zoom,13);
+ assert.equal(Location.mapStart(null,{lat:6.2,lng:-1.67,accuracy:100000}).zoom,7);
+});
+test("partial map tiles cannot confirm a point; retry a complete tile batch, then confirm",async()=>{
+ const f=pickerFixture({tileMode:"partial"}),q=f.q;await f.button.click();q(".location-manual-toggle").click();await tick();
+ assert.match(q(".location-map-status").textContent,/could not load/);
+ assert.equal(q(".location-open-map").hidden,false);
+ f.tap(6.2,-1.67);assert.equal(q(".location-confirm").disabled,true);await q(".location-confirm").click();assert.equal(f.commits.length,0);
+ f.setTileMode("ready");q(".location-open-map").click();await tick();f.tap(6.2,-1.67);
+ assert.equal(q(".location-confirm").disabled,false);
+ // New tiles after moving the map invalidate the confirm action until loaded.
+ f.tile("loading");assert.equal(q(".location-confirm").disabled,true);await q(".location-confirm").click();assert.equal(f.commits.length,0);
+ f.tile("tileload");assert.equal(q(".location-confirm").disabled,true);
+ f.tile("load");assert.equal(q(".location-confirm").disabled,false);await q(".location-confirm").click();assert.deepEqual(f.commits,[[6.2,-1.67]]);
+});
+test("empty search offers shorter explicit searches but never guesses coordinates",async()=>{
+ const f=pickerFixture({emptySearch:true}),q=f.q;await f.button.click();q(".location-manual-toggle").click();await tick();
+ q(".location-search-input").value="New Baakoyeden Obuasi";await q(".location-search-button").click();
+ const options=q(".location-search-alternatives").children;assert.equal(options.length,2);assert.match(options[0].textContent,/New Baakoyeden/);assert.match(options[1].textContent,/Obuasi/);
+ assert.equal(f.latitude.value,"");assert.equal(q(".location-confirm").disabled,true);
+ options[0].click();await tick();assert.equal(f.calls.at(-1).body.query,"New Baakoyeden");assert.equal(f.commits.length,0);q(".location-cancel").click();
+});
+test("search uses only rounded selected place centre to bias the next search",async()=>{
+ const f=pickerFixture(),q=f.q;await f.button.click();q(".location-manual-toggle").click();await tick();
+ q(".location-search-input").value="Obuasi";await q(".location-search-button").click();q(".location-search-results").children[0].click();
+ q(".location-search-input").value="Stadium";q(".location-search-input").input();await q(".location-search-button").click();
+ assert.equal(f.calls.at(-1).body.query,"Stadium");assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1).body.near)),{lat:6.2,lng:-1.67});
+ assert.equal(f.latitude.value,"");assert.equal(f.commits.length,0);q(".location-cancel").click();
 });

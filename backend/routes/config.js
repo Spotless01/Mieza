@@ -1,7 +1,10 @@
 const express = require("express");
 
 const router = express.Router();
-const placeLookup=require("../services/locationLookup").createLocationLookup();
+const {createLocationLookup,searchPublicShops}=require("../services/locationLookup");
+const Shop=require("../models/Shop");
+const {findPublicPlaces}=require("../services/localPlaceDirectory");
+const placeLookup=createLocationLookup({directorySearch:findPublicPlaces,localSearch:query=>searchPublicShops(Shop,query)});
 const {rateLimit}=require("../utils/security");
 const placeBudget=rateLimit({windowMs:60000,max:15});
 router.post("/location-search",placeBudget,placeLookup.search);

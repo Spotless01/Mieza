@@ -114,10 +114,11 @@
     progress("Improving location accuracy…");
     return refine(geo,first.fix||null,{active,progress,clock});
   }
-  let leafletPromise;
+  let leafletPromise,managedLeaflet=false;
   function loadLeaflet(){
-    if(window.L?.map)return Promise.resolve(window.L);
+    if(window.L?.map&&!managedLeaflet)return Promise.resolve(window.L);
     if(leafletPromise)return leafletPromise;
+    managedLeaflet=true;
     leafletPromise=new Promise((resolve,reject)=>{
       const css=document.createElement("link"),script=document.createElement("script");
       css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
@@ -135,6 +136,19 @@
     return leafletPromise;
   }
   const API="https://mieza.onrender.com/api/config/";
+  const ghanaPoint=(lat,lng)=>valid(lat,lng)&&lat>=4.5&&lat<=11.3&&lng>=-3.35&&lng<=1.25;
+  function mapStart(anchor,hint){
+    if(anchor&&ghanaPoint(anchor.lat,anchor.lng))return {center:[anchor.lat,anchor.lng],zoom:16};
+    if(hint&&ghanaPoint(hint.lat,hint.lng)){
+      return {center:[hint.lat,hint.lng],zoom:Math.max(7,Math.min(15,Math.round(16-Math.log2(Math.max(1,hint.accuracy/200)))))};
+    }
+    return {center:[7.95,-1.02],zoom:7};
+  }
+  function shorterSearches(query){
+    const parts=query.trim().split(/[\s,]+/).filter(p=>p&&p.toLowerCase()!=="ghana");
+    if(parts.length<2)return [];
+    return [...new Set([parts.slice(0,-1).join(" "),parts.at(-1)])].filter(p=>p.length>=2&&p!==query);
+  }
   function cleanLabel(value){return typeof value==="string"?value.replace(/[<>\x00-\x1f\x7f]/g," ").trim().slice(0,220):"";}
   async function lookup(kind,body,controller,timeout){
     let timer;
@@ -149,10 +163,10 @@
     const original=button.textContent.trim();
     const panel=document.createElement("div");
     panel.className="mieza-location-picker";
-    panel.innerHTML='<button type="button" class="location-manual-toggle" aria-expanded="false" hidden>Choose location manually</button><div class="location-manual" hidden><p>Search for your town, area or a nearby landmark. Choose a result, zoom in if needed, then tap your exact spot on the map and confirm.</p><label>Search town, area or landmark<input type="search" class="location-search-input" maxlength="100" autocomplete="off" placeholder="e.g. Obuasi, KNUST Obuasi campus"></label><button type="button" class="location-search-button">Search</button><p class="location-search-status" role="status"></p><div class="location-search-results" aria-label="Places found"></div><div class="location-map" hidden aria-label="Location map"></div><p class="location-map-status" role="status"></p><button type="button" class="location-open-map" hidden>Retry map</button><button type="button" class="location-confirm" disabled>Confirm location</button><button type="button" class="location-cancel">Cancel</button><p class="location-privacy">Map and place search use OpenStreetMap services. Search for public places; do not enter personal details.</p></div>';
+    panel.innerHTML='<button type="button" class="location-manual-toggle" aria-expanded="false" hidden>Choose location manually</button><div class="location-manual" hidden><p>Search for your area or a nearby landmark. Choose a result, drag or pinch the map to find your exact spot, then tap and confirm.</p><label>Search town, area or landmark<input type="search" class="location-search-input" maxlength="100" autocomplete="off" placeholder="e.g. Kyekyewere, Obuasi"></label><button type="button" class="location-search-button">Search</button><p class="location-search-status" role="status"></p><div class="location-search-results" aria-label="Places found"></div><div class="location-search-alternatives" aria-label="Try a shorter search"></div><div class="location-map" hidden aria-label="Location map"></div><p class="location-map-status" role="status"></p><button type="button" class="location-open-map" hidden>Retry map</button><button type="button" class="location-confirm" disabled>Confirm location</button><button type="button" class="location-cancel">Cancel</button><p class="location-privacy">Place search uses OpenStreetMap, <a href="https://www.geonames.org/about.html" target="_blank" rel="noopener noreferrer">GeoNames</a> and public Mieza shops. Search for public places, not personal details.</p></div>';
     status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.after(panel);
-    const $=s=>panel.querySelector(s),manual=$(".location-manual"),toggle=$(".location-manual-toggle"),openMap=$(".location-open-map"),mapNode=$(".location-map"),mapStatus=$(".location-map-status"),searchInput=$(".location-search-input"),searchButton=$(".location-search-button"),searchStatus=$(".location-search-status"),results=$(".location-search-results"),confirm=$(".location-confirm"),cancel=$(".location-cancel");
-    let generation=0,working=false,committing=false,selected=false,hint=null,map=null,marker=null,chosenPoint=null,searchAnchor=null,searchController=null,searchVersion=0,tilesReady=false,mapVersion=0,mapTimer;
+    const $=s=>panel.querySelector(s),manual=$(".location-manual"),toggle=$(".location-manual-toggle"),openMap=$(".location-open-map"),mapNode=$(".location-map"),mapStatus=$(".location-map-status"),searchInput=$(".location-search-input"),searchButton=$(".location-search-button"),searchStatus=$(".location-search-status"),results=$(".location-search-results"),alternatives=$(".location-search-alternatives"),confirm=$(".location-confirm"),cancel=$(".location-cancel");
+    let generation=0,working=false,committing=false,selected=false,hint=null,map=null,marker=null,chosenPoint=null,searchAnchor=null,searchController=null,searchVersion=0,tilesReady=false,mapVersion=0,mapTimer,resizeObserver;
     function clearPin(){
       chosenPoint=null;confirm.disabled=true;
       if(marker&&map)map.removeLayer(marker);
@@ -160,10 +174,10 @@
     }
     function clearSearch(){
       ++searchVersion;searchController?.abort();searchController=null;
-      searchButton.disabled=false;results.replaceChildren();searchStatus.textContent="";
+      searchButton.disabled=false;results.replaceChildren();alternatives.replaceChildren();searchStatus.textContent="";
     }
     function teardownMap(){
-      ++mapVersion;clearTimeout(mapTimer);clearPin();
+      ++mapVersion;clearTimeout(mapTimer);resizeObserver?.disconnect();resizeObserver=null;clearPin();
       if(map)map.remove();map=null;tilesReady=false;mapNode.hidden=true;
       openMap.hidden=true;openMap.disabled=false;mapStatus.textContent="";
     }
@@ -175,7 +189,7 @@
     function setWorking(value){working=value;button.disabled=value;button.textContent=value?"Finding location…":original;toggle.disabled=value;}
     async function commit(lat,lng,source,accuracy){
       if(!valid(lat,lng)||committing||locked())return;
-      const nearby=searchAnchor&&Math.abs(lat-searchAnchor.lat)<.025&&Math.abs(lng-searchAnchor.lng)<.025?cleanLabel(searchAnchor.label):"";
+      const nearby=searchAnchor&&Math.abs(lat-searchAnchor.lat)<.025&&Math.abs(lng-searchAnchor.lng)<.025?cleanLabel(searchAnchor.label.replace(/^Nearby shop: /,"")):"";
       const epoch=++generation;committing=true;setWorking(true);hideManual();toggle.hidden=true;
       latitude.value=String(lat);longitude.value=String(lng);
       address.value=nearby?"Near "+nearby:"Location selected";
@@ -212,30 +226,53 @@
       try{
         const L=await loadLeaflet();if(epoch!==generation||version!==mapVersion||manual.hidden)return;
         mapNode.hidden=false;
-        const center=searchAnchor||hint;
-        map=L.map(mapNode,{scrollWheelZoom:false}).setView(center?[center.lat,center.lng]:[7.95,-1.02],center?16:7);
+        const initial=mapStart(searchAnchor,hint);
+        map=L.map(mapNode,{scrollWheelZoom:false,zoomControl:true,minZoom:6,maxZoom:19,maxBounds:[[4.1,-3.8],[11.7,1.8]],maxBoundsViscosity:.8}).setView(initial.center,initial.zoom);
         const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
         const current=()=>version===mapVersion&&epoch===generation&&!manual.hidden;
+        let loaded=0,failed=0;
         function unavailable(){
           if(!current()||tilesReady)return;
-          mapStatus.textContent="Map images could not load. Check your internet connection and retry the map or GPS.";
+          confirm.disabled=true;
+          mapStatus.textContent="Map images could not load. Check your internet connection, then tap Retry map. You can also try GPS again.";
           openMap.hidden=false;openMap.disabled=false;
         }
-        tiles.on("loading",()=>{if(current()){tilesReady=false;clearTimeout(mapTimer);mapTimer=setTimeout(unavailable,15000);}});
-        tiles.on("tileload",()=>{if(current()){tilesReady=true;clearTimeout(mapTimer);openMap.hidden=true;if(!chosenPoint)mapStatus.textContent="Zoom in and tap your exact location."; }});
-        tiles.on("tileerror",()=>{if(current()&&!tilesReady)unavailable();});
-        mapTimer=setTimeout(unavailable,15000);
-        tiles.addTo(map);
+        function loading(){
+          if(!current())return;
+          tilesReady=false;loaded=failed=0;confirm.disabled=true;
+          mapStatus.textContent="Loading map images…";openMap.hidden=true;
+          clearTimeout(mapTimer);mapTimer=setTimeout(unavailable,15000);
+        }
+        tiles.on("loading",loading);
+        tiles.on("tileload",()=>{if(current())loaded++;});
+        tiles.on("tileerror",()=>{if(current()){failed++;tilesReady=false;confirm.disabled=true;unavailable();}});
+        // A single successfully loaded tile is not enough: wait for the whole
+        // current tile batch, and never confirm against a failed image grid.
+        tiles.on("load",()=>{
+          if(!current())return;
+          clearTimeout(mapTimer);
+          if(!loaded||failed){tilesReady=false;unavailable();return;}
+          tilesReady=true;openMap.hidden=true;confirm.disabled=!chosenPoint;
+          mapStatus.textContent=chosenPoint?"Point selected. Check the pin, then confirm below.":"Drag the map or pinch to zoom. Tap your exact location.";
+        });
+        loading();tiles.addTo(map);
         map.on("click",e=>{
           if(!current()||locked())return;
-          if(!tilesReady){mapStatus.textContent="Wait for the map images to load before selecting your point.";return;}
+          if(!tilesReady){mapStatus.textContent="Wait for the map images to load, or retry the map.";return;}
           if(map.getZoom()<15){mapStatus.textContent="Zoom in further before choosing your exact point.";return;}
-          const {lat,lng}=e.latlng;if(!valid(lat,lng))return;
+          const {lat,lng}=e.latlng;if(!ghanaPoint(lat,lng)){mapStatus.textContent="Choose a point in Ghana.";return;}
           chosenPoint={lat,lng};
-          if(marker)marker.setLatLng(e.latlng);else marker=L.circleMarker(e.latlng,{radius:9,color:"#086b4a",fillOpacity:.9,interactive:false}).addTo(map);
+          if(marker)marker.setLatLng(e.latlng);else marker=L.circleMarker(e.latlng,{radius:9,color:"#086b4a",weight:3,fillColor:"#086b4a",fillOpacity:.85,interactive:false}).addTo(map);
           confirm.disabled=false;mapStatus.textContent="Point selected. Check the pin, then confirm below.";
         });
-        map.invalidateSize();
+        const resize=()=>{if(current()&&map)map.invalidateSize({pan:false,debounceMoveend:true});};
+        resize();
+        // Registration steps and mobile keyboards can change the map's size
+        // after opening. Recalculate Leaflet geometry instead of showing a
+        // stretched or stale tile grid.
+        if(typeof requestAnimationFrame==="function")requestAnimationFrame(resize);
+        if(typeof ResizeObserver==="function"){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(mapNode);}
+
       }catch{if(epoch===generation&&!manual.hidden&&version===mapVersion){teardownMap();openMap.hidden=false;mapStatus.textContent="Map unavailable. Retry the map or GPS.";}}
       finally{if(epoch===generation)openMap.disabled=false;}
     }
@@ -256,18 +293,30 @@
       const current=()=>epoch===generation&&serial===searchVersion&&!manual.hidden;
       searchButton.disabled=true;searchStatus.textContent="Searching for places…";
       try{
-        const data=await lookup("location-search",{query},controller,75000);
+        const body={query};
+        if(searchAnchor&&ghanaPoint(searchAnchor.lat,searchAnchor.lng))body.near={lat:Number(searchAnchor.lat.toFixed(2)),lng:Number(searchAnchor.lng.toFixed(2))};
+        const data=await lookup("location-search",body,controller,75000);
         if(!current())return;
-        const places=Array.isArray(data?.results)?data.results.slice(0,5).filter(p=>p&&valid(p.lat,p.lng)&&cleanLabel(p.label)):[];
-        searchStatus.textContent=places.length?"Choose a place to zoom the map.":"No matching places. Try a nearby town or landmark, or use the map.";
+        const places=Array.isArray(data?.results)?data.results.slice(0,8).filter(p=>p&&ghanaPoint(p.lat,p.lng)&&cleanLabel(p.label)):[];
+        searchStatus.textContent=places.length?"Choose a place or nearby shop to zoom the map.":"No matching places. Try the area name alone, or a nearby town. Then find your exact spot on the map.";
+        if(data?.limited&&places.length)searchStatus.textContent="Online map search is limited. These local landmarks can help you find your exact spot.";
+        if(!places.length){
+          for(const variant of shorterSearches(query)){
+            const option=document.createElement("button");option.type="button";option.className="location-shorter-search";option.textContent='Search for “'+variant+'”';
+            option.addEventListener("click",()=>{if(current()&&!locked()){searchInput.value=variant;void search();}});
+            alternatives.append(option);
+          }
+        }
         for(const p of places){
           const item=document.createElement("button");item.type="button";item.className="location-search-result";item.textContent=cleanLabel(p.label);
           item.addEventListener("click",()=>{
             if(!current()||locked())return;
             clearSearch();clearPin();searchAnchor={lat:p.lat,lng:p.lng,label:cleanLabel(p.label)};
             searchInput.value=searchAnchor.label.slice(0,100);
-            if(map){map.setView([p.lat,p.lng],16);mapStatus.textContent="Tap your exact location on the map, then confirm.";}
+            searchInput.blur?.();
+            if(map){map.setView([p.lat,p.lng],16);map.invalidateSize({pan:false});if(tilesReady)mapStatus.textContent="Tap your exact location on the map, then confirm.";}
             else void openLocationMap();
+            mapNode.scrollIntoView?.({block:"nearest",behavior:"smooth"});
           });results.append(item);
         }
       }catch(e){if(current())searchStatus.textContent=e?.message||"Search unavailable. Try again or use the map.";}
@@ -277,10 +326,10 @@
     searchInput.addEventListener("input",()=>{clearSearch();clearPin();});
     searchInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();void search();}});
     confirm.addEventListener("click",async()=>{
-      if(manual.hidden||locked()||!chosenPoint)return;
+      if(manual.hidden||locked()||!chosenPoint||!tilesReady)return;
       await commit(chosenPoint.lat,chosenPoint.lng,"manual");
     });
     return {ready:()=>selected&&!working&&manual.hidden,busy:()=>working||!manual.hidden};
   }
-  return {valid,parse,point,capture,mount,PREFERRED_ACCURACY_METRES,USABLE_ACCURACY_METRES};
+  return {valid,parse,point,capture,mount,mapStart,shorterSearches,PREFERRED_ACCURACY_METRES,USABLE_ACCURACY_METRES};
 });
